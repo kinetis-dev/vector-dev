@@ -57,8 +57,9 @@ describe('useVectorDrag', () => {
         expect(drag.target.value).toBe(1)
         expect(document.querySelector('.vx-drag-ghost')).not.toBeNull()
 
-        window.dispatchEvent(pointer('pointerup', 250, 20))
-        expect(drop).toHaveBeenCalledWith('card', 2)
+        window.dispatchEvent(pointer('pointermove', 250, 20))
+        window.dispatchEvent(pointer('pointerup', 0, 0))
+        expect(drop, 'where it last moved: a touch\'s release may carry no position').toHaveBeenCalledWith('card', 2)
         expect(drag.dragging.value).toBeNull()
         expect(document.querySelector('.vx-drag-ghost')).toBeNull()
     })

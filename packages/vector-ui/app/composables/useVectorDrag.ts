@@ -29,7 +29,8 @@ const SPEED = 18
  * after resting for a long press (so a swipe still scrolls), a pen like
  * a mouse. While dragging, a ghost of the item follows the pointer, the
  * target under it is found by `hitTest`, containers near whose edge the
- * pointer is scroll, Escape cancels, and the release drops. A drag
+ * pointer is scroll, Escape cancels, and the release drops where the
+ * pointer last moved to. A drag
  * suppresses the click its release would make.
  *
  * The keyboard does the same without a pointer: Space picks a focused
@@ -92,7 +93,7 @@ export function useVectorDrag<Item, Target>(options: VectorDragOptions<Item, Tar
             return
         }
 
-        point = { x: event.clientX, y: event.clientY }
+        // where the pointer was last seen moving: a touch's release need not carry its position
         const item = dragging.value
         const at = options.hitTest(point.x, point.y, item)
         swallowClick()
@@ -137,7 +138,7 @@ export function useVectorDrag<Item, Target>(options: VectorDragOptions<Item, Tar
         ghost.setAttribute('aria-hidden', 'true')
         Object.assign(ghost.style, {
             position: 'fixed', left: '0', top: '0', margin: '0', zIndex: '3000', pointerEvents: 'none',
-            width: `${rect.width}px`, height: `${rect.height}px`, opacity: '0.9', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+            width: `${rect.width}px`, height: `${rect.height}px`, opacity: '0.95', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
         })
         document.body.appendChild(ghost)
     }

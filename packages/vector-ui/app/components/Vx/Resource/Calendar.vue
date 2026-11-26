@@ -93,10 +93,12 @@ function keepScroll(change: () => void) {
     })
 }
 
-watch(() => props.view, () => nextTick(() => {
+function scrollToMorning() {
     const area = scrollArea()
     if (area) area.scrollTop = 8 * 60 / zoom.value.intervalMinutes * zoom.value.intervalHeight
-}), { immediate: true, flush: 'post' })
+}
+onMounted(scrollToMorning)
+watch(() => props.view, () => nextTick(scrollToMorning), { flush: 'post' })
 
 // --- loading ----------------------------------------------------------
 const range = computed(() => visibleRange(props.view, props.date, weekStart.value))
@@ -424,7 +426,8 @@ function onWheel(event: WheelEvent) {
 </template>
 
 <style scoped>
-.vx-calendar { touch-action: pan-y; }
+/* vertical scrolling stays the browser's; a sideways swipe and a pinch are the calendar's, on every element of it (each scroll container inside starts its own touch-action) */
+.vx-calendar, .vx-calendar :deep(*) { touch-action: pan-y; }
 .vx-calendar-title { min-width: 0; }
 .vx-calendar-sheet { height: clamp(420px, calc(100dvh - 280px), 1400px); }
 .vx-calendar--compact .vx-calendar-sheet { height: clamp(360px, calc(100dvh - 300px), 640px); }

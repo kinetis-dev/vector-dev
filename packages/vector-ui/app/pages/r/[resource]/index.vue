@@ -48,8 +48,9 @@ useHead({ title: () => resource.value?.label ?? '' })
                 :aria-label="t('list.modes.label')"
                 @update:model-value="(mode: VectorListMode) => relocate({ ...location, mode })"
             >
-                <v-btn v-for="mode in modes" :key="mode" :value="mode" :prepend-icon="smAndDown ? undefined : MODE_ICONS[mode]" :icon="smAndDown ? MODE_ICONS[mode] : undefined" :aria-label="t(`list.modes.${mode}`)">
-                    <template v-if="!smAndDown">{{ t(`list.modes.${mode}`) }}</template>
+                <v-btn v-for="mode in modes" :key="mode" :value="mode" :aria-label="t(`list.modes.${mode}`)">
+                    <v-icon :icon="MODE_ICONS[mode]" :start="!smAndDown" />
+                    <span v-if="!smAndDown">{{ t(`list.modes.${mode}`) }}</span>
                 </v-btn>
             </v-btn-toggle>
             <v-btn v-if="resource.permissions.create" :to="`${appConfig.vector.basePath}/r/${resource.slug}/create`" prepend-icon="mdi-plus" color="primary">
