@@ -20,6 +20,8 @@ const props = defineProps<{
     variants?: boolean
     /** Creating a copy: the record whose values the form starts from (Duplicate). */
     copyOf?: VectorRecord
+    /** Creating: values the form starts from, shown and editable (a board column's value, a calendar's day). */
+    prefill?: Record<string, unknown>
 }>()
 
 /** What happens after a save: back to the record, keep editing it, or start another. */
@@ -62,10 +64,10 @@ function initialValue(field: VectorField): unknown {
     return props.operation === 'create' && field.hasDefault ? JSON.parse(JSON.stringify(field.default ?? null)) : defaultFor(field)
 }
 
-/** Fills the values from the record, the preset, the record being copied, or each field's default. */
+/** Fills the values from the record, the preset, the prefilled values, the record being copied, or each field's default. */
 function start() {
     for (const field of fields.value) {
-        const current = props.preset?.[field.name] ?? props.record?.[field.name] ?? (copies(field) ? props.copyOf![field.name] : undefined)
+        const current = props.preset?.[field.name] ?? props.record?.[field.name] ?? props.prefill?.[field.name] ?? (copies(field) ? props.copyOf![field.name] : undefined)
         // a new record starts from each field's default, which the server would apply as well
         let value: unknown = current === undefined ? initialValue(field) : current
 
