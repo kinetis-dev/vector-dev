@@ -19,6 +19,7 @@ use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ListRequest;
 use Kinetis\Vector\Query\ResourceService;
+use Kinetis\Vector\Registry\ResourceDescriptor;
 use Kinetis\Vector\Store\ViewStore;
 use Kinetis\Vector\Write\ValueConverter;
 use Psr\Http\Message\ResponseInterface;
@@ -150,10 +151,35 @@ final readonly class ViewsController
         }
 
         ListRequest::fromQueryParams(self::listParams($state), $descriptor, $this->converter);
-        $state = array_intersect_key($state, array_flip(['filter', 'q', 'sort', 'group', 'columns', 'perPage', 'summaries']));
+        self::checkMode($state, $descriptor);
+        $state = array_intersect_key($state, array_flip(['filter', 'q', 'sort', 'group', 'columns', 'perPage', 'summaries', 'mode', 'calendarView']));
 
         /** @var string $name */
         return [trim($name), ($body['shared'] ?? false) === true, ($body['isDefault'] ?? false) === true, $state, $resourceDefault];
+    }
+
+    /**
+     * The list mode a view opens in must be one the resource offers, and
+     * the calendar's grid one of month, week or day.
+     *
+     * @param array<array-key, mixed> $state
+     */
+    private static function checkMode(array $state, ResourceDescriptor $descriptor): void
+    {
+        $modes = $descriptor->listModes();
+        $violations = [];
+
+        if (isset($state['mode']) && !in_array($state['mode'], $modes, true)) {
+            $violations[] = new Violation(['state', 'mode'], 'invalid_choice', 'must be one of the list modes this resource offers: ' . implode(', ', $modes) . '.');
+        }
+
+        if (isset($state['calendarView']) && !in_array($state['calendarView'], ['month', 'week', 'day'], true)) {
+            $violations[] = new Violation(['state', 'calendarView'], 'invalid_choice', 'must be month, week or day.');
+        }
+
+        if ($violations !== []) {
+            throw ValidationException::fromViolations($violations);
+        }
     }
 
     /**

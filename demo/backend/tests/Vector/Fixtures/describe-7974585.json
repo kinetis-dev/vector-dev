@@ -2483,6 +2483,20 @@
                 ]
             },
             {
+                "name": "position",
+                "label": "Board position",
+                "type": "number",
+                "valueType": "int",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": false,
+                "default": 0,
+                "sortable": true
+            },
+            {
                 "name": "priority",
                 "label": "Priority",
                 "type": "select",

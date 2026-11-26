@@ -13,6 +13,8 @@ use App\Vector\Support\Actions\EscalateTickets;
 use App\Vector\Support\Widgets\TicketsByStatus;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Badge;
+use Kinetis\Vector\Board;
+use Kinetis\Vector\Calendar;
 use Kinetis\Vector\Fields\BelongsTo;
 use Kinetis\Vector\Fields\BooleanGroup;
 use Kinetis\Vector\Fields\Boolean;
@@ -55,7 +57,7 @@ final class TicketResource extends VectorResource
         return [
             Id::make(),
             Tabs::make()
-                ->tab('Ticket', ['number', 'subject', 'status', 'priority', 'channel', 'platforms', 'flags', 'keywords', 'body'])
+                ->tab('Ticket', ['number', 'subject', 'status', 'position', 'priority', 'channel', 'platforms', 'flags', 'keywords', 'body'])
                 ->tab('Customer', ['customerEmail', 'customerRef', 'satisfaction'])
                 ->tab('Handling', [
                     Section::make('Assignment')->fields(['team', 'assignee', 'labels']),
@@ -70,6 +72,8 @@ final class TicketResource extends VectorResource
             Select::make('status')->of(TicketStatus::class)
                 ->colors(['open' => 'info', 'pending' => 'warning', 'resolved' => 'success', 'closed' => 'grey'])
                 ->sortable()->filterable(),
+            // the board's order within a status, which dropping a card rewrites
+            Number::make('position', 'Board position')->default(0)->sortable()->hideFromIndex(),
             Select::make('priority')->of(TicketPriority::class)
                 ->colors(['low' => 'grey', 'normal' => 'primary', 'high' => 'warning', 'urgent' => 'error'])
                 ->sortable()->filterable(),
@@ -108,6 +112,20 @@ final class TicketResource extends VectorResource
     public function badge(): Badge
     {
         return Badge::count(['status' => 'open'], 'info', 'open tickets');
+    }
+
+    /** The tickets by due date: timed events coloured by status. */
+    #[\Override]
+    public function calendar(): Calendar
+    {
+        return Calendar::on('dueAt')->color('status');
+    }
+
+    /** The tickets by status, reordered within a status through their board position. */
+    #[\Override]
+    public function board(): Board
+    {
+        return Board::on('status')->position('position');
     }
 
     #[\Override]

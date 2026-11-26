@@ -160,6 +160,26 @@ abstract class VectorResource
         return null;
     }
 
+    /**
+     * The calendar the list offers beside the table, or null for none:
+     * the records as events on a month, week or day grid, placed by a
+     * Date or DateTime field.
+     */
+    public function calendar(): ?Calendar
+    {
+        return null;
+    }
+
+    /**
+     * The board the list offers beside the table, or null for none: one
+     * column per option of a single select, records as cards that move
+     * between columns.
+     */
+    public function board(): ?Board
+    {
+        return null;
+    }
+
     /** Whether `GET /vector/search` covers this resource (it needs searchable fields either way). */
     public function globallySearchable(): bool
     {

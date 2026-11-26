@@ -1214,6 +1214,72 @@
                     "description": "Whether a record may be duplicated into a new one's form; true unless the resource opts out (replicable()).",
                     "type": "boolean"
                 },
+                "calendar": {
+                    "description": "The calendar the list offers beside the table (calendar()), or null: the records as events placed by the start field and, when set, ending at the end field. allDay is true for date fields, and for datetime fields the resource shows without a time of day.",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "required": [
+                        "start",
+                        "end",
+                        "title",
+                        "color",
+                        "allDay"
+                    ],
+                    "properties": {
+                        "start": {
+                            "type": "string"
+                        },
+                        "end": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "color": {
+                            "description": "A single select whose option colours colour the events, or null for the theme's primary colour.",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "allDay": {
+                            "type": "boolean"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "board": {
+                    "description": "The board the list offers beside the table (board()), or null: one column per option of the single select field, in the options' order. With a position field the cards are ordered by it and may be reordered within a column.",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "required": [
+                        "field",
+                        "title",
+                        "position"
+                    ],
+                    "properties": {
+                        "field": {
+                            "type": "string"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "position": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                },
                 "globallySearchable": {
                     "description": "Whether GET /vector/search covers this resource.",
                     "type": "boolean"

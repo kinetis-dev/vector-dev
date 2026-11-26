@@ -151,6 +151,8 @@ final readonly class SupportSeeder
             );
             $priority = $priorities[mt_rand(0, 9) < 6 ? 1 : array_rand($priorities)];
             $ticket->prioritize($priority, mt_rand(0, 2) === 0 ? null : $createdAt->modify('+' . mt_rand(1, 7) . ' days'));
+            // the board's order within a status: the order the tickets were made in
+            $ticket->place($i);
 
             // an assignee comes from the ticket's own team, the choice the admin narrows to
             $members = array_values(array_filter($agents, static fn (Agent $agent): bool => $agent->team() === $team));

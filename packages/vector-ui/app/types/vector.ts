@@ -410,6 +410,10 @@ export interface VectorListState {
     columns?: string
     perPage?: number
     summaries?: boolean
+    /** The list mode the view opens in; the table when absent. */
+    mode?: VectorListMode
+    /** The calendar's grid, when the view opens on the calendar. */
+    calendarView?: VectorCalendarView
 }
 
 export interface VectorSelection {
@@ -528,7 +532,37 @@ export interface VectorResource {
     actions: VectorAction[]
     widgets: VectorWidget[]
     permissions: { viewAny: boolean, create: boolean, update: boolean, delete: boolean, export: boolean, setDefaultView?: boolean }
+    /** The calendar the list offers beside the table; null or absent for none. */
+    calendar?: VectorCalendar | null
+    /** The board the list offers beside the table; null or absent for none. */
+    board?: VectorBoard | null
 }
+
+/** A resource's calendar: the records as events, placed by a date or datetime field. */
+export interface VectorCalendar {
+    start: string
+    /** The field an event ends at, of the start's type; null for events that last an instant or a day. */
+    end: string | null
+    title: string
+    /** A single select whose option colours colour the events; null for the primary colour. */
+    color: string | null
+    /** Events show on the days they span, without a time of day: always for date fields. */
+    allDay: boolean
+}
+
+/** A resource's board: one column per option of the single select `field`. */
+export interface VectorBoard {
+    field: string
+    title: string
+    /** The integer field that orders a column's cards and enables reordering; null for the default sort. */
+    position: string | null
+}
+
+/** How the list shows its records: the table, the calendar or the board. */
+export type VectorListMode = 'table' | 'calendar' | 'board'
+
+/** The calendar's grid: a month, a week, or one day. */
+export type VectorCalendarView = 'month' | 'week' | 'day'
 
 export interface VectorRecordPermissions {
     update: boolean
