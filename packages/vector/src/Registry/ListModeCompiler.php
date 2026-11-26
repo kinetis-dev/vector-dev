@@ -49,10 +49,13 @@ final class ListModeCompiler
             self::colorField($fields, $calendar->color, $class);
         }
 
+        $title = self::titleField($fields, $calendar->title ?? $title, 'calendar', $class);
+        self::listed($fields, [$calendar->start, $calendar->end, $title, $calendar->color], 'calendar', $class);
+
         return [
             'start' => $calendar->start,
             'end' => $calendar->end,
-            'title' => self::titleField($fields, $calendar->title ?? $title, 'calendar', $class),
+            'title' => $title,
             'color' => $calendar->color,
             'allDay' => $calendar->allDay || $start['type'] === 'date',
         ];
@@ -89,9 +92,12 @@ final class ListModeCompiler
             self::positionField($fields, $board->position, $board->field, $class);
         }
 
+        $title = self::titleField($fields, $board->title ?? $title, 'board', $class);
+        self::listed($fields, [$board->field, $title, $board->position], 'board', $class);
+
         return [
             'field' => $board->field,
-            'title' => self::titleField($fields, $board->title ?? $title, 'board', $class),
+            'title' => $title,
             'position' => $board->position,
         ];
     }
@@ -155,6 +161,22 @@ final class ListModeCompiler
         }
 
         return $name;
+    }
+
+    /**
+     * A list request serializes only the fields the index or the show page
+     * shows: every field a mode reads must be one of them.
+     *
+     * @param array<string, array<string, mixed>> $fields
+     * @param list<string|null> $names
+     */
+    private static function listed(array $fields, array $names, string $mode, string $class): void
+    {
+        foreach (array_filter($names) as $name) {
+            if (array_intersect([Field::VIEW_INDEX, Field::VIEW_SHOW], $fields[$name]['views']) === []) {
+                throw ResourceCompileException::resource($class, "{$mode}() reads \"{$name}\", which neither the index nor the show page shows, so a list cannot return it");
+            }
+        }
     }
 
     /** @param array<string, mixed> $field */

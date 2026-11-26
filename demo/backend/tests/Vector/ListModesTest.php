@@ -133,6 +133,12 @@ final class ListModesTest extends VectorTestCase
                     return Calendar::on('dueAt')->title('nothing');
                 }
             },
+            'which neither the index nor the show page shows' => new #[Resource(Ticket::class, slug: 'mode-tickets')] class extends ListModeTickets {
+                public function board(): Board
+                {
+                    return Board::on('status')->position('compensationCents');
+                }
+            },
             'board() is on "platforms", which is not a single select' => new #[Resource(Ticket::class, slug: 'mode-tickets')] class extends ListModeTickets {
                 public function board(): Board
                 {
@@ -264,6 +270,7 @@ abstract class ListModeTickets extends VectorResource
             Number::make('position')->sortable(),
             Number::make('satisfaction')->readonly()->sortable(),
             Number::make('customerRef'),
+            Number::make('compensationCents')->sortable()->onlyOnForms(),
             DateTime::make('dueAt')->sortable()->filterable(),
             DateTime::make('resolvedAt')->filterable(),
             DateTime::make('createdAt')->readonly(),
