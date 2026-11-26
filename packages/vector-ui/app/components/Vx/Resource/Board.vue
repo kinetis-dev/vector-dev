@@ -46,7 +46,9 @@ let generation = 0
 
 async function loadColumn(column: BoardColumn, more = false) {
     const own = generation
-    const s = (state[key(column.value)] ??= { items: [], page: 0, total: null, hasMore: false, loading: false })
+    state[key(column.value)] ??= { items: [], page: 0, total: null, hasMore: false, loading: false }
+    // through the reactive record, so the column re-renders
+    const s = state[key(column.value)]!
     const page = more ? s.page + 1 : 1
     s.loading = true
 

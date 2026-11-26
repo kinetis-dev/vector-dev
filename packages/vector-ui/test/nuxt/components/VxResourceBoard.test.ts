@@ -1,0 +1,153 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import VxResourceBoard from '#vector/app/components/Vx/Resource/Board.vue'
+import type { VectorBoard, VectorRecord, VectorResource } from '#vector/app/types/vector'
+import { endpoint, standaloneApi, type Received } from '../endpoints'
+import { field, resource } from '../fixtures'
+
+// The board: one list request per column, a card moved by the keyboard
+// (the pointer drag shares its path) written at once and put back when
+// the server refuses it, and no moving without the right to update.
+
+const query = (request: Received) => Object.fromEntries(new URL(request.path, 'http://x').searchParams)
+
+function tickets(board: Partial<VectorBoard> = {}, permissions: Partial<VectorResource['permissions']> = {}): VectorResource {
+    const base = resource({ slug: 'tickets' })
+
+    return resource({
+        slug: 'tickets',
+        label: 'Tickets',
+        labelSingular: 'Ticket',
+        titleField: 'subject',
+        fields: [
+            field({ name: 'id', type: 'id', readonly: true }),
+            field({ name: 'subject' }),
+            field({ name: 'status', type: 'select', options: [{ value: 'open', label: 'Open', color: 'info' }, { value: 'closed', label: 'Closed', color: 'grey' }] }),
+            field({ name: 'position', type: 'number', sortable: true }),
+        ],
+        table: { ...base.table, columns: ['id', 'subject', 'status'], perPage: 2 },
+        permissions: { ...base.permissions, ...permissions },
+        board: { field: 'status', title: 'subject', position: 'position', ...board },
+    })
+}
+
+const card = (id: number, status: string, position: number): VectorRecord => ({ id, subject: `Ticket ${id}`, status, position, _version: id * 10 })
+
+describe('VxResourceBoard', () => {
+    const cleanups: (() => void)[] = []
+    let columns: Record<string, VectorRecord[]>
+
+    beforeEach(() => {
+        standaloneApi()
+        useVectorNotifications().queue.value = []
+        columns = { open: [card(1, 'open', 1), card(2, 'open', 2)], closed: [card(3, 'closed', 1)] }
+    })
+    afterEach(() => cleanups.splice(0).forEach(unregister => unregister()))
+
+    async function mount(resourceOf: VectorResource) {
+        const list = endpoint('/vector/r/tickets', (request) => {
+            const status = query(request)['filter[and][0][status][eq]']!
+            return { body: { data: columns[status] ?? [], total: (columns[status] ?? []).length, currentPage: 1, perPage: 2, lastPage: 1 } }
+        })
+        cleanups.push(list.unregister)
+        const wrapper = await mountSuspended(VxResourceBoard, { props: { resource: resourceOf, filter: { subject: { like: 'Ticket' } }, q: 'x' } })
+        await vi.waitFor(() => expect(wrapper.text()).toContain('Ticket 3'))
+        await flushPromises()
+
+        return { wrapper, list }
+    }
+
+    const cardOf = (wrapper: Awaited<ReturnType<typeof mountSuspended>>, id: number) => wrapper.get(`[data-vx-card="${id}"]`)
+    const columnText = (wrapper: Awaited<ReturnType<typeof mountSuspended>>, value: string) => wrapper.get(`[data-vx-board-column="${value}"]`).text()
+
+    async function keys(wrapper: Awaited<ReturnType<typeof mountSuspended>>, id: number, ...pressed: string[]) {
+        for (const key of pressed) await cardOf(wrapper, id).trigger('keydown', { key })
+    }
+
+    it('asks for each column by its value, with the list\'s filter and search, ordered by position', async () => {
+        const { wrapper, list } = await mount(tickets())
+
+        expect(list.requests).toHaveLength(2)
+        expect(query(list.requests[0]!)).toMatchObject({
+            'filter[subject][like]': 'Ticket', 'filter[and][0][status][eq]': 'open', 'q': 'x', 'sort': 'position', 'page': '1', 'perPage': '2', 'columns': 'subject,status,position',
+        })
+        expect(query(list.requests[1]!)['filter[and][0][status][eq]']).toBe('closed')
+        expect(columnText(wrapper, 'open')).toContain('Ticket 1')
+        expect(columnText(wrapper, 'closed')).toContain('Ticket 3')
+    })
+
+    it('moves a card to another column at a place, renumbering the cards after it, in one changeset', async () => {
+        const changes = endpoint('/vector/r/tickets/changes', request => ({
+            body: { data: (request.body as { changes: { id: number, values: Record<string, unknown> }[] }).changes.map(c => ({ ...card(c.id, 'closed', 0), ...c.values, _version: 99 })) },
+        }), 'POST')
+        cleanups.push(changes.unregister)
+        const { wrapper } = await mount(tickets())
+
+        // Ticket 2 picked up, to the closed column, above Ticket 3
+        await keys(wrapper, 2, ' ', 'ArrowRight', 'ArrowUp', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+
+        expect(changes.requests[0]!.body).toEqual({ changes: [
+            { id: 2, version: 20, values: { status: 'closed', position: 0 } },
+        ] })
+        expect(columnText(wrapper, 'closed')).toMatch(/Ticket 2.*Ticket 3/s)
+        expect(columnText(wrapper, 'open')).not.toContain('Ticket 2')
+    })
+
+    it('renumbers the cards that would no longer follow the dropped one', async () => {
+        columns.closed = [card(3, 'closed', 0), card(4, 'closed', 1)]
+        const changes = endpoint('/vector/r/tickets/changes', () => ({ body: { data: [] } }), 'POST')
+        cleanups.push(changes.unregister)
+        const { wrapper } = await mount(tickets())
+
+        // Ticket 1 to the closed column, between Ticket 3 (0) and Ticket 4 (1)
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+
+        expect(changes.requests[0]!.body).toEqual({ changes: [
+            { id: 1, version: 10, values: { status: 'closed', position: 0 } },
+            { id: 3, version: 30, values: { position: 1 } },
+            { id: 4, version: 40, values: { position: 2 } },
+        ] })
+    })
+
+    it('puts the card back and says why when the server reports a conflict', async () => {
+        const changes = endpoint('/vector/r/tickets/changes', () => ({ status: 409, body: { title: 'Conflict' } }), 'POST')
+        cleanups.push(changes.unregister)
+        const { wrapper } = await mount(tickets())
+
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 1'))
+
+        expect(columnText(wrapper, 'closed')).not.toContain('Ticket 1')
+        expect(useVectorNotifications().queue.value.map(toast => toast.text)).toEqual([useVectorT().t('list.move.conflict')])
+    })
+
+    it('without a position, writes the select alone with the version it read, and puts the card back on a refusal', async () => {
+        const patch = endpoint('/vector/r/tickets/1', () => ({ status: 422, body: { errors: [{ path: ['status'], message: 'Closed tickets need a resolution.' }] } }), 'PATCH')
+        cleanups.push(patch.unregister)
+        const { wrapper, list } = await mount(tickets({ position: null }))
+
+        expect(query(list.requests[0]!).sort, 'the default sort orders the column').toBe('id')
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(patch.requests).toHaveLength(1))
+
+        expect(patch.requests[0]!.body).toEqual({ status: 'closed' })
+        expect(patch.requests[0]!.headers.get('if-match')).toBe('"10"')
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 1'))
+        expect(useVectorNotifications().queue.value.map(toast => toast.text)).toEqual(['Closed tickets need a resolution.'])
+    })
+
+    it('offers no moving to a user who may not update', async () => {
+        const { wrapper } = await mount(tickets({}, { update: false }))
+
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await flushPromises()
+
+        expect(columnText(wrapper, 'open')).toContain('Ticket 1')
+        expect(wrapper.find('.vx-board-card--movable').exists()).toBe(false)
+        expect(wrapper.find('#vx-board-hint').exists()).toBe(false)
+    })
+})
