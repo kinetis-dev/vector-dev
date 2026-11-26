@@ -84,7 +84,7 @@ final class ListModesTest extends VectorTestCase
         self::assertSame(['table', 'calendar', 'board'], new ResourceDescriptor($compiled)->listModes());
 
         self::assertTrue($this->compile($allDay)['calendar']['allDay'] ?? null);
-        self::assertNull($this->compile($allDay)['board']);
+        self::assertArrayNotHasKey('board', $this->compile($allDay), 'a mode not declared is not compiled');
         self::assertSame(['start' => 'joinedOn', 'end' => null, 'title' => 'name', 'color' => null, 'allDay' => true], $this->compile($dates)['calendar'], 'a date field makes all-day events, titled by the resource');
     }
 
