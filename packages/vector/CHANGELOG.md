@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-11-26
+
+### Added
+
+- `VectorResource::calendar()` and `VectorResource::board()`, both null
+  by default: list modes the admin offers beside the table.
+  `Calendar::on($start)` places records by a filterable `Date` or
+  `DateTime` field, with `end()`, `title()`, `color()` (a single select
+  with option colours) and `allDay()`. `Board::on($field)` makes a
+  column of each option of a single, writable, filterable select, with
+  `title()` and `position()` (a writable, sortable integer field that
+  orders each column and enables reordering within it). The compiler
+  checks every field they name, including that the index or the show
+  page lists it. The descriptor publishes them as the resource's
+  `calendar` and `board` (null when not declared), in
+  `descriptor.schema.json` too; a user who may not see the placing field
+  gets neither, and an optional field they may not see is left out.
+  `vector_describe` and the OpenAPI document are unchanged.
+- Saved views keep `mode` (`table`, `calendar` or `board`) and
+  `calendarView` (`month`, `week` or `day`) in their state; a mode the
+  resource does not offer, or another grid, is refused with `422`.
+
+### Changed
+
+- `vector:install-ui` installs `@kinetis/vector-ui` 0.17.0 by default.
+
 ## [0.19.1] - 2026-11-26
 
 ### Changed
