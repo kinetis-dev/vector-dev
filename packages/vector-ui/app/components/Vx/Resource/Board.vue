@@ -1,0 +1,313 @@
+<script setup lang="ts">
+import { useRtl } from 'vuetify'
+import type { VectorField, VectorFilterQuery, VectorRecord, VectorResource, VectorSort } from '#vector/app/types/vector'
+import { boardColumns, placement, type BoardColumn } from '#vector/app/utils/internal/board'
+import { moveFailure, withCondition } from '#vector/app/utils/internal/listModes'
+import { prefillQuery } from '#vector/app/utils/internal/prefill'
+
+// The board: a column per option of the resource's board select, each
+// listing the records with that value as cards, a page at a time. A card
+// dragged to another column writes the select; with a position field it
+// is also placed where it is dropped, the cards after it renumbered, in
+// one changeset. The move shows at once and is undone if the server
+// refuses it.
+const props = defineProps<{ resource: VectorResource, filter: VectorFilterQuery, q?: string }>()
+
+const appConfig = useAppConfig()
+const { t, noun } = useVectorT()
+const notifications = useVectorNotifications()
+const client = useVectorResource(() => props.resource.slug)
+
+const board = computed(() => props.resource.board!)
+const columns = computed(() => boardColumns(props.resource, board.value))
+const fieldOf = (name: string) => props.resource.fields.find(f => f.name === name)
+const selectField = computed(() => fieldOf(board.value.field)!)
+const position = computed(() => board.value.position)
+
+/** The few table columns a card shows under its title. */
+const cardFields = computed<VectorField[]>(() => props.resource.table.columns
+    .filter(name => ![board.value.title, board.value.field, board.value.position, props.resource.primaryKey.field].includes(name))
+    .map(fieldOf)
+    .filter((f): f is VectorField => f !== undefined && !['hasMany', 'manyToMany', 'repeater', 'richtext', 'json'].includes(f.type))
+    .slice(0, 3))
+/** What a card reads: its title, the select, the position and the fields it shows. */
+const listed = computed(() => [...new Set([board.value.title, board.value.field, ...(position.value ? [position.value] : []), ...cardFields.value.map(f => f.name)])])
+const sort = computed<VectorSort[]>(() => position.value ? [{ field: position.value, order: 'asc' }] : props.resource.table.defaultSort)
+
+/** Dragging needs the right to update and a select the update form writes. */
+const movable = computed(() => props.resource.permissions.update && !selectField.value.readonly && selectField.value.views.includes('update'))
+const creatable = computed(() => props.resource.permissions.create && !selectField.value.readonly && selectField.value.views.includes('create'))
+
+// --- loading ----------------------------------------------------------
+interface ColumnState { items: VectorRecord[], page: number, total: number | null, hasMore: boolean, loading: boolean }
+const key = (value: string | number) => String(value)
+const state = reactive<Record<string, ColumnState>>({})
+let generation = 0
+
+async function loadColumn(column: BoardColumn, more = false) {
+    const own = generation
+    const s = (state[key(column.value)] ??= { items: [], page: 0, total: null, hasMore: false, loading: false })
+    const page = more ? s.page + 1 : 1
+    s.loading = true
+
+    try {
+        const result = await client.list({
+            page, perPage: props.resource.table.perPage, sort: sort.value, q: props.q || undefined, columns: listed.value,
+            filter: withCondition(props.filter, { [board.value.field]: { eq: String(column.value) } }),
+        })
+        if (own !== generation) return
+
+        const seen = new Set(more ? s.items.map(i => i.id) : [])
+        s.items = more ? [...s.items, ...result.data.filter(i => !seen.has(i.id))] : result.data
+        s.page = page
+        s.total = result.total
+        s.hasMore = result.hasMore ?? (result.lastPage !== null && page < result.lastPage)
+    } catch (error) {
+        if (own === generation) notifications.error(vectorErrorMessage(error))
+    } finally {
+        if (own === generation) s.loading = false
+    }
+}
+
+function loadAll() {
+    generation++
+    for (const column of columns.value) void loadColumn(column)
+}
+
+watch(() => [props.filter, props.q], loadAll, { deep: true, immediate: true })
+
+// refreshNuxtData('vector.list.<slug>') reloads the board as it does the table
+const stopRefresh = useNuxtApp().hook('app:data:refresh', async (keys) => {
+    if (!keys || keys.includes(`vector.list.${props.resource.slug}`)) loadAll()
+})
+onBeforeUnmount(stopRefresh)
+
+// --- opening and creating ---------------------------------------------
+const base = computed(() => `${appConfig.vector.basePath}/r/${props.resource.slug}`)
+
+function open(record: VectorRecord) {
+    void navigateTo(`${base.value}/${encodeURIComponent(String(record.id))}`)
+}
+
+function create(column: BoardColumn) {
+    void navigateTo({ path: `${base.value}/create`, query: prefillQuery({ [board.value.field]: column.value }) })
+}
+
+const titleOf = (record: VectorRecord) => {
+    const value = record[board.value.title]
+    return value === null || value === undefined || value === '' ? `#${record.id}` : String(value)
+}
+
+// --- moving -----------------------------------------------------------
+/** Where a card would go: a column, and its index there among the other cards. */
+interface BoardTarget { column: string, index: number }
+
+const scroller = ref<HTMLElement | null>(null)
+const announcement = ref('')
+const { isRtl } = useRtl()
+
+const columnOf = (record: VectorRecord) => key(record[board.value.field] as string | number)
+const cardsIn = (column: string, without?: VectorRecord) => (state[column]?.items ?? []).filter(i => i.id !== without?.id)
+
+const drag = useVectorDrag<VectorRecord, BoardTarget>({
+    enabled: record => movable.value && record._trashed !== true,
+    hitTest(x, y, record) {
+        const element = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-vx-board-column]')
+        const column = element?.dataset.vxBoardColumn
+        if (!element || column === undefined) return null
+        if (!position.value) return { column, index: 0 }
+
+        // before the first card whose middle is below the pointer
+        const cards = [...element.querySelectorAll<HTMLElement>('[data-vx-card]')].filter(c => c.dataset.vxCard !== String(record.id))
+        const index = cards.findIndex(c => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2 })
+
+        return { column, index: index === -1 ? cards.length : index }
+    },
+    scrollers: (x, y) => [scroller.value, document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-vx-board-column]')?.querySelector<HTMLElement>('.vx-board-cards')],
+    step(target, direction, record) {
+        const keys = columns.value.map(c => key(c.value))
+        const at = keys.indexOf(target.column)
+
+        if (direction === 'left' || direction === 'right') {
+            const next = keys[at + ((direction === 'right') !== isRtl.value ? 1 : -1)]
+            if (next === undefined) return null
+            return { column: next, index: position.value ? Math.min(target.index, cardsIn(next, record).length) : 0 }
+        }
+
+        if (!position.value) return null
+        const index = target.index + (direction === 'down' ? 1 : -1)
+
+        return index < 0 || index > cardsIn(target.column, record).length ? null : { column: target.column, index }
+    },
+    drop: (record, target) => void move(record, target),
+})
+
+/** Where a card stands now, as a target: its column and index. */
+function startOf(record: VectorRecord): BoardTarget {
+    const column = columnOf(record)
+
+    return { column, index: Math.max(0, (state[column]?.items ?? []).findIndex(i => i.id === record.id)) }
+}
+
+function onCardKey(event: KeyboardEvent, record: VectorRecord) {
+    const before = drag.dragging.value
+    if (drag.keydown(event, record, () => startOf(record))) {
+        const target = drag.target.value
+        const label = (column: string) => columns.value.find(c => key(c.value) === column)?.label ?? column
+        if (!before && drag.dragging.value) announcement.value = t('list.move.picked', { title: titleOf(record) })
+        else if (drag.dragging.value && target) announcement.value = t(position.value ? 'list.board.over' : 'list.board.overColumn', { column: label(target.column), position: target.index + 1 })
+        return
+    }
+    if (event.key === 'Enter') open(record)
+}
+
+/** Shows a move at once, then writes it; a refusal puts every card back where it was and says why. */
+async function move(record: VectorRecord, target: BoardTarget) {
+    const from = columnOf(record)
+    const toColumn = columns.value.find(c => key(c.value) === target.column)
+    if (!toColumn) return
+
+    const sameColumn = from === target.column
+    const current = (state[from]?.items ?? []).findIndex(i => i.id === record.id)
+    if (sameColumn && (!position.value || current === target.index)) return
+
+    const snapshot = Object.fromEntries(Object.entries(state).map(([k, s]) => [k, { items: [...s.items], total: s.total }]))
+    const values: Record<string, unknown> = sameColumn ? {} : { [board.value.field]: toColumn.value }
+    const others = cardsIn(target.column, record)
+    const renumbered: { id: string | number, position: number }[] = []
+
+    if (position.value) {
+        const placed = placement(others.map(c => ({ id: c.id, position: Number(c[position.value!] ?? 0) })), target.index)
+        values[position.value] = placed.position
+        renumbered.push(...placed.renumbered)
+    }
+
+    // the move as it will be: out of its column, into the other at its index (the top without a position)
+    const moved = { ...record, ...values }
+    const into = [...others]
+    into.splice(position.value ? target.index : 0, 0, moved)
+    for (const r of renumbered) {
+        const i = into.findIndex(c => c.id === r.id)
+        if (i !== -1) into[i] = { ...into[i]!, [position.value!]: r.position }
+    }
+    state[target.column]!.items = into
+    if (!sameColumn) {
+        state[from]!.items = cardsIn(from, record)
+        if (state[from]!.total !== null) state[from]!.total! -= 1
+        if (state[target.column]!.total !== null) state[target.column]!.total! += 1
+    }
+    announcement.value = t('list.move.moved', { title: titleOf(record), target: toColumn.label })
+
+    try {
+        const written = position.value
+            ? (await client.changes([
+                    { id: record.id, version: record._version as number | undefined, values },
+                    ...renumbered.map(r => ({ id: r.id, version: others.find(c => c.id === r.id)?._version as number | undefined, values: { [position.value!]: r.position } })),
+                ])).data
+            : [(await client.update(record.id, values, record._version as number | undefined)).data]
+        // the records as the server has them now, their versions included
+        for (const fresh of written) {
+            const items = state[target.column]!.items
+            const i = items.findIndex(c => c.id === fresh.id)
+            if (i !== -1) items[i] = { ...items[i]!, ...fresh }
+        }
+    } catch (error) {
+        for (const [k, s] of Object.entries(snapshot)) {
+            state[k]!.items = s.items
+            state[k]!.total = s.total
+        }
+        notifications.error(moveFailure(error, t('list.move.conflict')))
+    }
+}
+
+const isTarget = (column: BoardColumn) => drag.target.value?.column === key(column.value)
+const cardsOf = (column: BoardColumn) => state[key(column.value)]?.items ?? []
+/** Where the drop line shows in a column: before this index of its cards, the dragged one left out (it stays in place, dimmed, while it is dragged). */
+const dropIndex = (column: BoardColumn) => position.value && isTarget(column) ? drag.target.value!.index : null
+const othersOf = (column: BoardColumn) => cardsIn(key(column.value), drag.dragging.value ?? undefined)
+
+function lineBefore(column: BoardColumn, item: VectorRecord): boolean {
+    const at = dropIndex(column)
+    return at !== null && item.id !== drag.dragging.value?.id && othersOf(column).findIndex(c => c.id === item.id) === at
+}
+
+const lineAtEnd = (column: BoardColumn) => {
+    const at = dropIndex(column)
+    return at !== null && at >= othersOf(column).length
+}
+</script>
+
+<template>
+    <div>
+        <div class="d-sr-only" aria-live="polite">{{ announcement }}</div>
+        <div ref="scroller" class="vx-board" :class="{ 'vx-board--dragging': drag.dragging.value !== null }">
+            <section
+                v-for="column in columns"
+                :key="key(column.value)"
+                class="vx-board-column"
+                :class="{ 'vx-board-column--target': isTarget(column) }"
+                :data-vx-board-column="key(column.value)"
+                :aria-label="column.label"
+            >
+                <header class="d-flex align-center ga-2 px-3 py-2">
+                    <v-badge dot inline :color="column.color ?? 'grey'" />
+                    <span class="font-weight-medium text-truncate">{{ column.label }}</span>
+                    <v-chip size="x-small" variant="tonal">{{ state[key(column.value)]?.total ?? state[key(column.value)]?.items.length ?? 0 }}</v-chip>
+                    <v-spacer />
+                    <v-btn v-if="creatable" icon="mdi-plus" size="small" variant="text" :aria-label="t('list.board.add', { noun: noun(resource.labelSingular), column: column.label })" @click="create(column)" />
+                </header>
+                <div class="vx-board-cards px-2 pb-2">
+                    <template v-for="item in cardsOf(column)" :key="item.id">
+                        <div v-if="lineBefore(column, item)" class="vx-board-drop" />
+                        <v-card
+                            :data-vx-card="String(item.id)"
+                            class="vx-board-card mb-2"
+                            :class="{ 'vx-board-card--movable': movable && item._trashed !== true, 'vx-board-card--lifted': drag.dragging.value?.id === item.id, 'text-disabled': item._trashed === true }"
+                            variant="elevated"
+                            elevation="1"
+                            tabindex="0"
+                            role="button"
+                            :aria-roledescription="movable ? t('list.board.card') : undefined"
+                            :aria-describedby="movable ? 'vx-board-hint' : undefined"
+                            @click="open(item)"
+                            @keydown="(e: KeyboardEvent) => onCardKey(e, item)"
+                            @pointerdown="(e: PointerEvent) => drag.press(e, item, e.currentTarget as HTMLElement)"
+                        >
+                            <v-card-text class="pa-3">
+                                <div class="font-weight-medium mb-1 vx-board-title">{{ titleOf(item) }}</div>
+                                <div v-if="cardFields.length" class="d-flex flex-wrap ga-2 text-caption text-medium-emphasis">
+                                    <span v-for="f in cardFields" :key="f.name" class="vx-board-field">
+                                        <VxCell :field="f" :value="item[f.name]" :record="item" :resource="resource" context="index" />
+                                    </span>
+                                </div>
+                            </v-card-text>
+                        </v-card>
+                    </template>
+                    <div v-if="lineAtEnd(column)" class="vx-board-drop" />
+                    <div v-if="!state[key(column.value)]?.loading && !cardsOf(column).length && !isTarget(column)" class="text-center text-caption text-disabled py-4">{{ t('list.board.empty') }}</div>
+                    <v-progress-linear v-if="state[key(column.value)]?.loading" indeterminate class="my-2" />
+                    <v-btn v-else-if="state[key(column.value)]?.hasMore" block variant="text" size="small" @click="loadColumn(column, true)">{{ t('list.board.loadMore') }}</v-btn>
+                </div>
+            </section>
+        </div>
+        <p v-if="movable" id="vx-board-hint" class="d-sr-only">{{ t(position ? 'list.board.hint' : 'list.board.hintColumns') }}</p>
+    </div>
+</template>
+
+<style scoped>
+.vx-board { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; overscroll-behavior-x: contain; }
+.vx-board--dragging { scroll-snap-type: none; }
+.vx-board-column { flex: 0 0 300px; scroll-snap-align: start; display: flex; flex-direction: column; max-height: calc(100dvh - 240px); min-height: 200px; border-radius: 8px; background: rgba(var(--v-theme-on-surface), 0.04); }
+.vx-board-column--target { outline: 2px dashed rgba(var(--v-theme-primary), 0.6); outline-offset: -2px; }
+.vx-board-cards { flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain; }
+.vx-board-card { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vx-board-card--movable { cursor: grab; }
+.vx-board-card--lifted { opacity: 0.4; }
+.vx-board-title { overflow-wrap: anywhere; }
+.vx-board-field { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vx-board-drop { height: 4px; border-radius: 2px; margin: 2px 0 6px; background: rgb(var(--v-theme-primary)); }
+/* a small screen shows about one column at a time, snapping from one to the next */
+@media (max-width: 599px) {
+    .vx-board-column { flex-basis: calc(100vw - 56px); max-height: calc(100dvh - 200px); }
+}
+</style>
