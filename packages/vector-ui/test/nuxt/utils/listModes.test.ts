@@ -150,9 +150,9 @@ describe('the calendar events and moves', () => {
         expect(resizeValues(record, { ...calendar, end: null }, { day: '2026-11-26', minutes: 13 * 60 }, 30), 'no end field, no resize').toBeNull()
     })
 
-    it('starts a new record from an empty slot: an hour long for datetimes, nine on a day cell, the day itself for dates', () => {
+    it('starts a new record from an empty slot: an hour long for datetimes, eight on a day cell, the day itself for dates', () => {
         expect(slotValues(calendar, 'datetime', '2026-11-26', 14 * 60)).toEqual({ dueAt: '2026-11-27T00:00:00.000Z', endsAt: '2026-11-27T01:00:00.000Z' })
-        expect(slotValues({ ...calendar, end: null }, 'datetime', '2026-11-26', null)).toEqual({ dueAt: '2026-11-26T19:00:00.000Z' })
+        expect(slotValues({ ...calendar, end: null }, 'datetime', '2026-11-26', null)).toEqual({ dueAt: '2026-11-26T18:00:00.000Z' })
         expect(slotValues({ ...calendar, start: 'on', end: 'until' }, 'date', '2026-11-26', null)).toEqual({ on: '2026-11-26', until: '2026-11-26' })
         expect(addDays('2026-02-28', 1)).toBe('2026-03-01')
     })

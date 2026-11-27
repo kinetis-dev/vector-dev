@@ -243,14 +243,14 @@ export function snap(minutes: number, step: number): number {
 
 /**
  * What a new record created from an empty day or time slot starts with:
- * the start there (nine in the morning on a day cell of a datetime
+ * the start there (eight in the morning on a day cell of a datetime
  * calendar), and with an end field an end an hour later (the same day
  * for a date field).
  */
 export function slotValues(calendar: VectorCalendar, type: 'date' | 'datetime', day: string, minutes: number | null): Record<string, string> {
     if (type === 'date') return { [calendar.start]: day, ...(calendar.end ? { [calendar.end]: day } : {}) }
 
-    const at = minutes ?? 9 * 60
+    const at = minutes ?? 8 * 60
     const start = instantAt(day, at)
 
     return { [calendar.start]: start, ...(calendar.end ? { [calendar.end]: new Date(new Date(start).getTime() + 3_600_000).toISOString() } : {}) }

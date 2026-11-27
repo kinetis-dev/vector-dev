@@ -162,7 +162,7 @@ Events take the colour of the select the calendar is coloured by.
   trackpad pinch), or pinch on a touch screen. Clicking a day's number
   opens that day.
 - Click an event to open its record. Click an empty day or time slot to
-  create a record starting there: a date-time starts at the slot (nine
+  create a record starting there: a date-time starts at the slot (eight
   in the morning on a month's day) and, with an end field, ends an hour
   later; a date starts and ends on that day.
 - Drag an event to another day or time to move it: its end moves by the
