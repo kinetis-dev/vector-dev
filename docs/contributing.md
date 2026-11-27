@@ -54,7 +54,8 @@ docker compose exec app composer update kinetis/vector kinetis/vector-ai
 
 `kinetis/vector-ai` requires `kinetis/vector` `^0.20`; the demo requires
 the path-installed `kinetis/vector` as `dev-main as 0.20.0` so it
-satisfies that.
+satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.5.0`
+so it resolves at its released version too.
 
 ## Tests
 

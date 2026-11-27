@@ -32,7 +32,7 @@
         "kinetis/session": "^1.4.1",
         "kinetis/storage": "^1.2.9",
         "kinetis/vector": "dev-main as 0.20.0",
-        "kinetis/vector-ai": "dev-main",
+        "kinetis/vector-ai": "dev-main as 0.5.0",
         "openspout/openspout": "^5.15.3",
         "psr/http-message": "^2.0"
     },
