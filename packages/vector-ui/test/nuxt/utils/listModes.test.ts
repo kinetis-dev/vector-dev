@@ -169,13 +169,24 @@ describe('the board', () => {
     it('places a dropped card after the one before it, moving down only the cards that would no longer follow', () => {
         const cards = [{ id: 'a', position: 1 }, { id: 'b', position: 5 }, { id: 'c', position: 6 }]
 
-        expect(placement(cards, 1), 'a gap takes it').toEqual({ position: 2, renumbered: [] })
-        expect(placement(cards, 2), 'no gap: the rest move down').toEqual({ position: 6, renumbered: [{ id: 'c', position: 7 }] })
-        expect(placement(cards, 3), 'at the end').toEqual({ position: 7, renumbered: [] })
-        expect(placement(cards, 0), 'at the top, one before the first').toEqual({ position: 0, renumbered: [] })
-        expect(placement([], 0), 'an empty column').toEqual({ position: 0, renumbered: [] })
+        expect(placement(cards, 1), 'a gap takes it').toEqual({ position: 2, renumbered: [], reachesEnd: false })
+        expect(placement(cards, 2), 'no gap: the rest move down').toEqual({ position: 6, renumbered: [{ id: 'c', position: 7 }], reachesEnd: true })
+        expect(placement(cards, 3), 'at the end').toEqual({ position: 7, renumbered: [], reachesEnd: true })
+        expect(placement(cards, 0), 'at the top, one before the first').toEqual({ position: 0, renumbered: [], reachesEnd: false })
+        expect(placement([], 0), 'an empty column').toEqual({ position: 0, renumbered: [], reachesEnd: true })
         expect(placement([{ id: 'a', position: 0 }, { id: 'b', position: 0 }], 0), 'never below 0: the cards at 0 move down')
-            .toEqual({ position: 0, renumbered: [{ id: 'a', position: 1 }, { id: 'b', position: 2 }] })
+            .toEqual({ position: 0, renumbered: [{ id: 'a', position: 1 }, { id: 'b', position: 2 }], reachesEnd: true })
+    })
+
+    it('says when a placement runs past the last card it was given, where cards not loaded yet could collide', () => {
+        const cards = [{ id: 'a', position: 1 }, { id: 'b', position: 2 }, { id: 'c', position: 3 }, { id: 'd', position: 9 }]
+
+        expect(placement(cards, 4).reachesEnd, 'dropped after the last card').toBe(true)
+        expect(placement(cards.slice(0, 3), 1).reachesEnd, 'the renumbering runs through the last card').toBe(true)
+        expect(placement(cards, 1), 'the renumbering stops at a gap before the last card').toEqual({
+            position: 2, renumbered: [{ id: 'b', position: 3 }, { id: 'c', position: 4 }], reachesEnd: false,
+        })
+        expect(placement(cards, 3).reachesEnd, 'a gap right before the last card').toBe(false)
     })
 })
 

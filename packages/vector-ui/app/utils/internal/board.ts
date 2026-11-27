@@ -28,10 +28,14 @@ export interface Positioned {
  * not among them) goes: right after the card before it (0 at the top of
  * an empty column, one before the first card otherwise), and the cards
  * after it that would no longer follow it move down one at a time, as
- * few as keep the column in order. Returns the moved card's position and
- * every other card whose position changes.
+ * few as keep the column in order. Returns the moved card's position,
+ * every other card whose position changes, and $reachesEnd: whether the
+ * result runs past the last of $cards (the card dropped after it, or the
+ * renumbering through it without finding a gap), so that a card not
+ * among them, further down the column, could share or precede a
+ * position given here.
  */
-export function placement(cards: Positioned[], index: number): { position: number, renumbered: Positioned[] } {
+export function placement(cards: Positioned[], index: number): { position: number, renumbered: Positioned[], reachesEnd: boolean } {
     const before = cards[index - 1]
     const after = cards[index]
     let position = before ? before.position + 1 : (after ? after.position - 1 : 0)
@@ -41,10 +45,10 @@ export function placement(cards: Positioned[], index: number): { position: numbe
     let last = position
 
     for (const card of cards.slice(index)) {
-        if (card.position > last) break
+        if (card.position > last) return { position, renumbered, reachesEnd: false }
         last += 1
         renumbered.push({ id: card.id, position: last })
     }
 
-    return { position, renumbered }
+    return { position, renumbered, reachesEnd: true }
 }

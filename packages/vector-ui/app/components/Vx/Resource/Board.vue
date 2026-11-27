@@ -173,16 +173,29 @@ async function move(record: VectorRecord, target: BoardTarget) {
     const current = (state[from]?.items ?? []).findIndex(i => i.id === record.id)
     if (sameColumn && (!position.value || current === target.index)) return
 
-    const snapshot = Object.fromEntries(Object.entries(state).map(([k, s]) => [k, { items: [...s.items], total: s.total }]))
     const values: Record<string, unknown> = sameColumn ? {} : { [board.value.field]: toColumn.value }
-    const others = cardsIn(target.column, record)
+    let others = cardsIn(target.column, record)
     const renumbered: { id: string | number, position: number }[] = []
 
     if (position.value) {
-        const placed = placement(others.map(c => ({ id: c.id, position: Number(c[position.value!] ?? 0) })), target.index)
+        const place = () => placement(others.map(c => ({ id: c.id, position: Number(c[position.value!] ?? 0) })), target.index)
+        let placed = place()
+        // a placement that runs past the loaded cards could collide with the
+        // next page's: load it first (it only appends, so the index holds)
+        while (placed.reachesEnd && state[target.column]?.hasMore) {
+            const own = generation
+            const page = state[target.column]!.page
+            await loadColumn(toColumn, true)
+            // the board reloaded meanwhile, or the page did not load (already said): no move
+            if (own !== generation || state[target.column]!.page === page) return
+            others = cardsIn(target.column, record)
+            placed = place()
+        }
         values[position.value] = placed.position
         renumbered.push(...placed.renumbered)
     }
+
+    const snapshot = Object.fromEntries(Object.entries(state).map(([k, s]) => [k, { items: [...s.items], total: s.total }]))
 
     // the move as it will be: out of its column, into the other at its index (the top without a position)
     const moved = { ...record, ...values }

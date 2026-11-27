@@ -48,7 +48,10 @@ describe('VxResourceBoard', () => {
     async function mount(resourceOf: VectorResource) {
         const list = endpoint('/vector/r/tickets', (request) => {
             const status = query(request)['filter[and][0][status][eq]']!
-            return { body: { data: columns[status] ?? [], total: (columns[status] ?? []).length, currentPage: 1, perPage: 2, lastPage: 1 } }
+            const page = Number(query(request).page ?? 1)
+            const all = columns[status] ?? []
+            // two cards a page, as the resource's perPage asks
+            return { body: { data: all.slice((page - 1) * 2, page * 2), total: all.length, currentPage: page, perPage: 2, lastPage: Math.max(1, Math.ceil(all.length / 2)) } }
         })
         cleanups.push(list.unregister)
         const wrapper = await mountSuspended(VxResourceBoard, { props: { resource: resourceOf, filter: { subject: { like: 'Ticket' } }, q: 'x' } })
@@ -110,6 +113,27 @@ describe('VxResourceBoard', () => {
             { id: 3, version: 30, values: { position: 1 } },
             { id: 4, version: 40, values: { position: 2 } },
         ] })
+    })
+
+    it('loads the rest of a column before placing a card after its last loaded one, so no position is shared', async () => {
+        // the open column's second page holds Ticket 5, right after Ticket 2
+        columns.open = [card(1, 'open', 1), card(2, 'open', 2), card(5, 'open', 3)]
+        const changes = endpoint('/vector/r/tickets/changes', () => ({ body: { data: [] } }), 'POST')
+        cleanups.push(changes.unregister)
+        const { wrapper, list } = await mount(tickets())
+        expect(columnText(wrapper, 'open')).not.toContain('Ticket 5')
+
+        // Ticket 3 to the open column, below Ticket 2, the last card loaded
+        await keys(wrapper, 3, ' ', 'ArrowLeft', 'ArrowDown', 'ArrowDown', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+
+        const pages = list.requests.filter(r => query(r)['filter[and][0][status][eq]'] === 'open').map(r => query(r).page)
+        expect(pages, 'the next page loaded before the write').toEqual(['1', '2'])
+        expect(changes.requests[0]!.body).toEqual({ changes: [
+            { id: 3, version: 30, values: { status: 'open', position: 3 } },
+            { id: 5, version: 50, values: { position: 4 } },
+        ] })
+        expect(columnText(wrapper, 'open')).toMatch(/Ticket 2.*Ticket 3.*Ticket 5/s)
     })
 
     it('puts the card back and says why when the server reports a conflict', async () => {
