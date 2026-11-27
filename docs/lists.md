@@ -145,7 +145,10 @@ address (`?view=calendar&calendar=week&date=2026-11-26`, `?view=board`),
 so a link or a reload opens the list the same way, and a saved view
 remembers the mode and the grid it was saved in. The search, the filters
 and the trash selector apply in every mode; the columns, grouping,
-paging and row selection belong to the table and step aside.
+paging and row selection belong to the table and step aside. The
+calendar and the board each add one condition of their own beside your
+filter's groups, and a filter holds at most 20 of those, so a list
+filtered by 20 groups shows in the table but is refused in the other two.
 
 ### Calendar
 
