@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import VxResourceBoard from '#vector/app/components/Vx/Resource/Board.vue'
 import type { VectorBoard, VectorRecord, VectorResource } from '#vector/app/types/vector'
@@ -9,6 +9,11 @@ import { field, resource } from '../fixtures'
 // The board: one list request per column, a card moved by the keyboard
 // (the pointer drag shares its path) written at once and put back when
 // the server refuses it, and no moving without the right to update.
+
+// Enter on a card that cannot move opens it; a real navigation would
+// finish after the test environment is gone
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
+mockNuxtImport('navigateTo', () => navigate)
 
 const query = (request: Received) => Object.fromEntries(new URL(request.path, 'http://x').searchParams)
 
@@ -40,6 +45,7 @@ describe('VxResourceBoard', () => {
 
     beforeEach(() => {
         standaloneApi()
+        navigate.mockReset()
         useVectorNotifications().queue.value = []
         columns = { open: [card(1, 'open', 1), card(2, 'open', 2)], closed: [card(3, 'closed', 1)] }
     })
@@ -171,6 +177,7 @@ describe('VxResourceBoard', () => {
         await flushPromises()
 
         expect(columnText(wrapper, 'open')).toContain('Ticket 1')
+        expect(navigate, 'Enter opens the card instead').toHaveBeenCalledWith('/r/tickets/1')
         expect(wrapper.find('.vx-board-card--movable').exists()).toBe(false)
         expect(wrapper.find('#vx-board-hint').exists()).toBe(false)
     })
