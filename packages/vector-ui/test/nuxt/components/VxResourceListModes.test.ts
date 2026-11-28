@@ -4,7 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import VxResourceTable from '#vector/app/components/Vx/Resource/Table.vue'
 import VxResourceCalendar from '#vector/app/components/Vx/Resource/Calendar.vue'
 import VxListViewMenu from '#vector/app/components/Vx/List/ViewMenu.vue'
-import type { VectorListState, VectorResource, VectorSavedView } from '#vector/app/types/vector'
+import type { VectorListState, VectorRecord, VectorResource, VectorSavedView } from '#vector/app/types/vector'
 import type { VectorListLocation } from '#vector/app/utils/internal/listModes'
 import { endpoint, standaloneApi, type Received } from '../endpoints'
 import { field, resource } from '../fixtures'
@@ -126,6 +126,76 @@ describe('VxResourceCalendar', () => {
         expect(sent['filter[and][0][dueAt][between]']).toMatch(/^2026-11-2[23]T10:00:00\.000Z,2026-11-(29|30)T09:59:59\.999Z$/)
         expect(wrapper.text()).toContain(useVectorT().t('list.calendar.partial', { shown: 1, total: 120 }))
         expect(wrapper.find('[data-vx-event="1"]').exists()).toBe(true)
+    })
+
+    describe('moving an event', () => {
+        let rows: VectorRecord[]
+        const printer = (dueAt: string): VectorRecord => ({ id: 1, subject: 'Printer', status: 'open', dueAt, _version: 3 })
+
+        beforeEach(() => {
+            useVectorNotifications().queue.value = []
+            rows = [printer('2026-11-26T20:00:00.000Z')]
+            const list = endpoint('/vector/r/tickets', () => ({ body: { data: rows, total: rows.length, currentPage: 1, perPage: 50, lastPage: 1 } }))
+            cleanups.push(list.unregister)
+        })
+
+        async function mount() {
+            const wrapper = await mountSuspended(VxResourceCalendar, { props: { resource: tickets(), filter: {}, view: 'week', date: '2026-11-26' } })
+            await vi.waitFor(() => expect(wrapper.find('[data-vx-event="1"]').exists()).toBe(true))
+            await flushPromises()
+
+            return wrapper
+        }
+
+        /** Picks event $id up, a day to the right, and drops it. */
+        async function nextDay(wrapper: Awaited<ReturnType<typeof mount>>, id = 1) {
+            for (const key of [' ', 'ArrowRight', 'Enter']) await wrapper.get(`[data-vx-event="${id}"]`).trigger('keydown', { key })
+        }
+
+        /** A PATCH of ticket 1 that answers with $answer, once $release is called when $held. */
+        function patch(answer: (body: Record<string, unknown>) => { status?: number, body?: unknown }, held = false) {
+            let release!: () => void
+            const answered = held ? new Promise<void>((resolve) => { release = resolve }) : Promise.resolve()
+            const written = endpoint('/vector/r/tickets/1', async (request) => {
+                await answered
+                return answer(request.body as Record<string, unknown>)
+            }, 'PATCH')
+            cleanups.push(written.unregister)
+
+            return { written, release: () => release() }
+        }
+
+        it('writes the moved start with the version it read, and keeps what the server sends back', async () => {
+            const { written } = patch(body => ({ body: { data: { ...printer(body.dueAt as string), _version: 4 } } }))
+            const wrapper = await mount()
+
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(written.requests).toHaveLength(1))
+            expect(written.requests[0]!.body).toEqual({ dueAt: '2026-11-27T20:00:00.000Z' })
+            expect(written.requests[0]!.headers.get('if-match')).toBe('"3"')
+            await flushPromises()
+
+            // the next move starts from the written day, with the version the server sent
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(written.requests).toHaveLength(2))
+            expect(written.requests[1]!.body).toEqual({ dueAt: '2026-11-28T20:00:00.000Z' })
+            expect(written.requests[1]!.headers.get('if-match')).toBe('"4"')
+            expect(useVectorNotifications().queue.value).toEqual([])
+        })
+
+        it('puts the event back and says why when the server refuses the move', async () => {
+            const { written } = patch(() => ({ status: 409, body: { title: 'Conflict' } }))
+            const wrapper = await mount()
+
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(useVectorNotifications().queue.value.map(toast => toast.text)).toEqual([useVectorT().t('list.move.conflict')]))
+            await flushPromises()
+
+            // moved again from where it was put back: the day after the 26th, not after the 27th
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(written.requests).toHaveLength(2))
+            expect(written.requests[1]!.body).toEqual({ dueAt: '2026-11-27T20:00:00.000Z' })
+        })
     })
 
     it('zooms from the week into the finer week, then the day, and back out to the month', async () => {

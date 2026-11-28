@@ -275,6 +275,46 @@ final class ListModesTest extends VectorTestCase
     }
 
     /**
+     * The calendar of a resource with an end field asks for the records
+     * starting in the range, or started before it and ending in or after
+     * it: an `or` of two conditions inside the list's own `and`.
+     */
+    public function testTheCalendarsRangeWithAnEndFieldSelectsTheRecordsItShows(): void
+    {
+        $h = $this->adminHeaders();
+        $tag = 'CAL-' . bin2hex(random_bytes(3));
+        $created = [];
+
+        try {
+            foreach ([
+                'inside' => ['dueAt' => '2031-03-10T09:00:00Z'],
+                'spanning' => ['dueAt' => '2031-02-20T09:00:00Z', 'resolvedAt' => '2031-03-05T09:00:00Z'],
+                'endedBefore' => ['dueAt' => '2031-02-20T09:00:00Z', 'resolvedAt' => '2031-02-25T09:00:00Z'],
+                'after' => ['dueAt' => '2031-04-02T09:00:00Z'],
+            ] as $name => $values) {
+                $created[$name] = $this->ticket(['subject' => "{$tag} {$name}", ...$values], $h)['id'];
+            }
+
+            $from = '2031-03-01T00:00:00.000Z';
+            $to = '2031-03-31T23:59:59.999Z';
+            $page = $this->client->get('/vector/r/tickets', query: ['perPage' => 50, 'sort' => 'dueAt', 'filter' => [
+                'subject' => ['like' => $tag],
+                'and' => [['or' => [
+                    ['dueAt' => ['between' => "{$from},{$to}"]],
+                    ['dueAt' => ['lt' => $from], 'resolvedAt' => ['gte' => $from]],
+                ]]],
+            ]], headers: $h)->assertOk()->json();
+            self::assertIsArray($page);
+
+            self::assertSame([$created['spanning'], $created['inside']], array_column($page['data'], 'id'));
+        } finally {
+            if ($created !== []) {
+                $this->support()->table('tickets')->whereIn('id', array_values($created))->delete();
+            }
+        }
+    }
+
+    /**
      * A ticket created through the admin.
      *
      * @param array<string, mixed> $values
