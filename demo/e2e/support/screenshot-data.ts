@@ -26,6 +26,9 @@ export const HISTORY_PRODUCT = 14
  */
 export const SHIPPED_ORDER = 184
 
+/** A product the seed puts on promotion (every third one), whose date range the field reference shows. */
+export const PROMOTED_PRODUCT = 3
+
 /** The delivery note typed into its notes, which DemoAiReplies translates into French. */
 export const DELIVERY_NOTE = 'Leave the parcel with the neighbour at number 12 if nobody is home.'
 

@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { API, Api, expect, FAKE_AI, FAKE_AI_NEEDED, test } from '../support/fixtures'
-import { DELIVERY_NOTE, HISTORY_PRODUCT, prepareScreenshotData, SHIPPED_ORDER } from '../support/screenshot-data'
+import { DELIVERY_NOTE, HISTORY_PRODUCT, prepareScreenshotData, PROMOTED_PRODUCT, SHIPPED_ORDER } from '../support/screenshot-data'
 import type { Locator, Page } from '@playwright/test'
 
 // The documentation's screenshots, not a test: docs/_static/screenshots/
@@ -91,14 +91,18 @@ async function stableBox(element: Locator) {
     throw new Error('the element kept moving')
 }
 
+interface Margin { top: number, right: number, bottom: number, left: number }
+
 /** The Nuxt dev server's own overlays (DevTools, the component inspector): not part of the admin. */
 const HIDDEN = '#nuxt-devtools-container, nuxt-devtools-inspect-panel, #vue-tracer-overlay { display: none !important; }'
 
 /**
  * Captures the page as it is, light then dark: the whole viewport, or one
- * element (with `margin` px of what surrounds it). Leaves it light.
+ * element (with `margin` px of what surrounds it, on every side or on each
+ * one). Leaves it light.
  */
-async function pair(page: Page, name: string, element?: Locator, margin = 0) {
+async function pair(page: Page, name: string, element?: Locator, margin: number | Margin = 0) {
+    const around = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : margin
     const application = page.locator('.v-application')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     // no hover state on whatever was clicked last
@@ -114,12 +118,12 @@ async function pair(page: Page, name: string, element?: Locator, margin = 0) {
         }
         const box = await stableBox(element)
         const viewport = page.viewportSize()!
-        const x = Math.max(0, Math.floor(box.x - margin))
-        const y = Math.max(0, Math.floor(box.y - margin))
+        const x = Math.max(0, Math.floor(box.x - around.left))
+        const y = Math.max(0, Math.floor(box.y - around.top))
         const clip = {
             x, y,
-            width: Math.min(viewport.width, Math.ceil(box.x + box.width + margin)) - x,
-            height: Math.min(viewport.height, Math.ceil(box.y + box.height + margin)) - y,
+            width: Math.min(viewport.width, Math.ceil(box.x + box.width + around.right)) - x,
+            height: Math.min(viewport.height, Math.ceil(box.y + box.height + around.bottom)) - y,
         }
         await page.screenshot({ path, clip, animations: 'disabled', caret: 'hide', style: HIDDEN })
     }
@@ -430,6 +434,103 @@ test.describe('docs screenshots', () => {
             await pair(page, 'ai-writing-translate')
             await popover.locator('[data-ai-writing-discard]').click()
         })
+    })
+
+    test.describe('fields', () => {
+        /**
+         * One field per class, as the reference shows it: its input on a
+         * record's form, or, for a field no form edits, its value on the
+         * record page. Each is `[data-layout-field]`, the layout's cell for
+         * it, captured on its own into docs/_static/screenshots/fields/.
+         */
+        interface Shot {
+            /** The image's name, the reference page's own: fields/<name>-light.png. */
+            name: string
+            /** The page the field is on: a record's form or its record page, `{id}` the record `find` names. */
+            path: string
+            /**
+             * The record, found by a search: a fresh seed does not number the
+             * support desk's records from 1 again, so its ids are not fixed.
+             */
+            find?: { resource: string, q: string }
+            field: string
+            /** The tab that holds it, when it is on one. */
+            tab?: string
+            /** Text typed into it first (never saved), for an input the seed leaves empty. */
+            fill?: string
+        }
+
+        /** The Billing team, which the seed gives routing rules; a reply, the first the list shows. */
+        const TEAM = { resource: 'support-teams', q: 'Billing' }
+        const REPLY = { resource: 'ticket-replies', q: '' }
+
+        const SHOTS: Shot[] = [
+            // text and contact
+            { name: 'id', path: 'r/products/1', field: 'id' },
+            { name: 'text', path: 'r/products/1/edit', field: 'name' },
+            { name: 'email', path: 'r/agents/{id}/edit', find: { resource: 'agents', q: 'Noa Levi' }, field: 'email' },
+            { name: 'url', path: 'r/support-teams/{id}/edit', find: TEAM, field: 'helpCenterUrl' },
+            { name: 'password', path: 'r/users/1/edit', field: 'passwordHash' },
+            { name: 'slug', path: 'r/products/1/edit', field: 'slug' },
+            { name: 'color', path: 'r/labels/{id}/edit', find: { resource: 'labels', q: 'refund' }, field: 'color' },
+            { name: 'textarea', path: `r/orders/${SHIPPED_ORDER}/edit`, field: 'notes', fill: DELIVERY_NOTE },
+            // structured and rich content
+            { name: 'json', path: 'r/tickets/{id}/edit', find: { resource: 'tickets', q: 'TCK-000001' }, field: 'metadata', tab: 'Details' },
+            { name: 'rich-text', path: 'r/products/1/edit', field: 'description', tab: 'Content' },
+            { name: 'code', path: 'r/support-teams/{id}/edit', find: TEAM, field: 'routingRules' },
+            { name: 'markdown', path: 'r/ticket-replies/{id}/edit', find: REPLY, field: 'body' },
+            // numbers and dates
+            { name: 'number', path: 'r/products/1/edit', field: 'weightKg' },
+            { name: 'money', path: 'r/products/1/edit', field: 'priceCents' },
+            { name: 'currency', path: 'r/products/1/edit', field: 'currency' },
+            { name: 'boolean', path: 'r/products/1/edit', field: 'isFeatured', tab: 'Publishing' },
+            { name: 'date', path: 'r/agents/{id}/edit', find: { resource: 'agents', q: 'Noa Levi' }, field: 'joinedOn' },
+            { name: 'date-time', path: `r/orders/${SHIPPED_ORDER}/edit`, field: 'placedAt' },
+            { name: 'date-range', path: `r/products/${PROMOTED_PRODUCT}/edit`, field: 'promotion', tab: 'Publishing' },
+            // choices and lists
+            { name: 'select', path: 'r/products/1/edit', field: 'status' },
+            { name: 'boolean-group', path: 'r/customer-profiles/1/edit', field: 'contact' },
+            { name: 'country', path: 'r/customer-profiles/1/edit', field: 'country' },
+            { name: 'key-value', path: 'r/products/1/edit', field: 'attributes', tab: 'Content' },
+            { name: 'repeater', path: 'r/products/1/edit', field: 'specs', tab: 'Content' },
+            { name: 'tag', path: 'r/products/1/edit', field: 'keywords', tab: 'Publishing' },
+            // files, computed values and relations
+            { name: 'file', path: 'r/ticket-replies/{id}/edit', find: REPLY, field: 'attachmentKey' },
+            { name: 'image', path: 'r/products/1/edit', field: 'imageKey', tab: 'Content' },
+            { name: 'computed', path: 'r/order-lines/1', field: 'lineTotal' },
+            { name: 'belongs-to', path: 'r/products/1/edit', field: 'category' },
+            { name: 'has-one', path: 'r/customers/1', field: 'profile' },
+            { name: 'has-many', path: 'r/support-teams/{id}', find: TEAM, field: 'agents' },
+            { name: 'many-to-many', path: 'r/products/1/edit', field: 'tags', tab: 'Publishing' },
+        ]
+
+        test.beforeAll(() => mkdirSync(`${OUT}fields`, { recursive: true }))
+
+        for (const shot of SHOTS) {
+            test(shot.name, async ({ admin: page, api }) => {
+                const found = shot.find ? (await api.search(shot.find.resource, shot.find.q))[0] : undefined
+                if (shot.find) expect(found, `a ${shot.find.resource} record matching "${shot.find.q}"`).toBeDefined()
+                await page.goto(shot.path.replace('{id}', String(found?.id)))
+                // the field alone: an input addon (writing help, say) depends on what the stack configures
+                await page.addStyleTag({ content: '.vx-input-addons { display: none !important; }' })
+                if (shot.tab) await main(page).locator(`[data-layout-tab="${shot.tab}"]`).click()
+                const cell = main(page).locator(`[data-layout-field="${shot.field}"]`)
+                await expect(cell).toBeVisible()
+                if (shot.fill !== undefined) {
+                    const input = cell.locator('textarea, input').first()
+                    await input.fill(shot.fill)
+                    await input.blur()
+                }
+                await settle(page)
+                await cell.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+                await expect.poll(() => cell.evaluate(element => {
+                    const box = element.getBoundingClientRect()
+                    return box.top >= 8 && box.bottom <= innerHeight
+                })).toBe(true)
+                // an outlined input's label rises above its cell; the next row's label reaches into the cell's foot
+                await pair(page, `fields/${shot.name}`, cell, { top: 8, right: 4, bottom: 0, left: 4 })
+            })
+        }
     })
 
     test('language menu', async ({ admin: page }) => {
