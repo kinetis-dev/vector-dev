@@ -32,8 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drag between columns (and within one with a position field). A column
   is ordered by its position (or the default sort), then by the primary
   key when it is sortable, so cards that share a position keep one order
-  across **Load more** pages. A move shows at once and is put back with
-  the server's reason on a refusal. Columns snap one by one on a phone.
+  across **Load more** pages. A move shows at once and on a refusal only
+  that move is put back (the card, and the cards it renumbered), in the
+  columns as they are by then, with the server's reason; a board that
+  reloaded meanwhile is left as the server sent it. The calendar puts
+  back the moved event alone the same way. Columns snap one by one on a
+  phone.
 - `useVectorDrag()`: drag and drop on pointer events for both, with a
   long press to start a touch drag, a ghost, edge auto scroll, Escape to
   cancel, and a keyboard mode (Space, the arrow keys, Enter) that focus

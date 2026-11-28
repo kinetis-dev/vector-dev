@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRtl } from 'vuetify'
 import type { VectorField, VectorFilterQuery, VectorRecord, VectorResource, VectorSort } from '#vector/app/types/vector'
-import { boardColumns, placement, type BoardColumn } from '#vector/app/utils/internal/board'
+import { boardColumns, placement, type BoardColumn, type Positioned } from '#vector/app/utils/internal/board'
 import { moveFailure, withCondition } from '#vector/app/utils/internal/listModes'
 import { prefillQuery } from '#vector/app/utils/internal/prefill'
 
@@ -207,7 +207,7 @@ async function move(record: VectorRecord, target: BoardTarget) {
         renumbered.push(...placed.renumbered)
     }
 
-    const snapshot = Object.fromEntries(Object.entries(state).map(([k, s]) => [k, { items: [...s.items], total: s.total }]))
+    const shown = generation
 
     // the move as it will be: out of its column, into the other at its index (the top without a position)
     const moved = { ...record, ...values }
@@ -239,11 +239,37 @@ async function move(record: VectorRecord, target: BoardTarget) {
             if (i !== -1) items[i] = { ...items[i]!, ...fresh }
         }
     } catch (error) {
-        for (const [k, s] of Object.entries(snapshot)) {
-            state[k]!.items = s.items
-            state[k]!.total = s.total
-        }
+        // a board that reloaded meanwhile shows the server's cards, which the refusal left as they were
+        if (shown === generation) undo(record, from, current, target.column, renumbered.map(r => ({ id: r.id, position: Number(others.find(c => c.id === r.id)?.[position.value!] ?? 0) })))
         notifications.error(moveFailure(error, t('list.move.conflict')))
+    }
+}
+
+/**
+ * Takes back one refused move in the columns as they are now (a page
+ * loaded meanwhile stays): the card out of the column it moved to and
+ * back at its index in the one it left, and the cards it renumbered at
+ * their old positions.
+ */
+function undo(record: VectorRecord, from: string, index: number, to: string, positions: Positioned[]) {
+    const target = state[to]!
+    const moved = target.items.some(c => c.id === record.id)
+    target.items = target.items.filter(c => c.id !== record.id)
+    if (position.value) {
+        target.items = target.items.map((c) => {
+            const old = positions.find(p => p.id === c.id)
+            return old ? { ...c, [position.value!]: old.position } : c
+        })
+    }
+
+    const source = state[from]!
+    const items = source.items.filter(c => c.id !== record.id)
+    items.splice(Math.min(index, items.length), 0, record)
+    source.items = items
+
+    if (from !== to && moved) {
+        if (target.total !== null) target.total -= 1
+        if (source.total !== null) source.total += 1
     }
 }
 

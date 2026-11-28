@@ -196,6 +196,29 @@ describe('VxResourceCalendar', () => {
             await vi.waitFor(() => expect(written.requests).toHaveLength(2))
             expect(written.requests[1]!.body).toEqual({ dueAt: '2026-11-27T20:00:00.000Z' })
         })
+
+        it('takes back only the refused move when the list reloaded while it was written', async () => {
+            const { written, release } = patch(() => ({ status: 409, body: { title: 'Conflict' } }), true)
+            const wrapper = await mount()
+
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(written.requests).toHaveLength(1))
+
+            // meanwhile someone else moved the event to the 25th and added another; the list reloads
+            rows = [printer('2026-11-25T20:00:00.000Z'), { id: 2, subject: 'Scanner', status: 'open', dueAt: '2026-11-24T20:00:00.000Z', _version: 1 }]
+            await wrapper.setProps({ q: 'p' })
+            await vi.waitFor(() => expect(wrapper.find('[data-vx-event="2"]').exists()).toBe(true))
+
+            release()
+            await vi.waitFor(() => expect(useVectorNotifications().queue.value).toHaveLength(1))
+            await flushPromises()
+            expect(wrapper.find('[data-vx-event="2"]').exists(), 'the reloaded list stays').toBe(true)
+
+            // the event stays where the server has it: the next move starts from the 25th
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(written.requests).toHaveLength(2))
+            expect(written.requests[1]!.body).toEqual({ dueAt: '2026-11-26T20:00:00.000Z' })
+        })
     })
 
     it('zooms from the week into the finer week, then the day, and back out to the month', async () => {

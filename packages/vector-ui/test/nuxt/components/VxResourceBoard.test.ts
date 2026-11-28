@@ -156,6 +156,69 @@ describe('VxResourceBoard', () => {
         expect(useVectorNotifications().queue.value.map(toast => toast.text)).toEqual([useVectorT().t('list.move.conflict')])
     })
 
+    /** A changeset endpoint that answers 409 once $release is called. */
+    function refusedLater() {
+        let release!: () => void
+        const answered = new Promise<void>((resolve) => { release = resolve })
+        const changes = endpoint('/vector/r/tickets/changes', async () => {
+            await answered
+            return { status: 409, body: { title: 'Conflict' } }
+        }, 'POST')
+        cleanups.push(changes.unregister)
+
+        return { changes, release }
+    }
+
+    it('takes back only the refused move, keeping a page loaded while it was written', async () => {
+        columns.open = [card(1, 'open', 1), card(2, 'open', 2), card(5, 'open', 3)]
+        columns.closed = [card(3, 'closed', 1), card(4, 'closed', 1)]
+        const { changes, release } = refusedLater()
+        const { wrapper } = await mount(tickets())
+
+        // Ticket 1 between Ticket 3 and Ticket 4, which share a position: Ticket 4 is renumbered
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'ArrowDown', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+        expect(changes.requests[0]!.body).toEqual({ changes: [
+            { id: 1, version: 10, values: { status: 'closed', position: 2 } },
+            { id: 4, version: 40, values: { position: 3 } },
+        ] })
+
+        // the open column's next page arrives while the write is pending
+        await wrapper.get('[data-vx-board-column="open"] .v-btn--block').trigger('click')
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 5'))
+
+        release()
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 1'))
+        expect(columnText(wrapper, 'open')).toMatch(/Ticket 1.*Ticket 2.*Ticket 5/s)
+        expect(columnText(wrapper, 'closed')).not.toContain('Ticket 1')
+
+        // Ticket 4 is back at its old position: moving Ticket 2 below it renumbers nothing past it
+        const next = endpoint('/vector/r/tickets/changes', () => ({ body: { data: [] } }), 'POST')
+        cleanups.push(next.unregister)
+        await keys(wrapper, 2, ' ', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'Enter')
+        await vi.waitFor(() => expect(next.requests).toHaveLength(1))
+        expect(next.requests[0]!.body).toEqual({ changes: [{ id: 2, version: 20, values: { status: 'closed', position: 2 } }] })
+    })
+
+    it('leaves a board that reloaded while a move was written as the server sent it', async () => {
+        const { changes, release } = refusedLater()
+        const { wrapper } = await mount(tickets())
+
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+
+        // someone else added Ticket 9; the list reloads before the refusal arrives
+        columns.open = [card(1, 'open', 1), card(9, 'open', 2)]
+        await wrapper.setProps({ q: 'y' })
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 9'))
+
+        release()
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value).toHaveLength(1))
+        await flushPromises()
+        expect(columnText(wrapper, 'open')).toMatch(/Ticket 1.*Ticket 9/s)
+        expect(columnText(wrapper, 'open')).not.toContain('Ticket 2')
+    })
+
     it('without a position, writes the select alone with the version it read, and puts the card back on a refusal', async () => {
         const patch = endpoint('/vector/r/tickets/1', () => ({ status: 422, body: { errors: [{ path: ['status'], message: 'Closed tickets need a resolution.' }] } }), 'PATCH')
         cleanups.push(patch.unregister)

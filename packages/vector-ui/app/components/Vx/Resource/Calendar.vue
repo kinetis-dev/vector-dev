@@ -261,7 +261,6 @@ async function write(item: Dragged, target: CalendarDrop) {
         : shiftValues(record, calendar.value, type.value, calendar.value.allDay ? { ...target, minutes: null } : target)
     if (!values) return
 
-    const before = records.value
     records.value = records.value.map(r => r.id === record.id ? { ...r, ...values } : r)
     announcement.value = t('list.move.moved', { title: item.event.name, target: whenOf(target) })
 
@@ -269,7 +268,13 @@ async function write(item: Dragged, target: CalendarDrop) {
         const { data } = await client.update(record.id, values, record._version as number | undefined)
         records.value = records.value.map(r => r.id === record.id ? { ...r, ...data } : r)
     } catch (error) {
-        records.value = before
+        // the moved record alone, in the list as it is now, and only the fields that still show the move:
+        // a list that reloaded meanwhile holds what the server kept
+        records.value = records.value.map((r) => {
+            if (r.id !== record.id) return r
+            const back = Object.fromEntries(Object.keys(values).filter(k => r[k] === values[k]).map(k => [k, record[k]]))
+            return { ...r, ...back }
+        })
         notifications.error(moveFailure(error, t('list.move.conflict')))
     }
 }
