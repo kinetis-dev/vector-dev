@@ -11,7 +11,10 @@ use App\Domain\Support\TicketPriority;
 use App\Domain\Support\TicketStatus;
 use Kinetis\Cache\DiscoveryContext;
 use Kinetis\DatabaseBridge\OrmMetadata;
+use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
+use Kinetis\Orm\OrmFactoryRegistry;
+use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Board;
 use Kinetis\Vector\Calendar;
@@ -34,6 +37,8 @@ use Kinetis\Vector\VectorResource;
  */
 final class ListModesTest extends VectorTestCase
 {
+    private ?EntityManager $supportManager = null;
+
     public function testTheTicketsPublishTheirCalendarAndBoard(): void
     {
         $tickets = $this->client->get('/vector/schema/tickets', headers: $this->adminHeaders())->assertOk()->json();
@@ -243,6 +248,70 @@ final class ListModesTest extends VectorTestCase
         $this->client->post('/vector/views/products', body: ['name' => 'No board', 'state' => ['mode' => 'board']], headers: $h)->assertStatus(422);
         $this->client->post('/vector/views/tickets', body: ['name' => 'Unknown', 'state' => ['mode' => 'timeline']], headers: $h)->assertStatus(422);
         $this->client->post('/vector/views/tickets', body: ['name' => 'Year', 'state' => ['mode' => 'calendar', 'calendarView' => 'year']], headers: $h)->assertStatus(422);
+    }
+
+    public function testANewTicketGoesToTheEndOfItsStatusUnlessGivenAPosition(): void
+    {
+        $h = $this->adminHeaders();
+        $created = [];
+
+        try {
+            $first = $this->ticket(['status' => 'pending'], $h);
+            $created[] = $first['id'];
+            $second = $this->ticket(['status' => 'pending'], $h);
+            $created[] = $second['id'];
+            $placed = $this->ticket(['status' => 'pending', 'position' => 7], $h);
+            $created[] = $placed['id'];
+
+            $others = $this->support()->table('tickets')->where('status', '=', 'pending')->whereNotIn('id', [$first['id'], $second['id'], $placed['id']])->max('position');
+            self::assertSame($others === null ? 0 : (int) $others + 1, $first['position'], 'after the last ticket of its status');
+            self::assertSame($first['position'] + 1, $second['position'], 'no two new tickets share a position');
+            self::assertSame(7, $placed['position'], 'a position the form was given is kept');
+        } finally {
+            if ($created !== []) {
+                $this->support()->table('tickets')->whereIn('id', $created)->delete();
+            }
+        }
+    }
+
+    /**
+     * A ticket created through the admin.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, string> $headers
+     * @return array<string, mixed> the created record
+     */
+    private function ticket(array $values, array $headers): array
+    {
+        $teamId = (int) $this->support()->table('support_teams')->select('id')->orderBy('id', 'ASC')->value('id');
+        $body = json_encode(['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Board and calendar.']]]]], JSON_THROW_ON_ERROR);
+        $created = $this->client->post('/vector/r/tickets', body: [
+            'number' => 'TCK-M' . substr(bin2hex(random_bytes(4)), 0, 7), 'subject' => 'List modes', 'body' => $body, 'status' => 'open', 'priority' => 'low',
+            'channel' => 'web', 'customerEmail' => 'modes@example.com', 'team' => $teamId, 'compensationCents' => 0, 'currency' => 'EUR', 'isEscalated' => false,
+            ...$values,
+        ], headers: $headers)->assertCreated()->json();
+        self::assertIsArray($created);
+        self::assertIsArray($created['data']);
+
+        return $created['data'];
+    }
+
+    private function support(): Query
+    {
+        if ($this->supportManager === null) {
+            $factories = $this->app->get(OrmFactoryRegistry::class);
+            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
+            $this->supportManager = $factories->factory('support')->open();
+        }
+
+        return $this->supportManager->builder();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->supportManager?->close();
+        $this->supportManager = null;
+        parent::tearDown();
     }
 
     /** @return array<string, mixed> the compiled resource */

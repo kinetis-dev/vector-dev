@@ -250,11 +250,15 @@ events on the days they span instead.
 in the options' declared order, with their labels and colours.
 `title($field)` names what a card shows, the resource's title field by
 default. `position($field)` names an integer field that orders each
-column and enables reordering within it: a dropped card takes the
+column and enables reordering within it, cards that share a position
+following their primary key: a dropped card takes the
 position after the card above it, and the cards below that would no
 longer follow it are renumbered, all in one `POST /vector/r/{resource}/changes`
-transaction that checks each record's version. Without a position field
-a column follows `defaultSort()` and a move writes the select alone with
+transaction that checks each record's version. Give each new record a
+position of its own (the demo's tickets take the next one in their
+status in `beforeCreate()`): a column of equal positions renumbers every
+card below a drop. Without a position field
+a column follows `defaultSort()`, then the primary key, and a move writes the select alone with
 `PATCH`, sending `If-Match` when the entity has a `#[Version]`.
 
 The compiler refuses, naming the resource: a calendar start or end that

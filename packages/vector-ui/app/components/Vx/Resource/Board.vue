@@ -32,7 +32,19 @@ const cardFields = computed<VectorField[]>(() => props.resource.table.columns
     .slice(0, 3))
 /** What a card reads: its title, the select, the position and the fields it shows. */
 const listed = computed(() => [...new Set([board.value.title, board.value.field, ...(position.value ? [position.value] : []), ...cardFields.value.map(f => f.name)])])
-const sort = computed<VectorSort[]>(() => position.value ? [{ field: position.value, order: 'asc' }] : props.resource.table.defaultSort)
+/**
+ * A column's order: by position (the default sort without one), then by
+ * the primary key, so cards that share a position keep one order from
+ * page to page. The key is asked for only when it is sortable; the server
+ * breaks ties by it either way.
+ */
+const sort = computed<VectorSort[]>(() => {
+    const order: VectorSort[] = position.value ? [{ field: position.value, order: 'asc' }] : [...props.resource.table.defaultSort]
+    const pk = props.resource.primaryKey.field
+    if (fieldOf(pk)?.sortable === true && !order.some(s => s.field === pk)) order.push({ field: pk, order: 'asc' })
+
+    return order
+})
 
 /** Dragging needs the right to update and a select the update form writes. */
 const movable = computed(() => props.resource.permissions.update && !selectField.value.readonly && selectField.value.views.includes('update'))

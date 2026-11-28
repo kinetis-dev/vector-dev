@@ -188,6 +188,11 @@ final class Ticket
         $this->position = $position;
     }
 
+    public function position(): int
+    {
+        return $this->position;
+    }
+
     public function escalate(): void
     {
         $this->isEscalated = true;

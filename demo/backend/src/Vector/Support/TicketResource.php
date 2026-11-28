@@ -35,6 +35,7 @@ use Kinetis\Vector\Fields\Select;
 use Kinetis\Vector\Fields\Tag;
 use Kinetis\Vector\FullText;
 use Kinetis\Vector\VectorResource;
+use Kinetis\Vector\Write\WriteContext;
 
 /**
  * The support desk's main resource, on PostgreSQL: every field shape the
@@ -126,6 +127,27 @@ final class TicketResource extends VectorResource
     public function board(): Board
     {
         return Board::on('status')->position('position');
+    }
+
+    /**
+     * A new ticket left at the default position goes to the end of its
+     * status on the board, after the last ticket there, so no two tickets
+     * of a status share a position and a drop renumbers no more cards than
+     * it has to. A position the form was given is kept.
+     */
+    #[\Override]
+    public function beforeCreate(object $entity, WriteContext $context): void
+    {
+        if (!$entity instanceof Ticket || $entity->position() !== 0) {
+            return;
+        }
+
+        $last = $context->entities->builder()
+            ->table('tickets')
+            ->where('status', '=', $entity->status()->value)
+            ->max('position');
+
+        $entity->place($last === null ? 0 : (int) $last + 1);
     }
 
     #[\Override]

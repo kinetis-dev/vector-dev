@@ -100,7 +100,8 @@ Click an event or a card to open its record.
 the day, another time) to move it; its end moves with it. In the week
 and the day, drag an event's bottom edge to change when it ends. Drag a
 card to another column to change its value, or up and down a column to
-reorder it when the board keeps an order. The change is saved at once;
+reorder it when the board keeps an order (cards in the same place
+keep a fixed order). The change is saved at once;
 if it cannot be saved, the record goes back where it was and you are
 told why. On a touch screen, press and hold an event or a card for a
 moment before dragging it.

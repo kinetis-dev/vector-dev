@@ -26,7 +26,7 @@ function tickets(board: Partial<VectorBoard> = {}, permissions: Partial<VectorRe
         labelSingular: 'Ticket',
         titleField: 'subject',
         fields: [
-            field({ name: 'id', type: 'id', readonly: true }),
+            field({ name: 'id', type: 'id', readonly: true, sortable: true }),
             field({ name: 'subject' }),
             field({ name: 'status', type: 'select', options: [{ value: 'open', label: 'Open', color: 'info' }, { value: 'closed', label: 'Closed', color: 'grey' }] }),
             field({ name: 'position', type: 'number', sortable: true }),
@@ -74,12 +74,13 @@ describe('VxResourceBoard', () => {
         for (const key of pressed) await cardOf(wrapper, id).trigger('keydown', { key })
     }
 
-    it('asks for each column by its value, with the list\'s filter and search, ordered by position', async () => {
+    it('asks for each column by its value, with the list\'s filter and search, ordered by position then by key', async () => {
         const { wrapper, list } = await mount(tickets())
 
         expect(list.requests).toHaveLength(2)
         expect(query(list.requests[0]!)).toMatchObject({
-            'filter[subject][like]': 'Ticket', 'filter[and][0][status][eq]': 'open', 'q': 'x', 'sort': 'position', 'page': '1', 'perPage': '2', 'columns': 'subject,status,position',
+            // the key after the position: cards that share one keep their order from page to page
+            'filter[subject][like]': 'Ticket', 'filter[and][0][status][eq]': 'open', 'q': 'x', 'sort': 'position,id', 'page': '1', 'perPage': '2', 'columns': 'subject,status,position',
         })
         expect(query(list.requests[1]!)['filter[and][0][status][eq]']).toBe('closed')
         expect(columnText(wrapper, 'open')).toContain('Ticket 1')
@@ -168,6 +169,14 @@ describe('VxResourceBoard', () => {
         expect(patch.requests[0]!.headers.get('if-match')).toBe('"10"')
         await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 1'))
         expect(useVectorNotifications().queue.value.map(toast => toast.text)).toEqual(['Closed tickets need a resolution.'])
+    })
+
+    it('leaves a key that is not sortable out of the sort, which the server would refuse', async () => {
+        const resourceOf = tickets()
+        resourceOf.fields = resourceOf.fields.map(f => f.name === 'id' ? { ...f, sortable: false } : f)
+        const { list } = await mount(resourceOf)
+
+        expect(query(list.requests[0]!).sort).toBe('position')
     })
 
     it('offers no moving to a user who may not update', async () => {

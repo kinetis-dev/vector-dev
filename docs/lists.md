@@ -211,7 +211,9 @@ Drag a card to another column to change its value. When the board has a
 position field, the card also lands where you drop it, the cards below it
 moving down as needed, and you can reorder cards within a column, all
 saved together in one transaction; without one, a column follows the
-resource's default sort.
+resource's default sort. Cards that share a position, or a sort value,
+keep the order of their primary key, so **Load more** never repeats or
+skips one.
 
 ### Moving records
 
