@@ -5,7 +5,8 @@ import { DELIVERY_NOTE, HISTORY_PRODUCT, prepareScreenshotData, PROMOTED_PRODUCT
 import type { Locator, Page } from '@playwright/test'
 
 // The documentation's screenshots, not a test: docs/_static/screenshots/
-// <name>-light.png and <name>-dark.png, one pair per screen. Skipped unless
+// <name>-light.png and <name>-dark.png, one pair per screen, and one pair
+// per field type under fields/ for the field reference. Skipped unless
 // VECTOR_SCREENSHOTS=1, so the normal run neither captures nor slows down:
 //
 //   docker compose run --rm -e VECTOR_SCREENSHOTS=1 -e VECTOR_E2E_FAKE_AI=1 e2e test tests/screenshots.standalone.spec.ts
