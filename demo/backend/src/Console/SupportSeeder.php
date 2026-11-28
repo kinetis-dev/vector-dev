@@ -63,6 +63,9 @@ final readonly class SupportSeeder
             YAML,
     ];
 
+    /** @var array<string, string> team => its page in the help centre, as the URL field shows it */
+    private const array HELP = ['Billing' => 'https://help.example.com/billing', 'Shipping' => 'https://help.example.com/shipping', 'Technical' => 'https://help.example.com/technical', 'Returns' => 'https://help.example.com/returns'];
+
     private const array LABELS = ['refund' => '#E53935', 'damaged' => '#FB8C00', 'late-delivery' => '#FDD835', 'invoice' => '#43A047', 'warranty' => '#1E88E5', 'vip' => '#8E24AA', 'bug' => '#6D4C41', 'feedback' => '#00ACC1', 'duplicate' => '#757575', 'follow-up' => '#3949AB'];
 
     private const array SUBJECTS = ['Where is my order', 'Refund not received', 'Item arrived damaged', 'Wrong size delivered', 'Invoice needs a VAT number', 'Cannot log in', 'Warranty claim', 'Change delivery address', 'Discount code rejected', 'Product stopped working'];
@@ -99,6 +102,8 @@ final readonly class SupportSeeder
             $team->serve(self::SERVES[$name] ?? null);
             // a code field: the team's routing rules, in YAML
             $team->route(self::ROUTING[$name] ?? null);
+            // a URL field: the team's page in the help centre
+            $team->document(self::HELP[$name]);
             $entities->persist($team);
             $teams[] = $team;
         }

@@ -33,6 +33,9 @@ final class Team
     /** YAML: which tickets the team picks up first, and when they escalate */
     private ?string $routingRules = null;
 
+    /** The team's page in the help centre, a URL field's */
+    private ?string $helpCenterUrl = null;
+
     /** @var list<Agent> */
     #[HasMany(target: Agent::class, mappedBy: 'team')]
     private array $agents; // @phpstan-ignore property.onlyRead (inverse side, loaded by the ORM)
@@ -59,6 +62,11 @@ final class Team
     public function route(?string $rules): void
     {
         $this->routingRules = $rules;
+    }
+
+    public function document(?string $helpCenterUrl): void
+    {
+        $this->helpCenterUrl = $helpCenterUrl;
     }
 
     /** @param list<string>|null $countries */

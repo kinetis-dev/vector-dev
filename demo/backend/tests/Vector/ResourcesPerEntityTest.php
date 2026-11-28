@@ -116,9 +116,10 @@ final class ResourcesPerEntityTest extends TestCase
      * (products' status a badge), JSON fields JSON columns, products
      * and tickets a multiple select each, orders' lines a relationship
      * repeater, products a JSON repeater and tags, tickets tags, ticket
-     * replies a JSON metadata column, and tickets a calendar and a board
-     * ordered by a position field; the fixture holds them with those
-     * declarations.
+     * replies a JSON metadata column, tickets a calendar and a board
+     * ordered by a position field, support teams a help centre URL and
+     * ticket replies an attachment file; the fixture holds them with
+     * those declarations.
      */
     public function testEveryExistingDescriptorIsUnchanged(): void
     {

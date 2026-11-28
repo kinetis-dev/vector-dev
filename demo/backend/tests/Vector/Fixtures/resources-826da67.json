@@ -8476,6 +8476,51 @@
                 "operators": []
             },
             {
+                "name": "helpCenterUrl",
+                "type": "url",
+                "label": "Help centre",
+                "sortable": false,
+                "searchable": false,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\MaxLength",
+                        "args": [
+                            255
+                        ]
+                    },
+                    {
+                        "constraint": "Kinetis\\Vector\\Validation\\WebUrl",
+                        "args": []
+                    }
+                ],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "help_center_url",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
                 "name": "createdAt",
                 "type": "datetime",
                 "label": "Created at",
@@ -8603,6 +8648,7 @@
             "email": "email",
             "countries": "countries",
             "routingRules": "routing_rules",
+            "helpCenterUrl": "help_center_url",
             "createdAt": "created_at",
             "updatedAt": "updated_at"
         },
@@ -8614,6 +8660,7 @@
                 "email",
                 "countries",
                 "routingRules",
+                "helpCenterUrl",
                 "createdAt",
                 "updatedAt",
                 "agents"
@@ -8656,6 +8703,7 @@
                 "email",
                 "countries",
                 "routingRules",
+                "helpCenterUrl",
                 "createdAt",
                 "updatedAt",
                 "agents"
@@ -8695,6 +8743,12 @@
                 "type": "json"
             },
             "routingRules": {
+                "kind": "column",
+                "nullable": true,
+                "hasDefault": true,
+                "type": "string"
+            },
+            "helpCenterUrl": {
                 "kind": "column",
                 "nullable": true,
                 "hasDefault": true,
@@ -9228,6 +9282,48 @@
                 "operators": []
             },
             {
+                "name": "attachmentKey",
+                "type": "file",
+                "label": "Attachment",
+                "sortable": false,
+                "searchable": false,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [],
+                "props": {
+                    "accept": {
+                        "application/pdf": "pdf",
+                        "image/png": "png",
+                        "image/jpeg": "jpg",
+                        "text/plain": "txt",
+                        "text/csv": "csv"
+                    },
+                    "maxBytes": 10000000
+                },
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "attachment_key",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
                 "name": "isInternal",
                 "type": "boolean",
                 "label": "Internal",
@@ -9347,6 +9443,17 @@
                     "collapsed": false,
                     "columns": null,
                     "span": null,
+                    "name": "attachmentKey",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
                     "name": "isInternal",
                     "children": null
                 }
@@ -9404,6 +9511,17 @@
                     "collapsed": false,
                     "columns": null,
                     "span": null,
+                    "name": "attachmentKey",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
                     "name": "isInternal",
                     "children": null
                 },
@@ -9425,6 +9543,7 @@
             "ticket": "ticket_id",
             "author": "author",
             "body": "body",
+            "attachmentKey": "attachment_key",
             "isInternal": "is_internal",
             "createdAt": "created_at"
         },
@@ -9470,6 +9589,7 @@
                 "ticket",
                 "author",
                 "body",
+                "attachmentKey",
                 "isInternal",
                 "createdAt"
             ],
@@ -9512,6 +9632,12 @@
                 "nullable": false,
                 "hasDefault": false,
                 "type": "timestamp"
+            },
+            "attachmentKey": {
+                "kind": "column",
+                "nullable": true,
+                "hasDefault": true,
+                "type": "string"
             },
             "metadata": {
                 "kind": "column",
