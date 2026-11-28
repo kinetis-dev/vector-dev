@@ -133,7 +133,7 @@ final class TicketResource extends VectorResource
      * A new ticket left at the default position goes to the end of its
      * status on the board, after the last ticket there, so no two tickets
      * of a status share a position and a drop renumbers no more cards than
-     * it has to. A position the form was given is kept.
+     * it has to. A position above 0 that the form was given is kept.
      */
     #[\Override]
     public function beforeCreate(object $entity, WriteContext $context): void

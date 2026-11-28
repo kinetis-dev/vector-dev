@@ -175,7 +175,7 @@ function onCardKey(event: KeyboardEvent, record: VectorRecord) {
     if (event.key === 'Enter') open(record)
 }
 
-/** Shows a move at once, then writes it; a refusal puts every card back where it was and says why. */
+/** Shows a move at once, then writes it; a refusal takes back only this move and says why. */
 async function move(record: VectorRecord, target: BoardTarget) {
     const from = columnOf(record)
     const toColumn = columns.value.find(c => key(c.value) === target.column)
