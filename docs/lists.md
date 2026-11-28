@@ -158,6 +158,16 @@ placed by the resource's date or date-time field (see
 all day, covers the days it spans; a date-time event sits at its time.
 Events take the colour of the select the calendar is coloured by.
 
+```{image} _static/screenshots/tickets-calendar-light.png
+:alt: The tickets calendar on a month: Today, the arrows and the month's name, the Month, Week and Day switch and the zoom buttons, and each day's tickets by their due time, coloured by status, with a "2 more" link on a busy day
+:class: only-light
+```
+
+```{image} _static/screenshots/tickets-calendar-dark.png
+:alt: The tickets calendar on a month: Today, the arrows and the month's name, the Month, Week and Day switch and the zoom buttons, and each day's tickets by their due time, coloured by status, with a "2 more" link on a busy day
+:class: only-dark
+```
+
 - **Today**, the arrows and a sideways swipe move between periods.
 - **Zoom** goes from the month to the week to the day and back, and in
   the week and the day changes the hour scale, down to quarter hours.
@@ -186,6 +196,16 @@ cards at a time; **Load more** adds the next. A card shows its title and
 the first few table columns; click it to open the record, or use **+**
 in a column's header to create a record with that value already chosen.
 Records without a value are not on the board.
+
+```{image} _static/screenshots/tickets-board-light.png
+:alt: The tickets board: the List, Calendar and Board switch above columns Open, Pending, Resolved and Closed, each with its count and a plus button, and cards showing a ticket's subject, number, priority and flags
+:class: only-light
+```
+
+```{image} _static/screenshots/tickets-board-dark.png
+:alt: The tickets board: the List, Calendar and Board switch above columns Open, Pending, Resolved and Closed, each with its count and a plus button, and cards showing a ticket's subject, number, priority and flags
+:class: only-dark
+```
 
 Drag a card to another column to change its value. When the board has a
 position field, the card also lands where you drop it, the cards below it

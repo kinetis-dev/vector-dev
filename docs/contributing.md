@@ -142,6 +142,10 @@ Each of these is made only when it is missing, so a second run adds
 nothing; `demo:seed --fresh` removes them again. Run the capture after
 the flaky jobs have failed, so the *Failed jobs* tab has rows.
 
+The tickets calendar needs no data of its own: the seed dates its
+tickets back from the day it ran, so the capture opens the month before
+the newest ticket was opened, a whole month of due dates.
+
 The capture itself drives the standalone admin at 1440×900, in English,
 as `e2e@vector.local`. Both images of a pair come from one prepared page:
 the spec switches the emulated `prefers-color-scheme` in place. This

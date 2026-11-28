@@ -331,6 +331,27 @@ test.describe('docs screenshots', () => {
         await pair(page, 'tickets-list')
     })
 
+    test('tickets calendar', async ({ admin: page, api }) => {
+        // the seed dates its tickets back from the day it ran: the month before the newest
+        // ticket was opened is a whole month of due dates, whenever the seed ran
+        const newest = new Date(String((await api.search('tickets', ''))[0]!.createdAt))
+        const month = new Date(Date.UTC(newest.getUTCFullYear(), newest.getUTCMonth() - 1, 15)).toISOString().slice(0, 10)
+        await page.goto(`r/tickets?view=calendar&calendar=month&date=${month}`)
+        await expect(main(page).locator('.vx-event').first()).toBeVisible()
+        // the calendar whole, its toolbar and the month: below the widget, the page shows only its top
+        const calendar = main(page).locator('.vx-calendar')
+        await settle(page)
+        await calendar.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        await expect.poll(() => calendar.evaluate(element => element.getBoundingClientRect().bottom <= innerHeight - 8)).toBe(true)
+        await pair(page, 'tickets-calendar', calendar, 8)
+    })
+
+    test('tickets board', async ({ admin: page }) => {
+        await page.goto('r/tickets?view=board')
+        await expect(main(page).locator('[data-vx-board-column="open"] [data-vx-card]').first()).toBeVisible()
+        await pair(page, 'tickets-board')
+    })
+
     test('stock overview', async ({ admin: page }) => {
         await page.goto('p/stock-overview')
         await expect(main(page).getByText('Stock overview').first()).toBeVisible()
