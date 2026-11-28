@@ -233,7 +233,8 @@ time, snapping from one to the next.
 With the keyboard, focus an event or a card and press Space to pick it
 up, the arrow keys to move it (between columns, within a column with a
 position field, by a day or by the grid's step), Enter to drop it and
-Escape to cancel.
+Escape to cancel. Moving the focus away, or pressing anywhere with the
+pointer, cancels too.
 
 ## Edit in place
 

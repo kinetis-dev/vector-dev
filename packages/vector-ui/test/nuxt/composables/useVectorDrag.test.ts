@@ -163,4 +163,78 @@ describe('useVectorDrag', () => {
         expect(drop).toHaveBeenCalledTimes(1)
         expect(drag.dragging.value).toBeNull()
     })
+
+    /** Space on $element, through a listener on it as the board and the calendar have one. */
+    function pickUp(drag: ReturnType<typeof setup>['drag']) {
+        element.addEventListener('keydown', event => drag.keydown(event, 'card', () => 0))
+        element.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', cancelable: true }))
+        expect(drag.dragging.value).toBe('card')
+    }
+
+    it('puts a keyboard pick-up back when focus leaves the item, but not for focus within it', () => {
+        const { drag, drop } = setup()
+        const inner = document.createElement('button')
+        const outside = document.createElement('button')
+        element.appendChild(inner)
+        document.body.appendChild(outside)
+        pickUp(drag)
+
+        element.dispatchEvent(new FocusEvent('focusout', { relatedTarget: inner }))
+        expect(drag.dragging.value, 'focus moved inside the item').toBe('card')
+
+        element.dispatchEvent(new FocusEvent('focusout', { relatedTarget: outside }))
+        expect(drag.dragging.value).toBeNull()
+        expect(drag.byKeyboard.value).toBe(false)
+        expect(drop).not.toHaveBeenCalled()
+
+        // and a pointer drag may start again
+        drag.press(pointer('pointerdown', 10, 10), 'card', element)
+        window.dispatchEvent(pointer('pointermove', 150, 10))
+        expect(drag.dragging.value).toBe('card')
+        window.dispatchEvent(pointer('pointerup', 150, 10))
+        outside.remove()
+    })
+
+    it('puts a keyboard pick-up back on a press anywhere, and lets that press start a drag', () => {
+        const { drag, drop } = setup()
+        const other = document.createElement('div')
+        document.body.appendChild(other)
+        other.addEventListener('pointerdown', event => drag.press(event, 'other', other))
+        pickUp(drag)
+
+        other.dispatchEvent(pointer('pointerdown', 10, 10))
+        expect(drag.byKeyboard.value).toBe(false)
+        window.dispatchEvent(pointer('pointermove', 150, 10))
+        expect(drag.dragging.value, 'the press drags what it pressed').toBe('other')
+        window.dispatchEvent(pointer('pointerup', 150, 10))
+        expect(drop).toHaveBeenCalledWith('other', 1)
+        other.remove()
+    })
+
+    it('stops watching the item once a keyboard drag ends', () => {
+        const { drag, drop } = setup()
+        const removed = vi.spyOn(element, 'removeEventListener')
+        pickUp(drag)
+
+        element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }))
+        expect(drop).toHaveBeenCalledWith('card', 0)
+        expect(removed).toHaveBeenCalledWith('focusout', expect.any(Function))
+
+        // a later focus change or press finds no drag to end and ends none
+        drag.press(pointer('pointerdown', 10, 10), 'card', element)
+        window.dispatchEvent(pointer('pointermove', 150, 10))
+        element.dispatchEvent(new FocusEvent('focusout'))
+        expect(drag.dragging.value, 'a pointer drag ignores focus').toBe('card')
+        window.dispatchEvent(pointer('pointerup', 150, 10))
+    })
+
+    it('stops watching the item when its owner goes away mid pick-up', () => {
+        const { drag } = setup()
+        const removed = vi.spyOn(window, 'removeEventListener')
+        pickUp(drag)
+
+        scope.stop()
+        expect(removed).toHaveBeenCalledWith('pointerdown', expect.any(Function), { capture: true })
+        expect(drag.dragging.value).toBeNull()
+    })
 })

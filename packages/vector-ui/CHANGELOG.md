@@ -36,7 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the server's reason on a refusal. Columns snap one by one on a phone.
 - `useVectorDrag()`: drag and drop on pointer events for both, with a
   long press to start a touch drag, a ghost, edge auto scroll, Escape to
-  cancel, and a keyboard mode (Space, the arrow keys, Enter).
+  cancel, and a keyboard mode (Space, the arrow keys, Enter) that focus
+  leaving the item or a press anywhere cancels.
 - The create page takes `?prefill[field]=value` for the selects, dates
   and datetimes the user may write; `VxResourceForm` takes a `prefill`
   prop of starting values it shows and lets the user edit.

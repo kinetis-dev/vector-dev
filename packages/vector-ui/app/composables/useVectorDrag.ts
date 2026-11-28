@@ -35,7 +35,8 @@ const SPEED = 18
  *
  * The keyboard does the same without a pointer: Space picks a focused
  * item up at the target it is on, the arrow keys move it through `step`,
- * Enter or Space drops it, Escape puts it back.
+ * Enter or Space drops it, Escape puts it back, and so does focus leaving
+ * it or a press anywhere.
  *
  * Native HTML drag and drop is not used: it has no touch support.
  */
@@ -185,8 +186,38 @@ export function useVectorDrag<Item, Target>(options: VectorDragOptions<Item, Tar
         window[method]('contextmenu', holdStill)
     }
 
+    /** The item a keyboard drag picked up, watched for focus leaving it. */
+    let held: HTMLElement | null = null
+
+    /** Focus leaving the picked-up item (to anything outside it) puts it back. */
+    function onFocusOut(event: FocusEvent) {
+        const to = event.relatedTarget
+        if (!(to instanceof Node && held?.contains(to))) reset()
+    }
+
+    /**
+     * A press anywhere puts a keyboard pick-up back, before the press
+     * reaches its target, so the press can start a pointer drag of its own.
+     */
+    function onPressElsewhere() {
+        reset()
+    }
+
+    function hold(element: HTMLElement | null) {
+        held = element
+        held?.addEventListener('focusout', onFocusOut)
+        window.addEventListener('pointerdown', onPressElsewhere, { capture: true })
+    }
+
+    function release() {
+        held?.removeEventListener('focusout', onFocusOut)
+        held = null
+        window.removeEventListener('pointerdown', onPressElsewhere, { capture: true })
+    }
+
     /** Ends any drag without dropping. */
     function reset() {
+        release()
         if (timer !== null) clearTimeout(timer)
         if (frame !== null) cancelAnimationFrame(frame)
         timer = null
@@ -212,6 +243,8 @@ export function useVectorDrag<Item, Target>(options: VectorDragOptions<Item, Tar
             dragging.value = item
             target.value = start()
             byKeyboard.value = true
+            // without a pointer, nothing else would end it once focus moves on
+            hold(event.currentTarget instanceof HTMLElement ? event.currentTarget : null)
             return true
         }
 
