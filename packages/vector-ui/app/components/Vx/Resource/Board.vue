@@ -10,7 +10,7 @@ import { prefillQuery } from '#vector/app/utils/internal/prefill'
 // dragged to another column writes the select; with a position field it
 // is also placed where it is dropped, the cards after it renumbered, in
 // one changeset. The move shows at once and is undone if the server
-// refuses it.
+// refuses it. Writes that share a card are sent one after another.
 const props = defineProps<{ resource: VectorResource, filter: VectorFilterQuery, q?: string }>()
 
 const appConfig = useAppConfig()
@@ -175,6 +175,40 @@ function onCardKey(event: KeyboardEvent, record: VectorRecord) {
     if (event.key === 'Enter') open(record)
 }
 
+/** A card as the board shows it now, in whichever column holds it. */
+function loaded(id: string | number): VectorRecord | undefined {
+    for (const column of Object.values(state)) {
+        const card = column.items.find(c => c.id === id)
+        if (card) return card
+    }
+}
+
+/**
+ * The last pending write of each card, by its key. A write waits until
+ * every earlier one of any card it writes has settled, refused or not,
+ * so it reads the versions those left. A key goes once its last write
+ * settles.
+ */
+const writes = new Map<string, Promise<void>>()
+
+/** Runs $send in its turn; it is told which cards a later write was queued for meanwhile. */
+function inTurn(ids: (string | number)[], send: (later: (id: string | number) => boolean) => Promise<void>): Promise<void> {
+    const keys = ids.map(key)
+    // called only once the earlier writes settle, by which time tail is set
+    const later = (id: string | number) => {
+        const last = writes.get(key(id))
+        return last !== undefined && last !== tail
+    }
+    const written = Promise.all(keys.map(k => writes.get(k))).then(() => send(later))
+    const tail = written.then(() => undefined, () => undefined)
+    for (const k of keys) writes.set(k, tail)
+    void tail.then(() => {
+        for (const k of keys) if (writes.get(k) === tail) writes.delete(k)
+    })
+
+    return written
+}
+
 /** Shows a move at once, then writes it; a refusal takes back only this move and says why. */
 async function move(record: VectorRecord, target: BoardTarget) {
     const from = columnOf(record)
@@ -226,18 +260,28 @@ async function move(record: VectorRecord, target: BoardTarget) {
     announcement.value = t('list.move.moved', { title: titleOf(record), target: toColumn.label })
 
     try {
-        const written = position.value
-            ? (await client.changes([
-                    { id: record.id, version: record._version as number | undefined, values },
-                    ...renumbered.map(r => ({ id: r.id, version: others.find(c => c.id === r.id)?._version as number | undefined, values: { [position.value!]: r.position } })),
-                ])).data
-            : [(await client.update(record.id, values, record._version as number | undefined)).data]
-        // the records as the server has them now, their versions included
-        for (const fresh of written) {
-            const items = state[target.column]!.items
-            const i = items.findIndex(c => c.id === fresh.id)
-            if (i !== -1) items[i] = { ...items[i]!, ...fresh }
-        }
+        // sent once the earlier writes of these cards settle, with the versions they left
+        await inTurn([record.id, ...renumbered.map(r => r.id)], async (later) => {
+            const version = (id: string | number, read: unknown) => {
+                const card = loaded(id)
+                return (card ? card._version : read) as number | undefined
+            }
+            const written = position.value
+                ? (await client.changes([
+                        { id: record.id, version: version(record.id, record._version), values },
+                        ...renumbered.map(r => ({ id: r.id, version: version(r.id, others.find(c => c.id === r.id)?._version), values: { [position.value!]: r.position } })),
+                    ])).data
+                : [(await client.update(record.id, values, version(record.id, record._version))).data]
+
+            // the records as the server has them now, their versions included, in whichever column holds them;
+            // a card a later move shows already takes the version alone, which that move's write sends
+            for (const fresh of written) {
+                for (const column of Object.values(state)) {
+                    const i = column.items.findIndex(c => c.id === fresh.id)
+                    if (i !== -1) column.items[i] = { ...column.items[i]!, ...(later(fresh.id) ? { _version: fresh._version } : fresh) }
+                }
+            }
+        })
     } catch (error) {
         // a board that reloaded meanwhile shows the server's cards, which the refusal left as they were
         if (shown === generation) undo(record, from, current, target.column, renumbered.map(r => ({ id: r.id, position: Number(others.find(c => c.id === r.id)?.[position.value!] ?? 0) })))
@@ -254,7 +298,8 @@ async function move(record: VectorRecord, target: BoardTarget) {
  */
 function undo(record: VectorRecord, from: string, index: number, to: string, positions: Positioned[]) {
     const target = state[to]!
-    if (!target.items.some(c => c.id === record.id)) return
+    const shown = target.items.find(c => c.id === record.id)
+    if (!shown) return
 
     target.items = target.items.filter(c => c.id !== record.id)
     if (position.value) {
@@ -266,7 +311,8 @@ function undo(record: VectorRecord, from: string, index: number, to: string, pos
 
     const source = state[from]!
     const items = source.items.filter(c => c.id !== record.id)
-    items.splice(Math.min(index, items.length), 0, record)
+    // with the version it has now: an earlier write of it may have moved that on
+    items.splice(Math.min(index, items.length), 0, { ...record, _version: shown._version })
     source.items = items
 
     if (from !== to) {

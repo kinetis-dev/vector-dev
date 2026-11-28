@@ -234,12 +234,12 @@ describe('VxResourceBoard', () => {
      * settles: with the status it returns as a refusal, or else with each
      * change written at its version plus one.
      */
-    function changeset(hold: (changes: Change[], n: number) => Promise<number | void> | number | void = () => undefined) {
+    function changeset(hold: (changes: Change[], n: number) => unknown = () => undefined) {
         let seen = 0
         const changes = endpoint('/vector/r/tickets/changes', async (request) => {
             const sent = (request.body as { changes: Change[] }).changes
             const status = await hold(sent, seen++)
-            if (status) return { status, body: { title: 'Conflict' } }
+            if (typeof status === 'number') return { status, body: { title: 'Conflict' } }
 
             return { body: { data: sent.map(c => ({ id: c.id, ...c.values, _version: c.version + 1 })) } }
         }, 'POST')
@@ -277,6 +277,82 @@ describe('VxResourceBoard', () => {
         expect(columnText(wrapper, 'closed')).not.toContain('Ticket 1')
         expect(columnText(wrapper, 'waiting')).toContain('Ticket 1')
         expect([countOf(wrapper, 'open'), countOf(wrapper, 'closed'), countOf(wrapper, 'waiting')]).toEqual(['1', '1', '1'])
+    })
+
+    /** Long enough for a write sent at once to reach the endpoint. */
+    const settle = async () => {
+        await flushPromises()
+        await new Promise(resolve => setTimeout(resolve, 50))
+    }
+
+    it('sends a second move of a card once the first is written, with the version it returned', async () => {
+        const first = gate()
+        const changes = changeset(async (_, n) => {
+            if (n === 0) await first.opened
+        })
+        const { wrapper } = await mount(tickets())
+
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+        await keys(wrapper, 1, ' ', 'ArrowLeft', 'Enter')
+        // the second move shows at once; its write waits
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 1'))
+        await settle()
+        expect(changes.requests).toHaveLength(1)
+
+        first.open()
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(2))
+        expect((changes.requests[1]!.body as { changes: Change[] }).changes[0]).toMatchObject({ id: 1, version: 11, values: { status: 'open' } })
+    })
+
+    it('sends the move of a card another move renumbered once that one is written, with its fresh version', async () => {
+        columns.closed = [card(3, 'closed', 0), card(4, 'closed', 1)]
+        const first = gate()
+        const changes = changeset(async (_, n) => {
+            if (n === 0) await first.opened
+        })
+        const { wrapper } = await mount(tickets())
+
+        // Ticket 1 above Ticket 3, which it renumbers; then Ticket 3 to the open column
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+        expect((changes.requests[0]!.body as { changes: Change[] }).changes.map(c => c.id)).toEqual([1, 3, 4])
+        await keys(wrapper, 3, ' ', 'ArrowLeft', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 3'))
+        await settle()
+        expect(changes.requests).toHaveLength(1)
+
+        first.open()
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(2))
+        expect((changes.requests[1]!.body as { changes: Change[] }).changes[0]).toMatchObject({ id: 3, version: 31, values: { status: 'open' } })
+        // the first write's answer leaves Ticket 3 where the second move put it
+        expect(columnText(wrapper, 'open')).toContain('Ticket 3')
+        expect(columnText(wrapper, 'closed')).not.toContain('Ticket 3')
+    })
+
+    it('still sends a waiting move when the write before it is refused', async () => {
+        const refusal = gate()
+        const changes = changeset(async (_, n) => {
+            if (n !== 0) return
+            await refusal.opened
+            return 409
+        })
+        const { wrapper } = await mount(tickets())
+
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(1))
+        await keys(wrapper, 1, ' ', 'ArrowLeft', 'Enter')
+        await settle()
+        expect(changes.requests).toHaveLength(1)
+
+        refusal.open()
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(2))
+        // the refused write moved nothing: the version is the one the card was read with
+        expect((changes.requests[1]!.body as { changes: Change[] }).changes[0]).toMatchObject({ id: 1, version: 10, values: { status: 'open' } })
+        await flushPromises()
+        expect(columnText(wrapper, 'open')).toContain('Ticket 1')
+        expect(columnText(wrapper, 'closed')).not.toContain('Ticket 1')
+        expect([countOf(wrapper, 'open'), countOf(wrapper, 'closed')]).toEqual(['2', '1'])
     })
 
     it('without a position, writes the select alone with the version it read, and puts the card back on a refusal', async () => {

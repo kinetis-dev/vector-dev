@@ -37,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   columns as they are by then, with the server's reason; a board that
   reloaded meanwhile is left as the server sent it. The calendar puts
   back the moved event alone the same way. Columns snap one by one on a
-  phone.
+  phone. Board writes that share a card go one after another, each with
+  the card's latest version.
 - `useVectorDrag()`: drag and drop on pointer events for both, with a
   long press to start a touch drag, a ghost, edge auto scroll, Escape to
   cancel, and a keyboard mode (Space, the arrow keys, Enter) that focus
