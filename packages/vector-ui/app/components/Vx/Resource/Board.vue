@@ -191,8 +191,11 @@ function loaded(id: string | number): VectorRecord | undefined {
  */
 const writes = new Map<string, Promise<void>>()
 
-/** Runs $send in its turn; it is told which cards a later write was queued for meanwhile. */
-function inTurn(ids: (string | number)[], send: (later: (id: string | number) => boolean) => Promise<void>): Promise<void> {
+/**
+ * Runs $send in its turn. $later tells whether a later write of a card
+ * was queued meanwhile; $send is given it too.
+ */
+function inTurn(ids: (string | number)[], send: (later: (id: string | number) => boolean) => Promise<void>) {
     const keys = ids.map(key)
     // called only once the earlier writes settle, by which time tail is set
     const later = (id: string | number) => {
@@ -206,7 +209,7 @@ function inTurn(ids: (string | number)[], send: (later: (id: string | number) =>
         for (const k of keys) if (writes.get(k) === tail) writes.delete(k)
     })
 
-    return written
+    return { written, later }
 }
 
 /** Shows a move at once, then writes it; a refusal takes back only this move and says why. */
@@ -259,63 +262,67 @@ async function move(record: VectorRecord, target: BoardTarget) {
     }
     announcement.value = t('list.move.moved', { title: titleOf(record), target: toColumn.label })
 
-    try {
-        // sent once the earlier writes of these cards settle, with the versions they left
-        await inTurn([record.id, ...renumbered.map(r => r.id)], async (later) => {
-            const version = (id: string | number, read: unknown) => {
-                const card = loaded(id)
-                return (card ? card._version : read) as number | undefined
-            }
-            const written = position.value
-                ? (await client.changes([
-                        { id: record.id, version: version(record.id, record._version), values },
-                        ...renumbered.map(r => ({ id: r.id, version: version(r.id, others.find(c => c.id === r.id)?._version), values: { [position.value!]: r.position } })),
-                    ])).data
-                : [(await client.update(record.id, values, version(record.id, record._version))).data]
+    // sent once the earlier writes of these cards settle, with the versions they left
+    const turn = inTurn([record.id, ...renumbered.map(r => r.id)], async (later) => {
+        const version = (id: string | number, read: unknown) => {
+            const card = loaded(id)
+            return (card ? card._version : read) as number | undefined
+        }
+        const written = position.value
+            ? (await client.changes([
+                    { id: record.id, version: version(record.id, record._version), values },
+                    ...renumbered.map(r => ({ id: r.id, version: version(r.id, others.find(c => c.id === r.id)?._version), values: { [position.value!]: r.position } })),
+                ])).data
+            : [(await client.update(record.id, values, version(record.id, record._version))).data]
 
-            // the records as the server has them now, their versions included, in whichever column holds them;
-            // a card a later move shows already takes the version alone, which that move's write sends
-            for (const fresh of written) {
-                for (const column of Object.values(state)) {
-                    const i = column.items.findIndex(c => c.id === fresh.id)
-                    if (i !== -1) column.items[i] = { ...column.items[i]!, ...(later(fresh.id) ? { _version: fresh._version } : fresh) }
-                }
+        // the records as the server has them now, their versions included, in whichever column holds them;
+        // a card a later move shows already takes the version alone, which that move's write sends
+        for (const fresh of written) {
+            for (const column of Object.values(state)) {
+                const i = column.items.findIndex(c => c.id === fresh.id)
+                if (i !== -1) column.items[i] = { ...column.items[i]!, ...(later(fresh.id) ? { _version: fresh._version } : fresh) }
             }
-        })
+        }
+    })
+
+    try {
+        await turn.written
     } catch (error) {
         // a board that reloaded meanwhile shows the server's cards, which the refusal left as they were
-        if (shown === generation) undo(record, from, current, target.column, renumbered.map(r => ({ id: r.id, position: Number(others.find(c => c.id === r.id)?.[position.value!] ?? 0) })))
+        if (shown === generation) {
+            undo(record, from, current, target.column, renumbered.map(r => ({ id: r.id, position: Number(others.find(c => c.id === r.id)?.[position.value!] ?? 0) })), turn.later(record.id))
+        }
         notifications.error(moveFailure(error, t('list.move.conflict')))
     }
 }
 
 /**
  * Takes back one refused move in the columns as they are now (a page
- * loaded meanwhile stays): the card out of the column it moved to and
- * back at its index in the one it left, and the cards it renumbered at
- * their old positions. A card no longer in the column this move put it
- * in was taken on by a later move, which stands: nothing is put back.
+ * loaded meanwhile stays): the cards it renumbered at their old
+ * positions, and the card out of the column it moved to and back at its
+ * index in the one it left. A card $movedLater by a later move, whose
+ * write is still to come, stays where that move put it.
  */
-function undo(record: VectorRecord, from: string, index: number, to: string, positions: Positioned[]) {
+function undo(record: VectorRecord, from: string, index: number, to: string, positions: Positioned[], movedLater: boolean) {
     const target = state[to]!
-    const shown = target.items.find(c => c.id === record.id)
-    if (!shown) return
-
-    target.items = target.items.filter(c => c.id !== record.id)
     if (position.value) {
         target.items = target.items.map((c) => {
             const old = positions.find(p => p.id === c.id)
             return old ? { ...c, [position.value!]: old.position } : c
         })
     }
+    if (movedLater) return
+
+    const shown = target.items.find(c => c.id === record.id)
+    target.items = target.items.filter(c => c.id !== record.id)
 
     const source = state[from]!
     const items = source.items.filter(c => c.id !== record.id)
     // with the version it has now: an earlier write of it may have moved that on
-    items.splice(Math.min(index, items.length), 0, { ...record, _version: shown._version })
+    items.splice(Math.min(index, items.length), 0, { ...record, _version: shown ? shown._version : record._version })
     source.items = items
 
-    if (from !== to) {
+    if (from !== to && shown) {
         if (target.total !== null) target.total -= 1
         if (source.total !== null) source.total += 1
     }

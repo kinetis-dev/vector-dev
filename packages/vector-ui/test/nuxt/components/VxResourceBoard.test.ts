@@ -355,6 +355,58 @@ describe('VxResourceBoard', () => {
         expect([countOf(wrapper, 'open'), countOf(wrapper, 'closed')]).toEqual(['2', '1'])
     })
 
+    it('leaves a card moved there, back and there again where it is when only the first write is refused', async () => {
+        const refusal = gate()
+        const changes = changeset(async (_, n) => {
+            if (n !== 0) return
+            await refusal.opened
+            return 500
+        })
+        const { wrapper } = await mount(tickets())
+
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'closed')).toContain('Ticket 1'))
+        await keys(wrapper, 1, ' ', 'ArrowLeft', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 1'))
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'closed')).toContain('Ticket 1'))
+
+        refusal.open()
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(3))
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value).toHaveLength(1))
+        await flushPromises()
+
+        expect(columnText(wrapper, 'open')).not.toContain('Ticket 1')
+        expect(columnText(wrapper, 'closed')).toContain('Ticket 1')
+        expect([countOf(wrapper, 'open'), countOf(wrapper, 'closed')]).toEqual(['1', '2'])
+    })
+
+    it('keeps the order of a second reorder in a column when the first is refused', async () => {
+        columns.open = [card(1, 'open', 1), card(2, 'open', 2), card(5, 'open', 3)]
+        const refusal = gate()
+        const changes = changeset(async (_, n) => {
+            if (n !== 0) return
+            await refusal.opened
+            return 409
+        })
+        const { wrapper } = await mount(tickets())
+        await wrapper.get('[data-vx-board-column="open"] .v-btn--block').trigger('click')
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toContain('Ticket 5'))
+
+        // Ticket 1 below Ticket 2 (Ticket 5 renumbered), then below Ticket 5
+        await keys(wrapper, 1, ' ', 'ArrowDown', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toMatch(/Ticket 2.*Ticket 1.*Ticket 5/s))
+        await keys(wrapper, 1, ' ', 'ArrowDown', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'open')).toMatch(/Ticket 2.*Ticket 5.*Ticket 1/s))
+
+        refusal.open()
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(2))
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value).toHaveLength(1))
+        await flushPromises()
+
+        expect(columnText(wrapper, 'open')).toMatch(/Ticket 2.*Ticket 5.*Ticket 1/s)
+    })
+
     it('without a position, writes the select alone with the version it read, and puts the card back on a refusal', async () => {
         const patch = endpoint('/vector/r/tickets/1', () => ({ status: 422, body: { errors: [{ path: ['status'], message: 'Closed tickets need a resolution.' }] } }), 'PATCH')
         cleanups.push(patch.unregister)
