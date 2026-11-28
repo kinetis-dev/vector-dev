@@ -13,8 +13,8 @@ the event alone (`action:<name>` for an action). A
 record's **History** shows it, limited to the fields the viewer may see.
 The changes are stored as JSON on Vector's own connection, so a `Json`
 field's value nests only as deep as that connection stores, less the
-two levels an entry wraps around it ({doc}`fields`, "How deep a value
-nests"). A record can still hold a deeper value saved before Vector
+two levels an entry wraps around it
+([How deep a value nests](fields.md#how-deep-a-value-nests)). A record can still hold a deeper value saved before Vector
 refused one; when an update replaces it, the entry records that earlier
 value as `{"truncated": "too_deep"}`, and History shows that marker in
 its place.
@@ -51,7 +51,7 @@ whether or not it has been applied.
 - each field of the entry the user may see and edit gets its earlier
   value, as recorded: a JSON object, `{}` and a nested `{}` included,
   is put back as an object where the field keeps objects
-  ({doc}`fields`);
+  ([JSON columns](fields.md#json-columns));
 - the write goes through the update path: policy, validation,
   conditions, dependent choices and hooks all apply;
 - it is pinned to the record's current version, and recorded as a

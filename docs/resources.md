@@ -391,5 +391,5 @@ A resource in no navigation group shows `—` in the Group column.
 ## See also
 
 - {doc}`fields`: the field catalog.
-- {doc}`forms`: conditions, dependent choices and repeaters (both modes on {doc}`fields`).
+- {doc}`forms`: conditions, dependent choices and repeaters (both modes on {doc}`fields/repeater`).
 - {doc}`authorization`: who may do what.
