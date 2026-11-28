@@ -249,11 +249,13 @@ async function move(record: VectorRecord, target: BoardTarget) {
  * Takes back one refused move in the columns as they are now (a page
  * loaded meanwhile stays): the card out of the column it moved to and
  * back at its index in the one it left, and the cards it renumbered at
- * their old positions.
+ * their old positions. A card no longer in the column this move put it
+ * in was taken on by a later move, which stands: nothing is put back.
  */
 function undo(record: VectorRecord, from: string, index: number, to: string, positions: Positioned[]) {
     const target = state[to]!
-    const moved = target.items.some(c => c.id === record.id)
+    if (!target.items.some(c => c.id === record.id)) return
+
     target.items = target.items.filter(c => c.id !== record.id)
     if (position.value) {
         target.items = target.items.map((c) => {
@@ -267,7 +269,7 @@ function undo(record: VectorRecord, from: string, index: number, to: string, pos
     items.splice(Math.min(index, items.length), 0, record)
     source.items = items
 
-    if (from !== to && moved) {
+    if (from !== to) {
         if (target.total !== null) target.total -= 1
         if (source.total !== null) source.total += 1
     }

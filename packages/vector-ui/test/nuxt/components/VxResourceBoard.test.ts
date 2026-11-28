@@ -219,6 +219,66 @@ describe('VxResourceBoard', () => {
         expect(columnText(wrapper, 'open')).not.toContain('Ticket 2')
     })
 
+    type Change = { id: number, version: number, values: Record<string, unknown> }
+
+    /** A promise the test resolves with $open. */
+    function gate() {
+        let open!: () => void
+        const opened = new Promise<void>((resolve) => { open = resolve })
+
+        return { opened, open }
+    }
+
+    /**
+     * A changeset endpoint that answers the $n-th request once $hold
+     * settles: with the status it returns as a refusal, or else with each
+     * change written at its version plus one.
+     */
+    function changeset(hold: (changes: Change[], n: number) => Promise<number | void> | number | void = () => undefined) {
+        let seen = 0
+        const changes = endpoint('/vector/r/tickets/changes', async (request) => {
+            const sent = (request.body as { changes: Change[] }).changes
+            const status = await hold(sent, seen++)
+            if (status) return { status, body: { title: 'Conflict' } }
+
+            return { body: { data: sent.map(c => ({ id: c.id, ...c.values, _version: c.version + 1 })) } }
+        }, 'POST')
+        cleanups.push(changes.unregister)
+
+        return changes
+    }
+
+    const countOf = (wrapper: Awaited<ReturnType<typeof mountSuspended>>, value: string) => wrapper.get(`[data-vx-board-column="${value}"] header .v-chip`).text()
+
+    it('leaves a card where a later move took it when an earlier move of it is refused', async () => {
+        const resourceOf = tickets()
+        resourceOf.fields = resourceOf.fields.map(f => f.name === 'status' ? { ...f, options: [...f.options!, { value: 'waiting', label: 'Waiting', color: 'warning' }] } : f)
+        columns.waiting = []
+        const refusal = gate()
+        // the move to Closed is refused once released; the move on to Waiting is accepted at once
+        const changes = changeset(async (sent) => {
+            if (sent[0]!.values.status !== 'closed') return
+            await refusal.opened
+            return 409
+        })
+        const { wrapper } = await mount(resourceOf)
+
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'closed')).toContain('Ticket 1'))
+        await keys(wrapper, 1, ' ', 'ArrowRight', 'Enter')
+        await vi.waitFor(() => expect(columnText(wrapper, 'waiting')).toContain('Ticket 1'))
+
+        refusal.open()
+        await vi.waitFor(() => expect(changes.requests).toHaveLength(2))
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value).toHaveLength(1))
+        await flushPromises()
+
+        expect(columnText(wrapper, 'open')).not.toContain('Ticket 1')
+        expect(columnText(wrapper, 'closed')).not.toContain('Ticket 1')
+        expect(columnText(wrapper, 'waiting')).toContain('Ticket 1')
+        expect([countOf(wrapper, 'open'), countOf(wrapper, 'closed'), countOf(wrapper, 'waiting')]).toEqual(['1', '1', '1'])
+    })
+
     it('without a position, writes the select alone with the version it read, and puts the card back on a refusal', async () => {
         const patch = endpoint('/vector/r/tickets/1', () => ({ status: 422, body: { errors: [{ path: ['status'], message: 'Closed tickets need a resolution.' }] } }), 'PATCH')
         cleanups.push(patch.unregister)
