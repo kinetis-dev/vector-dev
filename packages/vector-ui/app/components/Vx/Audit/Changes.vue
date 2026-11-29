@@ -30,12 +30,16 @@ function record(side: Side): Record<string, unknown> {
 const absent = (v: unknown) => v === null || v === undefined
 
 /**
- * Whether a field's value is drawn by its cell: not for a field the
- * resource does not publish, nor for a to-many relation, whose entry
- * (an attach or a detach) records the related ids rather than the count
- * its cell shows.
+ * Field types whose value no cell draws here: a to-many relation, whose
+ * entry (an attach or a detach) records the related ids rather than the
+ * count its cell shows, and a file or an image, whose cell reads the
+ * stored document through the record it belongs to, not the value the
+ * entry recorded.
  */
-const celled = (name: string) => props.resource !== null && fieldOf(name) !== null && !['hasMany', 'manyToMany'].includes(fieldOf(name)!.type)
+const UNCELLED = ['hasMany', 'manyToMany', 'file', 'image']
+
+/** Whether a field's value is drawn by its cell: not for a field the resource does not publish, nor for an UNCELLED type. */
+const celled = (name: string) => props.resource !== null && fieldOf(name) !== null && !UNCELLED.includes(fieldOf(name)!.type)
 
 /** A value no cell draws: a list of ids joined, anything else as displayValue() writes it. */
 const text = (v: unknown) => (Array.isArray(v) && v.every(id => typeof id !== 'object') ? v.join(', ') : displayValue(v))

@@ -21,6 +21,8 @@ const products: VectorResource = resource({
         field({ name: 'currency' }),
         field({ name: 'stock', type: 'number' }),
         field({ name: 'tags', type: 'manyToMany' }),
+        field({ name: 'manual', type: 'file' }),
+        field({ name: 'photo', type: 'image' }),
     ],
 })
 
@@ -63,11 +65,19 @@ describe('VxAuditChanges', () => {
         wrapper.unmount()
     })
 
-    it('shows as text what no cell draws: an attach\'s ids, a field the resource lacks, an entry of no resource', async () => {
+    it('shows as text what no cell draws: an attach\'s ids, a file or an image, a field the resource lacks, an entry of no resource', async () => {
         const attach = await changes({ event: 'attach', changes: { tags: { from: [1], to: [1, 4] }, retired: { from: { a: 1 }, to: 'x' } } })
         expect(side(attach, 'tags', 'to')).toBe('1, 4')
         expect(side(attach, 'retired', 'from')).toBe('{"a":1}')
         attach.unmount()
+
+        // a file or an image: its stored key, not a cell that reads the record's document
+        const files = await changes({ event: 'update', changes: { manual: { from: 'products/1/manual-v1.pdf', to: 'products/1/manual-v2.pdf' }, photo: { from: null, to: 'products/1/photo.png' } } })
+        expect([side(files, 'manual', 'from'), side(files, 'manual', 'to')]).toEqual(['products/1/manual-v1.pdf', 'products/1/manual-v2.pdf'])
+        expect(side(files, 'photo', 'to')).toBe('products/1/photo.png')
+        expect(files.find('button').exists()).toBe(false)
+        expect(files.find('img').exists()).toBe(false)
+        files.unmount()
 
         const feature = await changes({ event: 'clear', changes: { count: { from: null, to: 3 } } }, null)
         expect(side(feature, 'count', 'to')).toBe('3')
