@@ -67,8 +67,8 @@ describe('VxInputUpload', () => {
             vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback, type?: string) => callback(new Blob(['cropped'], { type })))
         })
 
-        async function pick(name: string, type: string, props: { field: ReturnType<typeof field> }) {
-            const wrapper = await mountSuspended(VxInputUpload, { props: { ...props, rules: [], errorMessages: [], resource: 'tags' } })
+        async function pick(name: string, type: string, props: { field: ReturnType<typeof field> }, attachTo?: HTMLElement) {
+            const wrapper = await mountSuspended(VxInputUpload, { props: { ...props, rules: [], errorMessages: [], resource: 'tags' }, attachTo })
             wrapper.findComponent({ name: 'VFileInput' }).vm.$emit('update:modelValue', new File(['x'], name, { type }))
             await flushPromises()
 
@@ -178,6 +178,27 @@ describe('VxInputUpload', () => {
             expect(drawImage).not.toHaveBeenCalled()
             expect(wrapper.emitted('update:modelValue')).toBeUndefined()
             expect(wrapper.findComponent({ name: 'VFileInput' }).props('modelValue')).toBeNull()
+            wrapper.unmount()
+        })
+
+        it('cancels on Escape, names itself by its title, and gives focus back to the picker', async () => {
+            const upload = endpoint('/vector/r/tags/fields/logo/upload', uploaded, 'POST')
+            cleanups.push(upload.unregister)
+
+            // attached, so the picker can take focus
+            const wrapper = await pick('logo.png', 'image/png', { field: cropField(1) }, document.body)
+            await vi.waitFor(() => expect(action('crop-apply')?.disabled).toBe(false))
+            const dialog = document.querySelector<HTMLElement>('.v-overlay[role="dialog"]')!
+            expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toContain('Crop')
+
+            const box = document.querySelector<HTMLElement>('.v-overlay__content [data-crop-box]')!
+            box.focus()
+            box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+            await vi.waitFor(() => expect(cropper()).toBeNull())
+            expect(upload.requests).toHaveLength(0)
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+            await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.find('input[type="file"]').element))
             wrapper.unmount()
         })
 

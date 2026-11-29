@@ -89,6 +89,11 @@ function nudge(event: KeyboardEvent) {
     box.value = moveBox(box.value, direction[0] * step, direction[1] * step, w, h)
 }
 
+// a click outside keeps the dialog (persistent), Escape cancels it
+function escape(event: KeyboardEvent) {
+    if (event.key === 'Escape') emit('cancel')
+}
+
 async function apply() {
     if (!box.value || !image.value) return
     applying.value = true
@@ -104,9 +109,9 @@ async function apply() {
 </script>
 
 <template>
-    <v-dialog :model-value="true" :fullscreen="smAndDown" max-width="720" persistent>
+    <v-dialog :model-value="true" :fullscreen="smAndDown" max-width="720" persistent aria-labelledby="vx-cropper-title" @keydown="escape">
         <v-card data-cropper>
-            <v-card-title>{{ t('fields.upload.crop.title', { label }) }}</v-card-title>
+            <v-card-title id="vx-cropper-title">{{ t('fields.upload.crop.title', { label }) }}</v-card-title>
             <v-card-text>
                 <p id="vx-cropper-hint" class="text-body-2 text-medium-emphasis mb-3">{{ t('fields.upload.crop.hint') }}</p>
                 <v-btn-toggle

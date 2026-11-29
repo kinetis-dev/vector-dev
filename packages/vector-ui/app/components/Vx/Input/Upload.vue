@@ -33,6 +33,7 @@ const preview = ref<string | null>(null)
 const chosen = ref<File | File[] | null>(null)
 const cropping = ref<File | null>(null)
 const cropTooLarge = ref<string | null>(null)
+const root = ref<HTMLElement | null>(null)
 const stored = computed(() => typeof props.record?.[props.field.name] === 'string' ? props.record![props.field.name] as string : null)
 
 async function choose(files: File | File[] | null) {
@@ -64,9 +65,11 @@ function cancelCrop() {
     chosen.value = null
 }
 
+// the cropper unmounts, so focus goes back to the picker that opened it
 function closeCrop() {
     cropping.value = null
     cropTooLarge.value = null
+    nextTick(() => root.value?.querySelector<HTMLInputElement>('input[type="file"]')?.focus())
 }
 
 function tooLarge(file: File) {
@@ -112,7 +115,7 @@ function clear() {
         persistent-hint
         :clearable="field.nullable === true"
     />
-    <div v-else class="d-flex align-center ga-3">
+    <div v-else ref="root" class="d-flex align-center ga-3">
         <v-img v-if="preview" :src="preview" width="56" height="56" cover class="rounded flex-grow-0" :alt="t('fields.upload.preview', { label: field.label })" />
         <VxCell v-else-if="model && model === stored && record && owner" :field="field" :value="model" :record="record" :resource="owner" context="index" />
         <v-file-input
