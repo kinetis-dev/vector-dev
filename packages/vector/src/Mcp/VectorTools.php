@@ -15,6 +15,8 @@ use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\ListOf;
 use Kinetis\Validation\ObjectMap;
 use Kinetis\Vector\Actions\ActionRunner;
+use Kinetis\Vector\Audit\AuditBrowser;
+use Kinetis\Vector\Audit\AuditFilter;
 use Kinetis\Vector\Auth\VectorAccessInterface;
 use Kinetis\Vector\Exception\InvalidListRequestException;
 use Kinetis\Vector\Exception\VectorException;
@@ -48,6 +50,7 @@ final readonly class VectorTools
         private ValueConverter $converter,
         private \Kinetis\Vector\Translation\LocaleResolver $locales,
         private \Kinetis\Vector\Translation\Labels $labels,
+        private AuditBrowser $audit,
     ) {}
 
     /** @return array<string, mixed>|ToolResult */
@@ -223,6 +226,34 @@ final readonly class VectorTools
         return $this->guarded(fn (): array => $resource !== ''
             ? $this->resourceWidget($widget, $resource, $range)
             : $this->dashboardWidget($widget, $dashboard, $range));
+    }
+
+    /**
+     * The audit across resources, read only: GET /vector/audit's page, with
+     * the same gate, record check and redaction (AuditBrowser).
+     *
+     * @return array<string, mixed>|ToolResult
+     */
+    #[McpTool(name: 'vector_audit', description: 'Read the audit, newest first: who changed what and when, across the resources this caller may list. Read only. Filters, all optional: resource (a slug), record (a record id, with resource), event (create, update, delete, restore, forceDelete, revert, attach, detach or action:<name>; several comma-separated), actor (a user id), impersonated (true for changes made while impersonating), origin (the channel, such as assistant), from and to (YYYY-MM-DD or an ISO 8601 date and time, both included). Each entry carries its resource, recordId, event, changes ({field: {from, to}}, or every value on a create), actorId, actorName, impersonatorId, impersonatorName, origin, createdAt and linked (false once the record no longer exists). Pass a page\'s nextCursor as cursor for the next; null means there is no more')]
+    public function audit(
+        string $resource = '',
+        string $record = '',
+        string $event = '',
+        string $actor = '',
+        bool $impersonated = false,
+        string $origin = '',
+        string $from = '',
+        string $to = '',
+        string $cursor = '',
+        #[GreaterThan(0), LessThanOrEqual(AuditBrowser::PER_PAGE)] int $limit = AuditBrowser::PER_PAGE,
+    ): array|ToolResult {
+        return $this->guarded(function () use ($resource, $record, $event, $actor, $impersonated, $origin, $from, $to, $cursor, $limit): array {
+            // refused before the filters are read, as the endpoint refuses
+            $this->audit->available() || throw new AuthorizationException('This account may not browse the audit.');
+            $filter = AuditFilter::fromArray(compact('resource', 'record', 'event', 'actor', 'impersonated', 'origin', 'from', 'to', 'cursor'));
+
+            return $this->audit->page($filter, $limit);
+        });
     }
 
     /** @return array<string, mixed> */

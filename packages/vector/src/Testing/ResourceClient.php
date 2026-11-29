@@ -122,7 +122,7 @@ final readonly class ResourceClient
         return $this->get("{$this->base}/{$id}/audit");
     }
 
-    /** Puts back what one history entry changed. */
+    /** Puts back what one audit entry changed. */
     public function revert(int|string $id, int $entryId): VectorResponse
     {
         return $this->post("{$this->base}/{$id}/audit/{$entryId}/revert", []);

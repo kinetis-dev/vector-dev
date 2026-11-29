@@ -125,7 +125,7 @@ final readonly class RecordWriter
     {
         $current = $this->reader->show($resource, $id);
         $entry = $this->audit->find($resource->slug(), $id, $entryId)
-            ?? throw new RecordNotFoundException("No history entry {$entryId} for this {$resource->labelSingular()}.");
+            ?? throw new RecordNotFoundException("No audit entry {$entryId} for this {$resource->labelSingular()}.");
 
         if (!in_array($entry['event'], ['update', 'revert'], true)) {
             throw ValidationException::fromViolations([new Violation(['entry'], 'not_revertable', "is a {$entry['event']}; only an update can be reverted.")]);

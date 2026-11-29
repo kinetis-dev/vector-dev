@@ -9,6 +9,10 @@ use Kinetis\Container\AppScope;
 use Kinetis\Container\PackageBootstrapInterface;
 use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Runtime\ProjectRoot;
+use Kinetis\Vector\Audit\AuditPolicyInterface;
+use Kinetis\Vector\Audit\AuditSources;
+use Kinetis\Vector\Audit\ClosedAuditPolicy;
+use Kinetis\Vector\Audit\QueuesAuditSource;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
 use Kinetis\Vector\Registry\VectorRegistry;
 use Kinetis\Vector\Database\Connections;
@@ -26,8 +30,9 @@ use Kinetis\Vector\Widgets\WidgetCache;
 
 /**
  * Wiring only: binds the hosted UI document, the application's login
- * and logout URLs, the deployment's shell additions, the queue dashboard
- * and the labels' translations once per worker. Everything else Vector
+ * and logout URLs, the deployment's shell additions, the queue dashboard,
+ * the audit browser's closed default policy and its sources, and the
+ * labels' translations once per worker. Everything else Vector
  * registers is discovered from attributes.
  */
 final readonly class PackageBootstrap implements PackageBootstrapInterface
@@ -68,6 +73,10 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         // The queue dashboard: its queue names, the default view-only policy, the job metrics on Vector's own
         // connection and the failed-job reads. Whether it is shown is decided per request (QueueDashboard).
         QueueDashboard::register($app, $config);
+        // The audit across resources: closed until the application's bootstrap.php binds a policy that grants it,
+        // and the queue dashboard's own rows shown to whoever the dashboard is there for.
+        $app->bind(AuditPolicyInterface::class, ClosedAuditPolicy::class);
+        AuditSources::register($app, \Kinetis\Vector\Queues\Http\QueuesController::AUDIT_RESOURCE, QueuesAuditSource::class);
         // A hashed password field needs the application's hasher, which its bootstrap.php binds after this runs:
         // the first unit of work checks, so a missing binding fails closed with its reason rather than storing plaintext.
         if ($registry instanceof VectorRegistry && ($hashed = self::fieldsHashedByTheApplication($registry)) !== []) {

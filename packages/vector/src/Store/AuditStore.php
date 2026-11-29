@@ -6,12 +6,13 @@ namespace Kinetis\Vector\Store;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Kinetis\Vector\Audit\AuditFilter;
 use Kinetis\Vector\Database\JsonDepth;
 use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\QueryBuilder\Query;
 
 /**
- * `vector_audit`: field-level history per record. The writer records
+ * `vector_audit`: the field-level audit trail of each record. The writer records
  * what changed, `{field: {from, to}}` on an update, every value on a
  * create (each value as the record serialized it, a JSON object a
  * stdClass when read back), and who did it, impersonator included, and
@@ -27,7 +28,7 @@ use Kinetis\QueryBuilder\Query;
  * update's `from`) is recorded as TOO_DEEP instead, so the write it
  * audits, already saved, is still recorded.
  *
- * @phpstan-type AuditRow array{id: int, event: string, actorId: string, impersonatorId: string|null, origin: string|null, changes: array<string, mixed>, createdAt: string}
+ * @phpstan-type AuditRow array{id: int, resource: string, recordId: string, event: string, actorId: string, impersonatorId: string|null, origin: string|null, changes: array<string, mixed>, createdAt: string}
  */
 final readonly class AuditStore
 {
@@ -112,6 +113,69 @@ final readonly class AuditStore
         return array_map($this->entry(...), $rows);
     }
 
+    /**
+     * Up to $limit entries of the $resources named, newest first, that
+     * $filter matches: the audit browser's read, one statement on the
+     * `(resource, event, id)` or `created_at` index. $resources is what
+     * the viewer may see; the filter's own resource list is the caller's
+     * to intersect with it, and an empty list reads nothing.
+     *
+     * @param list<string> $resources
+     * @return list<AuditRow>
+     */
+    public function browse(array $resources, AuditFilter $filter, int $limit): array
+    {
+        if ($resources === []) {
+            return [];
+        }
+
+        $query = $this->query()->table('vector_audit')->whereIn('resource', $resources);
+
+        if ($filter->events !== []) {
+            $query->whereIn('event', $filter->events);
+        }
+
+        foreach (['record_id' => $filter->record, 'actor_id' => $filter->actor, 'origin' => $filter->origin] as $column => $value) {
+            if ($value !== null) {
+                $query->where($column, '=', $value);
+            }
+        }
+
+        if ($filter->impersonated) {
+            $query->where('impersonator_id', '!=', null);
+        }
+
+        if ($filter->from !== null) {
+            $query->where('created_at', '>=', $filter->from);
+        }
+
+        if ($filter->before !== null) {
+            $query->where('created_at', '<', $filter->before);
+        }
+
+        if ($filter->cursor !== null) {
+            $query->where('id', '<', $filter->cursor);
+        }
+
+        return array_map($this->entry(...), $query->orderBy('id', 'DESC')->limit($limit)->get());
+    }
+
+    /**
+     * Deletes up to $batch of the oldest entries recorded before $before
+     * (a stored created_at), in two short statements, and answers how
+     * many went: `vector:audit:prune` calls it until fewer than $batch
+     * go, so no statement holds its locks for long.
+     */
+    public function pruneBatch(string $before, int $batch): int
+    {
+        $ids = array_map(
+            static fn (array $row): int => (int) $row['id'],
+            $this->query()->table('vector_audit')->select('id')->where('created_at', '<', $before)->orderBy('id', 'ASC')->limit($batch)->get(),
+        );
+
+        return $ids === [] ? 0 : $this->query()->table('vector_audit')->whereIn('id', $ids)->delete();
+    }
+
     /** @return AuditRow|null one entry of one record's trail */
     public function find(string $resource, string $recordId, int $entryId): ?array
     {
@@ -147,6 +211,8 @@ final readonly class AuditStore
 
         return [
             'id' => (int) $row['id'],
+            'resource' => (string) $row['resource'],
+            'recordId' => (string) $row['record_id'],
             'event' => (string) $row['event'],
             'actorId' => (string) $row['actor_id'],
             'impersonatorId' => $row['impersonator_id'] === null ? null : (string) $row['impersonator_id'],

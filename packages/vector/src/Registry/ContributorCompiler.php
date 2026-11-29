@@ -19,7 +19,7 @@ use ReflectionClass;
 final class ContributorCompiler
 {
     /** The capability keys GET /vector/schema publishes itself. */
-    public const array BUILT_IN = ['impersonation', 'queue', 'queues', 'failedJobs', 'queueMetrics', 'exportFormats', 'uploads'];
+    public const array BUILT_IN = ['audit', 'impersonation', 'queue', 'queues', 'failedJobs', 'queueMetrics', 'exportFormats', 'uploads'];
 
     /**
      * @param list<class-string> $classes every class carrying #[ShellContributor]

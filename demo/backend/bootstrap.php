@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Auth\DemoActorResolver;
+use App\Auth\DemoAuditPolicy;
 use App\Auth\DemoPasswordHasher;
 use App\Auth\DemoQueueDashboardPolicy;
 use App\Auth\DemoVectorAccess;
@@ -15,6 +16,7 @@ use Kinetis\AuthJwt\JwtVerificationKeys;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\Middleware\CorsMiddleware;
+use Kinetis\Vector\Audit\AuditPolicyInterface;
 use Kinetis\Vector\Auth\ActorResolverInterface;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
 use Kinetis\Vector\Auth\VectorAccessInterface;
@@ -40,6 +42,9 @@ return static function (AppScope $app, Config $config): void {
 
     // Vector's queue dashboard is view-only by default: here an admin may also retry, forget, prune and clear.
     $app->instance(QueueDashboardPolicyInterface::class, new DemoQueueDashboardPolicy());
+
+    // Vector's audit page is closed by default: here an admin may browse it.
+    $app->instance(AuditPolicyInterface::class, new DemoAuditPolicy());
 
     // The users resource lets an admin set a password: hashed here, the way the login verifies it.
     $app->instance(PasswordHasherInterface::class, new DemoPasswordHasher());

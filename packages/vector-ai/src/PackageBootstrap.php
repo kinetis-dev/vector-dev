@@ -7,7 +7,9 @@ namespace Kinetis\VectorAi;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\PackageBootstrapInterface;
+use Kinetis\Vector\Audit\AuditSources;
 use Kinetis\VectorAi\Auth\AiAccessInterface;
+use Kinetis\VectorAi\Auth\CredentialsAuditSource;
 use Kinetis\VectorAi\Auth\VectorAiAccess;
 use Kinetis\VectorAi\Config\AiConfig;
 use Kinetis\VectorAi\Secrets\SecretBox;
@@ -19,7 +21,8 @@ use Kinetis\VectorAi\Secrets\SecretBox;
  * provider keys) and the default access policy, which an application
  * replaces by binding its own AiAccessInterface on AppScope. Everything
  * request-scoped (the resolver, the credential store, the ledger) is
- * built per request by the request container. An invalid VECTOR_AI_*
+ * built per request by the request container. The provider-key rows of
+ * the audit are shown to whoever may configure AI. An invalid VECTOR_AI_*
  * value stops the boot here, naming its key.
  */
 final readonly class PackageBootstrap implements PackageBootstrapInterface
@@ -31,6 +34,8 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         $app->instance(AiConfig::class, $ai);
         $app->instance(AiTransports::class, AiTransports::fromConfig($ai));
         $app->instance(SecretBox::class, SecretBox::fromConfig($config));
+
+        AuditSources::register($app, Http\CredentialsController::AUDIT_RESOURCE, CredentialsAuditSource::class);
 
         if (!$app->has(AiAccessInterface::class)) {
             $app->bind(AiAccessInterface::class, VectorAiAccess::class);
