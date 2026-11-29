@@ -31,8 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the same gate and cut.
 - `vector:audit:prune --days=<n>` deletes entries older than `n` days,
   1000 a statement.
-- The `vector_audit_browse` migration: indexes on `vector_audit`'s
-  `created_at` and `(resource, event, id)`. Run `vector:install` and
+- The `vector_audit_browse` and `vector_audit_resource_index`
+  migrations: indexes on `vector_audit`'s `created_at`,
+  `(resource, event, id)` and `(resource, id)`. Run `vector:install` and
   `kinetis migrate`.
 
 ### Changed

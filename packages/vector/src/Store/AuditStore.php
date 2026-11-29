@@ -170,7 +170,7 @@ final readonly class AuditStore
     {
         $ids = array_map(
             static fn (array $row): int => (int) $row['id'],
-            $this->query()->table('vector_audit')->select('id')->where('created_at', '<', $before)->orderBy('id', 'ASC')->limit($batch)->get(),
+            $this->query()->table('vector_audit')->select('id')->where('created_at', '<', $before)->orderBy('created_at', 'ASC')->limit($batch)->get(),
         );
 
         return $ids === [] ? 0 : $this->query()->table('vector_audit')->whereIn('id', $ids)->delete();

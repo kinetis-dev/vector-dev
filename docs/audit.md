@@ -187,9 +187,10 @@ many it deleted. Run it from your scheduler, for example daily:
 vendor/bin/kinetis vector:audit:prune --days=365
 ```
 
-The `vector_audit_browse` migration `vector:install` publishes adds the
-indexes the page and the prune read through: one on `created_at`, and
-one on `(resource, event, id)`. Run `kinetis migrate` after upgrading.
+The `vector_audit_browse` and `vector_audit_resource_index` migrations
+`vector:install` publishes add the indexes the page and the prune read
+through: one on `created_at`, one on `(resource, event, id)` and one on
+`(resource, id)`. Run `kinetis migrate` after upgrading.
 
 ## Revert
 
