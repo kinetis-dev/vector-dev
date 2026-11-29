@@ -126,6 +126,15 @@ describe('the calendar events and moves', () => {
         expect(allDay[1]).toMatchObject({ start: '2026-11-26', end: '2026-11-26', timed: false })
     })
 
+    it('makes an event of the start alone without an end field or with an empty end', () => {
+        const records = [{ id: 1, subject: 'A', dueAt: '2026-11-26T20:00:00.000Z', endsAt: '' }]
+        const [empty] = toEvents(records, calendar, 'datetime', r => String(r.subject), () => 'info')
+        expect(empty!.end).toEqual(empty!.start)
+
+        const [none] = toEvents([{ ...records[0]!, endsAt: '2026-11-27T20:00:00.000Z' }], { ...calendar, end: null }, 'datetime', r => String(r.subject), () => 'info')
+        expect(none!.end, 'the end field is not the calendar\'s').toEqual(none!.start)
+    })
+
     it('moves a timed event to a slot, its end by the same amount', () => {
         const record = { id: 1, dueAt: '2026-11-26T20:00:00.000Z', endsAt: '2026-11-26T21:30:00.000Z' }
         // 10:00 → 12:30 local on the 28th

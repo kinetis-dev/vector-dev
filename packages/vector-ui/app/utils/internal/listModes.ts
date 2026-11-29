@@ -41,10 +41,11 @@ export function locationFrom(query: Record<string, unknown>, resource: VectorRes
     const view = one(query.view)
     const calendar = one(query.calendar)
     const date = one(query.date)
+    const defaultView: VectorCalendarView = small ? 'day' : 'month'
 
     return {
         mode: listModesOf(resource).includes(view as VectorListMode) ? view as VectorListMode : 'table',
-        calendarView: CALENDAR_VIEWS.includes(calendar as VectorCalendarView) ? calendar as VectorCalendarView : (small ? 'day' : 'month'),
+        calendarView: CALENDAR_VIEWS.includes(calendar as VectorCalendarView) ? calendar as VectorCalendarView : defaultView,
         date: isDay(date) ? date : localDay(now),
     }
 }
