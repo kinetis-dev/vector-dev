@@ -36,7 +36,7 @@ describe('the audit filters in the URL', () => {
     it('ask the server for the viewer\'s own days, the cursor and impersonated as a boolean', () => {
         const query = auditApiQuery({ ...emptyAuditFilters(), resources: ['tags'], from: '2026-03-01', to: '2026-03-01', impersonated: true }, 42)
 
-        expect(query).toEqual({ resource: 'tags', from: '2026-03-01T10:00:00.000Z', to: '2026-03-02T09:59:59.999Z', impersonated: 'true', cursor: '42' })
+        expect(query).toEqual({ resource: 'tags', from: '2026-03-01T10:00:00.000Z', to: '2026-03-02T09:59:59.999999Z', impersonated: 'true', cursor: '42' })
         expect(auditApiQuery(emptyAuditFilters())).toEqual({})
     })
 })

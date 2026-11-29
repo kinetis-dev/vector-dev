@@ -82,7 +82,8 @@ export function auditApiQuery(filters: VectorAuditFilters, cursor: number | null
     }
 
     if (filters.from) query.from = new Date(`${filters.from}T00:00:00`).toISOString()
-    if (filters.to) query.to = new Date(`${filters.to}T23:59:59.999`).toISOString()
+    // the day's last microsecond, which the API reads to: a Date holds milliseconds only, so the fraction is written out
+    if (filters.to) query.to = new Date(`${filters.to}T23:59:59`).toISOString().replace(/\.\d{3}Z$/, '.999999Z')
     if (filters.impersonated) query.impersonated = 'true'
     if (cursor !== null) query.cursor = String(cursor)
 
