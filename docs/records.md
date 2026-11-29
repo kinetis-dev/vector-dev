@@ -96,7 +96,7 @@ A collection on the record page lists its related records.
 - On a relation the record owns, **New *record*** creates one already
   linked to it.
 
-(record-audit)=
+(history)=
 ## Audit
 
 **Audit** lists every change to the record: who made it, by name, when,
