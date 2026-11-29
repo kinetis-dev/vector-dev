@@ -46,8 +46,8 @@ publishes the list in the field's props as
 `crop: {aspectRatios: list<float|null>}`, in the given order, absent
 when `crop()` is not called.
 
-When the user picks a png, jpeg or webp, the form opens a dialog over
-the image with a crop box. When the field offers two or more ratios, a
+When the user picks a file the browser reports as png, jpeg or webp, the
+form opens a dialog over the image with a crop box. When the field offers two or more ratios, a
 row of buttons above the image names them in their order, a ratio as a
 simple fraction such as `16:9` (or a short decimal when none is close)
 and `null` as **Free**; the first is chosen when the dialog opens, and
@@ -58,9 +58,13 @@ it, dragging a corner resizes it, and the arrow keys move it when it has
 focus (Shift moves further); mouse and touch both work, and the box
 stays inside the image. **Apply** draws the box at the image's full
 resolution in the picked file's format (jpeg and webp at quality 0.92)
-and uploads it under the picked file's name, through the same size check
-and upload as any other file. **Cancel** uploads nothing and leaves the
-field as it was.
+and uploads it under the picked file's name, through the same upload as
+any other file. The cropped file is encoded anew and can be larger than
+the picked one, so the size limit is checked before the dialog closes:
+when the cropped file is over it, the dialog stays open and says
+"The cropped image is larger than X MB. Crop a smaller area or cancel."
+**Cancel**, or Escape, uploads nothing and leaves the field as it was;
+a click outside the dialog does not close it.
 
 ```{figure} ../_static/screenshots/fields/image-crop-light.png
 :alt: The cropper over a picked image on the product form: buttons for 1:1, 4:3 and Free with 1:1 chosen, and a centred square crop box with a handle at each corner
