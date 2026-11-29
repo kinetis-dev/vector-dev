@@ -229,7 +229,8 @@ final class ListModesTest extends VectorTestCase
         $state = ['filter' => ['priority' => ['eq' => 'high']], 'mode' => 'calendar', 'calendarView' => 'week'];
         $view = $this->client->post('/vector/views/tickets', body: ['name' => 'Week ' . bin2hex(random_bytes(2)), 'state' => $state], headers: $h)->assertStatus(201)->json();
         self::assertIsArray($view);
-        self::assertSame($state, $view['data']['state']);
+        // A MySQL JSON column reorders an object's keys, so compare the state without its key order.
+        self::assertEquals($state, $view['data']['state']);
 
         $listed = $this->client->get('/vector/views/tickets', headers: $h)->assertOk()->json();
         self::assertIsArray($listed);
