@@ -89,7 +89,8 @@ final class ProductResource extends VectorResource
                 Text::make('label')->required()->max(60),
                 Text::make('value')->required()->max(200),
             ])->max(20)->hideFromIndex()->columnSpan('full'),
-            Image::make('imageKey', 'Image')->hideFromIndex(),
+            // cropped in the browser before it uploads: square, 4:3 or free
+            Image::make('imageKey', 'Image')->crop([1, 4 / 3, null])->hideFromIndex(),
             ManyToMany::to('tags', TagResource::class),
             // several values in a JSON column, filtered by "any" or "all" of them
             Select::make('channels', 'Sales channels')->options(self::CHANNELS)->multiple()->filterable()->badge(['web' => 'primary', 'retail' => 'success', 'marketplace' => 'info', 'wholesale' => 'grey']),

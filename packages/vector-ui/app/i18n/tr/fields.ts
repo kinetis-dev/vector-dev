@@ -35,6 +35,16 @@ export default {
         upTo: 'en fazla {size} MB',
         preview: '{label} önizlemesi',
         remove: '{label} kaldır',
+        crop: {
+            title: '{label} kırp',
+            hint: 'Taşımak için kutuyu, yeniden boyutlandırmak için köşelerini sürükleyin. Ok tuşları da kutuyu taşır.',
+            area: 'Kırpma alanı',
+            ratio: 'En boy oranı',
+            free: 'Serbest',
+            unreadable: 'Görsel okunamadı.',
+            failed: 'Görsel kırpılamadı.',
+            tooLarge: 'Kırpılan görsel {size} MB sınırından büyük. Daha küçük bir alan kırpın veya iptal edin.',
+        },
     },
     richtext: {
         toolbar: '{label} biçimlendirme',

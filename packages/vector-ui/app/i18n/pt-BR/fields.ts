@@ -35,6 +35,16 @@ export default {
         upTo: 'até {size} MB',
         preview: 'Visualização de {label}',
         remove: 'Remover {label}',
+        crop: {
+            title: 'Recortar {label}',
+            hint: 'Arraste a moldura para movê-la e os cantos para redimensioná-la. As teclas de seta também a movem.',
+            area: 'Área de recorte',
+            ratio: 'Proporção',
+            free: 'Livre',
+            unreadable: 'Não foi possível ler a imagem.',
+            failed: 'Não foi possível recortar a imagem.',
+            tooLarge: 'A imagem recortada tem mais de {size} MB. Recorte uma área menor ou cancele.',
+        },
     },
     richtext: {
         toolbar: 'Formatação de {label}',

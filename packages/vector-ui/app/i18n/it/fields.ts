@@ -35,6 +35,16 @@ export default {
         upTo: 'fino a {size} MB',
         preview: 'Anteprima di {label}',
         remove: 'Rimuovi {label}',
+        crop: {
+            title: 'Ritaglia {label}',
+            hint: 'Trascina il riquadro per spostarlo e i suoi angoli per ridimensionarlo. Anche i tasti freccia lo spostano.',
+            area: 'Area di ritaglio',
+            ratio: 'Proporzioni',
+            free: 'Libero',
+            unreadable: 'Impossibile leggere l’immagine.',
+            failed: 'Impossibile ritagliare l’immagine.',
+            tooLarge: 'L’immagine ritagliata supera {size} MB. Ritaglia un’area più piccola o annulla.',
+        },
     },
     richtext: {
         toolbar: 'Formattazione di {label}',

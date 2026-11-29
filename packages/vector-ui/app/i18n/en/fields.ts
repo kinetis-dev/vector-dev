@@ -35,6 +35,16 @@ export default {
         upTo: 'up to {size} MB',
         preview: '{label} preview',
         remove: 'Remove {label}',
+        crop: {
+            title: 'Crop {label}',
+            hint: 'Drag the box to move it and its corners to resize it. The arrow keys move it too.',
+            area: 'Crop area',
+            ratio: 'Aspect ratio',
+            free: 'Free',
+            unreadable: 'The image could not be read.',
+            failed: 'The image could not be cropped.',
+            tooLarge: 'The cropped image is larger than {size} MB. Crop a smaller area or cancel.',
+        },
     },
     richtext: {
         toolbar: '{label} formatting',

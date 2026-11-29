@@ -35,6 +35,16 @@ export default {
         upTo: '最大 {size} MB',
         preview: '{label} のプレビュー',
         remove: '{label} を削除',
+        crop: {
+            title: '{label}をトリミング',
+            hint: '枠をドラッグすると移動し、角をドラッグするとサイズを変更できます。矢印キーでも移動できます。',
+            area: 'トリミング範囲',
+            ratio: 'アスペクト比',
+            free: '自由',
+            unreadable: '画像を読み込めませんでした。',
+            failed: '画像をトリミングできませんでした。',
+            tooLarge: 'トリミングした画像が {size} MB を超えています。より小さい範囲を選ぶか、キャンセルしてください。',
+        },
     },
     richtext: {
         toolbar: '{label} の書式設定',

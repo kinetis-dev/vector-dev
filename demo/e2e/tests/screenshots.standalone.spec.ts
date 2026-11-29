@@ -542,6 +542,25 @@ test.describe('docs screenshots', () => {
                 await pair(page, `fields/${shot.name}`, cell, { top: 8, right: 4, bottom: 0, left: 4 })
             })
         }
+
+        // a picked png opens the product image's cropper before anything uploads; Cancel then drops the pick (writes())
+        test('image crop', async ({ admin: page }) => {
+            await page.goto('r/products/1/edit')
+            await page.addStyleTag({ content: '.vx-input-addons { display: none !important; }' })
+            await main(page).locator('[data-layout-tab="Content"]').click()
+            const cell = main(page).locator('[data-layout-field="imageKey"]')
+            await expect(cell).toBeVisible()
+            await settle(page)
+            await cell.locator('input[type="file"]').setInputFiles(fileURLToPath(new URL('../fixtures/landscape.png', import.meta.url)))
+            const dialog = page.locator('.v-overlay__content').filter({ has: page.locator('[data-cropper]') })
+            const cropper = dialog.locator('[data-cropper]')
+            await expect(cropper.locator('[data-crop-box]')).toBeVisible()
+            await expect(cropper.locator('[data-crop-ratios] [data-crop-ratio]')).toHaveText(['1:1', '4:3', 'Free'])
+            await expect(cropper.getByRole('button', { name: 'Apply' })).toBeEnabled()
+            await pair(page, 'fields/image-crop', cropper, 32)
+            await cropper.getByRole('button', { name: 'Cancel' }).click()
+            await expect(cropper).toBeHidden()
+        })
     })
 
     test('language menu', async ({ admin: page }) => {
