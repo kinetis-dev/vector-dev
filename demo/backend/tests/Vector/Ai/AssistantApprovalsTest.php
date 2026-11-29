@@ -404,7 +404,7 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
         $approval = $this->proposed($this->update($this->stock + 5));
         $this->executing($approval['id'], ApprovalStore::EXECUTING_MINUTES + 1);
 
-        $this->script([Assistant::OUTCOME_PROMPT => 'Check the History.']);
+        $this->script([Assistant::OUTCOME_PROMPT => 'Check the Audit.']);
         $this->turn(body: ['conversationId' => 'c_test', 'messages' => [['role' => 'approval', 'id' => $approval['id']]]]);
 
         $sent = self::sent($this->calls()[0]);

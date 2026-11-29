@@ -20,7 +20,8 @@ use NeuronAI\Tools\ToolOutput;
  * and with `fields` naming n fields at most
  * min(200, floor(1000 / n)) (ModelBoundary::maxRows()), a size it names
  * none of filled in no larger than the resource's maxPerPage(), and to
- * MAX_PAGE pages; a resource ModelBoundary keeps from the model is refused, and so
+ * MAX_PAGE pages, and `vector_audit` to MAX_PER_PAGE entries a page;
+ * a resource ModelBoundary keeps from the model is refused, and so
  * is a query whose filter, sort or `fields` names a field
  * ModelBoundary::sends() refuses, an aggregate whose groupBy, metrics,
  * filter or sort does (a money metric's currency field included, since
@@ -57,7 +58,7 @@ final class GovernedTool extends Tool
     public const string SEARCH_REFUSED = 'search (q) is not available to the assistant on this resource; filter on the fields vector_describe lists instead';
 
     /** The tools that name a resource in a `resource` argument. */
-    private const array ON_A_RESOURCE = ['vector_describe', 'vector_query', 'vector_aggregate', 'vector_get', 'vector_widget'];
+    private const array ON_A_RESOURCE = ['vector_describe', 'vector_query', 'vector_aggregate', 'vector_get', 'vector_widget', 'vector_audit'];
 
     public function __construct(
         private ToolInterface $inner,
@@ -123,6 +124,11 @@ final class GovernedTool extends Tool
 
         if ($this->name === 'vector_query') {
             $arguments = self::clamped($arguments, $visible);
+        }
+
+        if ($this->name === 'vector_audit') {
+            // a page of MAX_PER_PAGE entries at most; the run's budget bounds how many pages it reads
+            $arguments['limit'] = is_numeric($arguments['limit'] ?? null) ? min(self::MAX_PER_PAGE, (int) $arguments['limit']) : ($arguments['limit'] ?? self::MAX_PER_PAGE);
         }
 
         if (in_array($this->name, ['vector_query', 'vector_aggregate'], true) && $visible !== null) {

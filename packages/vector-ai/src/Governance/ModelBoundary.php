@@ -251,6 +251,7 @@ final readonly class ModelBoundary
      *   columns withheld by its linked resource left out, refused for a
      *   resource widget of a resource kept from the model, a widget whose
      *   link leads to one, and a table whose rows link to records of one;
+     * - `vector_audit`: audit(), only entries of resources that may be sent;
      * - `vector_resources`, listed in PASSES: the index as it is, strings cut;
      * - the result of an approved write the assistant proposed (ProposingTool):
      *   `vector_create` and `vector_update`, record() of its `data`;
@@ -278,6 +279,10 @@ final readonly class ModelBoundary
             return $this->widget($arguments, $result);
         }
 
+        if ($tool === 'vector_audit') {
+            return $this->audit($result);
+        }
+
         if (!in_array($tool, ['vector_describe', 'vector_query', 'vector_aggregate', 'vector_get', 'vector_create', 'vector_update', 'vector_delete', 'vector_run_action'], true)) {
             return self::refusal();
         }
@@ -300,6 +305,66 @@ final readonly class ModelBoundary
                 'permissions' => $result['permissions'] ?? null,
             ],
         };
+    }
+
+    /**
+     * One page of vector_audit as a model may be sent it: only the entries
+     * of a resource sendable() lets through (one this user lists and the
+     * model may be told of), never an audit source's own rows; each
+     * entry's changes cut to the fields sends() lets through, from and to
+     * alike, their values as record() sends them (value()); every string
+     * cut. `omittedEntries` counts the entries left out; `nextCursor`
+     * goes on as it was.
+     *
+     * @param array<array-key, mixed> $result a page as AuditBrowser::page() answers it
+     * @return array<string, mixed>
+     */
+    private function audit(array $result): array
+    {
+        $sent = [];
+        $omitted = 0;
+        $kept = array_flip(['id', 'resource', 'recordId', 'event', 'actorId', 'actorName', 'impersonatorId', 'impersonatorName', 'origin', 'createdAt', 'linked']);
+
+        foreach (is_array($result['data'] ?? null) ? $result['data'] : [] as $entry) {
+            $visible = is_array($entry) ? $this->sendable($entry['resource'] ?? null) : null;
+
+            if (!is_array($entry) || $visible === null) {
+                $omitted++;
+
+                continue;
+            }
+
+            $fields = $this->visible($visible)->fields();
+            $whole = ($entry['event'] ?? null) === 'create';
+            $changes = [];
+
+            foreach (is_array($entry['changes'] ?? null) ? $entry['changes'] : [] as $name => $change) {
+                $field = $fields[(string) $name] ?? null;
+
+                if ($field === null || !$this->sends($visible, (string) $name)) {
+                    continue;
+                }
+
+                $changes[(string) $name] = $whole || !is_array($change)
+                    ? $this->value($field, $change)
+                    : array_map(fn (mixed $value): mixed => $this->value($field, $value), array_intersect_key($change, ['from' => true, 'to' => true]));
+            }
+
+            $sent[] = [...$this->truncatedRow(array_intersect_key($entry, $kept)), 'changes' => $changes];
+        }
+
+        return ['data' => $sent, 'nextCursor' => is_int($result['nextCursor'] ?? null) ? $result['nextCursor'] : null] + ($omitted > 0 ? ['omittedEntries' => $omitted] : []);
+    }
+
+    /**
+     * @param array<array-key, mixed> $row
+     * @return array<array-key, mixed>
+     */
+    private function truncatedRow(array $row): array
+    {
+        $cut = $this->truncated($row);
+
+        return is_array($cut) ? $cut : [];
     }
 
     /**
