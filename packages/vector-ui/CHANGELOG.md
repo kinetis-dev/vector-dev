@@ -17,11 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cursor; entries that open to their changes; cards on a small screen.
 - `VxAuditChanges`, an entry's changes drawn by each field's own cell
   (an option by its label, money in its currency, a number in the UI's
-  language), shared by the Audit page and a record's audit.
+  language; a file or an image as its stored key), shared by the Audit
+  page and a record's audit.
 
 ### Changed
 
-- A record's **History** is now its **Audit**, in all 18 languages. It
+- A record's **History** is now its **Audit**, in all 17 languages. It
   names who made each change, and who impersonated them, by name, and
   shows each value as the record page shows that field rather than as
   raw text.
