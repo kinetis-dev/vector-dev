@@ -43,6 +43,7 @@ export default {
             free: 'Serbest',
             unreadable: 'Görsel okunamadı.',
             failed: 'Görsel kırpılamadı.',
+            tooLarge: 'Kırpılan görsel {size} MB sınırından büyük. Daha küçük bir alan kırpın veya iptal edin.',
         },
     },
     richtext: {

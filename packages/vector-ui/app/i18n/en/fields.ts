@@ -43,6 +43,7 @@ export default {
             free: 'Free',
             unreadable: 'The image could not be read.',
             failed: 'The image could not be cropped.',
+            tooLarge: 'The cropped image is larger than {size} MB. Crop a smaller area or cancel.',
         },
     },
     richtext: {

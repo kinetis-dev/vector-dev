@@ -7,9 +7,10 @@ import type { CropBox, CropCorner } from '#vector/app/utils/crop'
 // chosen ratio when it has one. A field that offers several ratios shows
 // them as a row of buttons, the first chosen; choosing another starts the
 // box over. Apply hands back the box drawn at the image's natural
-// resolution, in the picked file's format and name.
+// resolution, in the picked file's format and name. A cropped file the
+// field turns down (too large) comes back as `rejected`, shown in the dialog.
 // The image is shown from a data: URL, which the hosted shell's CSP admits.
-const props = defineProps<{ file: File, aspectRatios: (number | null)[], label: string }>()
+const props = defineProps<{ file: File, aspectRatios: (number | null)[], label: string, rejected?: string | null }>()
 const emit = defineEmits<{ apply: [file: File], cancel: [] }>()
 
 const { t } = useVectorT()
@@ -24,6 +25,7 @@ const box = ref<CropBox | null>(null)
 const stage = ref<HTMLElement | null>(null)
 const error = ref<string | null>(null)
 const applying = ref(false)
+const message = computed(() => error.value ?? props.rejected ?? null)
 // the index of the chosen entry of aspectRatios
 const chosen = ref(0)
 const ratio = computed(() => props.aspectRatios[chosen.value] ?? null)
@@ -120,7 +122,7 @@ async function apply() {
                 >
                     <v-btn v-for="choice in choices" :key="choice.index" :value="choice.index" size="small" :aria-pressed="chosen === choice.index" :data-crop-ratio="choice.index">{{ choice.label }}</v-btn>
                 </v-btn-toggle>
-                <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3">{{ error }}</v-alert>
+                <v-alert v-if="message" type="error" variant="tonal" density="compact" class="mb-3" data-crop-error>{{ message }}</v-alert>
                 <div v-if="src && box" class="d-flex justify-center">
                     <div ref="stage" class="vx-cropper">
                         <img :src="src" :alt="t('fields.upload.preview', { label })" class="vx-cropper__image" draggable="false">

@@ -43,6 +43,7 @@ export default {
             free: '自由',
             unreadable: '无法读取图片。',
             failed: '无法裁剪图片。',
+            tooLarge: '裁剪后的图片大于 {size} MB。请裁剪更小的区域或取消。',
         },
     },
     richtext: {

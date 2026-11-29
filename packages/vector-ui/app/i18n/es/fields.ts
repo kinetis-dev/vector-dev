@@ -43,6 +43,7 @@ export default {
             free: 'Libre',
             unreadable: 'No se pudo leer la imagen.',
             failed: 'No se pudo recortar la imagen.',
+            tooLarge: 'La imagen recortada supera los {size} MB. Recorta un área más pequeña o cancela.',
         },
     },
     richtext: {

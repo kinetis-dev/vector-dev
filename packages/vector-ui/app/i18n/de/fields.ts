@@ -43,6 +43,7 @@ export default {
             free: 'Frei',
             unreadable: 'Das Bild konnte nicht gelesen werden.',
             failed: 'Das Bild konnte nicht zugeschnitten werden.',
+            tooLarge: 'Das zugeschnittene Bild ist größer als {size} MB. Wählen Sie einen kleineren Bereich oder brechen Sie ab.',
         },
     },
     richtext: {

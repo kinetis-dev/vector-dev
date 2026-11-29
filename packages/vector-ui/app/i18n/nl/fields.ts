@@ -43,6 +43,7 @@ export default {
             free: 'Vrij',
             unreadable: 'De afbeelding kon niet worden gelezen.',
             failed: 'De afbeelding kon niet worden bijgesneden.',
+            tooLarge: 'De bijgesneden afbeelding is groter dan {size} MB. Snijd een kleiner gebied bij of annuleer.',
         },
     },
     richtext: {

@@ -43,6 +43,7 @@ export default {
             free: 'Libre',
             unreadable: 'L’image n’a pas pu être lue.',
             failed: 'L’image n’a pas pu être recadrée.',
+            tooLarge: 'L’image recadrée dépasse {size} Mo. Recadrez une zone plus petite ou annulez.',
         },
     },
     richtext: {

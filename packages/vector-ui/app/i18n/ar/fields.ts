@@ -43,6 +43,7 @@ export default {
             free: 'حر',
             unreadable: 'تعذرت قراءة الصورة.',
             failed: 'تعذر قص الصورة.',
+            tooLarge: 'الصورة المقصوصة أكبر من {size} ميغابايت. اقصص مساحة أصغر أو ألغِ.',
         },
     },
     richtext: {

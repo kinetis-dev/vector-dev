@@ -144,6 +144,26 @@ describe('VxInputUpload', () => {
             wrapper.unmount()
         })
 
+        // the recorded canvas encodes 7 bytes, more than the 1 byte picked
+        it('keeps the cropper open and says so when the cropped file is over the size limit', async () => {
+            const upload = endpoint('/vector/r/tags/fields/logo/upload', uploaded, 'POST')
+            cleanups.push(upload.unregister)
+
+            const wrapper = await pick('logo.png', 'image/png', { field: field({ name: 'logo', type: 'image', props: { maxBytes: 5, crop: { aspectRatios: [1] } } }) })
+            await vi.waitFor(() => expect(action('crop-apply')?.disabled).toBe(false))
+            action('crop-apply')!.click()
+
+            await vi.waitFor(() => expect(document.querySelector('.v-overlay__content [data-crop-error]')?.textContent).toContain('The cropped image is larger than'))
+            expect(cropper()).not.toBeNull()
+            expect(upload.requests).toHaveLength(0)
+            expect(wrapper.text()).not.toContain('The file is larger than')
+
+            action('crop-cancel')!.click()
+            await vi.waitFor(() => expect(cropper()).toBeNull())
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+            wrapper.unmount()
+        })
+
         it('uploads nothing and keeps the value on Cancel, and clears the picker', async () => {
             const upload = endpoint('/vector/r/tags/fields/logo/upload', uploaded, 'POST')
             cleanups.push(upload.unregister)

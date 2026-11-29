@@ -43,6 +43,7 @@ export default {
             free: 'Dowolne',
             unreadable: 'Nie udało się odczytać obrazu.',
             failed: 'Nie udało się przyciąć obrazu.',
+            tooLarge: 'Przycięty obraz jest większy niż {size} MB. Przytnij mniejszy obszar lub anuluj.',
         },
     },
     richtext: {

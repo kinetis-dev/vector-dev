@@ -43,6 +43,7 @@ export default {
             free: '자유',
             unreadable: '이미지를 읽을 수 없습니다.',
             failed: '이미지를 자를 수 없습니다.',
+            tooLarge: '자른 이미지가 {size} MB를 초과합니다. 더 작은 영역을 자르거나 취소하세요.',
         },
     },
     richtext: {

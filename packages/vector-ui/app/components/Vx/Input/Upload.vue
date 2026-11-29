@@ -32,6 +32,7 @@ const picked = ref<VectorUploaded | null>(null)
 const preview = ref<string | null>(null)
 const chosen = ref<File | File[] | null>(null)
 const cropping = ref<File | null>(null)
+const cropTooLarge = ref<string | null>(null)
 const stored = computed(() => typeof props.record?.[props.field.name] === 'string' ? props.record![props.field.name] as string : null)
 
 async function choose(files: File | File[] | null) {
@@ -47,18 +48,33 @@ async function choose(files: File | File[] | null) {
     await send(file)
 }
 
+// the cropped file is encoded anew and can outgrow the original, so the
+// size is checked while the cropper is still open to choose another area
 async function cropped(file: File) {
-    cropping.value = null
+    if (tooLarge(file)) {
+        cropTooLarge.value = t('fields.upload.crop.tooLarge', { size: maxMb.value })
+        return
+    }
+    closeCrop()
     await send(file)
 }
 
 function cancelCrop() {
-    cropping.value = null
+    closeCrop()
     chosen.value = null
 }
 
+function closeCrop() {
+    cropping.value = null
+    cropTooLarge.value = null
+}
+
+function tooLarge(file: File) {
+    return !!fieldProps.value.maxBytes && file.size > fieldProps.value.maxBytes
+}
+
 async function send(file: File) {
-    if (fieldProps.value.maxBytes && file.size > fieldProps.value.maxBytes) {
+    if (tooLarge(file)) {
         uploadError.value = t('fields.upload.tooLarge', { size: maxMb.value })
         return
     }
@@ -113,6 +129,6 @@ function clear() {
             @update:model-value="choose"
         />
         <v-btn v-if="model && field.nullable === true" icon="mdi-close" variant="text" size="small" :aria-label="t('fields.upload.remove', { label: field.label })" @click="clear" />
-        <ImageCropper v-if="cropping && crop" :file="cropping" :aspect-ratios="crop.aspectRatios" :label="field.label" @apply="cropped" @cancel="cancelCrop" />
+        <ImageCropper v-if="cropping && crop" :file="cropping" :aspect-ratios="crop.aspectRatios" :label="field.label" :rejected="cropTooLarge" @apply="cropped" @cancel="cancelCrop" />
     </div>
 </template>

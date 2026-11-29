@@ -43,6 +43,7 @@ export default {
             free: '自由',
             unreadable: '画像を読み込めませんでした。',
             failed: '画像をトリミングできませんでした。',
+            tooLarge: 'トリミングした画像が {size} MB を超えています。より小さい範囲を選ぶか、キャンセルしてください。',
         },
     },
     richtext: {
