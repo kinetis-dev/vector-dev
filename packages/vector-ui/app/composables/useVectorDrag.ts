@@ -69,7 +69,7 @@ export function useVectorDrag<Item, Target>(options: VectorDragOptions<Item, Tar
     }
 
     function onMove(event: PointerEvent) {
-        if (pending === null || event.pointerId !== pending.pointerId) return
+        if (pending?.pointerId !== event.pointerId) return
         point = { x: event.clientX, y: event.clientY }
 
         if (dragging.value === null) {
@@ -88,7 +88,7 @@ export function useVectorDrag<Item, Target>(options: VectorDragOptions<Item, Tar
     }
 
     function onUp(event: PointerEvent) {
-        if (pending === null || event.pointerId !== pending.pointerId) return
+        if (pending?.pointerId !== event.pointerId) return
         if (dragging.value === null) {
             reset()
             return
