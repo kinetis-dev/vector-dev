@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-29
+
+### Changed
+
+- Internal: the board, calendar and table list code and the list mode
+  utilities no longer nest ternaries, and their long functions are split
+  into smaller helpers, as static analysis flagged; no behavior change.
+
 ## [0.17.0] - 2026-11-26
 
 ### Added

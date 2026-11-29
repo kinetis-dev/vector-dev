@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-11-29
+
+### Changed
+
+- Internal: the hidden field pass over the calendar and board settings
+  is split into smaller helpers, as static analysis flagged; no behavior
+  change.
+- `vector:install-ui` installs `@kinetis/vector-ui` 0.17.1 by default.
+
 ## [0.20.0] - 2026-11-26
 
 ### Added
