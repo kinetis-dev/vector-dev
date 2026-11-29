@@ -56,6 +56,11 @@ shell greets them with. Each id is looked up once per request. Without
 a resolver, for a user who no longer exists, or one with no name, the
 name is `null` and the admin shows the id.
 
+A record's own audit (`GET /vector/r/{resource}/{id}/audit`) shows
+these names to whoever may view that record: no permission beyond the
+record's `view` is asked. Browsing the audit across resources on the
+**Audit** page needs the audit permission of its own (see below).
+
 ## The audit page
 
 The **Audit** page, at `/audit`, lists the audit across resources,
