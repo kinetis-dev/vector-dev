@@ -11,7 +11,8 @@ File::make('contract')->accept(['application/pdf' => 'pdf']), // pdf, png, jpeg,
 
 ## Uploading
 
-The form uploads a picked file at once, to
+The form uploads a picked file at once (an image field with `crop()`
+first opens its [cropper](fields/image.md#cropping)), to
 `POST /vector/r/{resource}/fields/{field}/upload` (multipart `file`,
 and `record`, the id of the record being edited). Uploading needs
 permission to write a record the file can end up on:
