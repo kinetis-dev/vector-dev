@@ -5458,7 +5458,11 @@
                     },
                     "maxBytes": 5000000,
                     "crop": {
-                        "aspectRatio": 1
+                        "aspectRatios": [
+                            1,
+                            1.3333333333333333,
+                            null
+                        ]
                     }
                 },
                 "summary": null,
