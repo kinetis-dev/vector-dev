@@ -52,9 +52,10 @@ the change:
 docker compose exec app composer update kinetis/vector kinetis/vector-ai
 ```
 
-`kinetis/vector-ai` requires `kinetis/vector` `^0.19`; the demo requires
-the path-installed `kinetis/vector` as `dev-main as 0.19.0` so it
-satisfies that.
+`kinetis/vector-ai` requires `kinetis/vector` `^0.20`; the demo requires
+the path-installed `kinetis/vector` as `dev-main as 0.20.0` so it
+satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.5.0`
+so it resolves at its released version too.
 
 ## Tests
 
@@ -140,6 +141,32 @@ after it.
 Each of these is made only when it is missing, so a second run adds
 nothing; `demo:seed --fresh` removes them again. Run the capture after
 the flaky jobs have failed, so the *Failed jobs* tab has rows.
+
+The tickets calendar needs no data of its own: the seed dates its
+tickets back from the day it ran, so the capture opens the month before
+the newest ticket was opened, a whole month of due dates.
+
+The field reference's images come from the same spec, in its `fields`
+group: `docs/_static/screenshots/fields/<page>-light.png` and
+`-dark.png`, named after the field's page under `docs/fields/`. Each is
+an element screenshot of one field, `[data-layout-field]`, the layout's
+cell for it: its input on a demo record's form, or its value on the
+record page for a field no form edits (`Id`, `Computed`, `HasOne`,
+`HasMany`). Input add-ons such as writing help are hidden, so the images
+do not depend on the AI provider. The support desk's records are found
+by a search, since a fresh seed does not number them from 1 again. To
+capture only these:
+
+```console
+docker compose run --rm -e VECTOR_SCREENSHOTS=1 e2e test tests/screenshots.standalone.spec.ts --grep "docs screenshots fields"
+```
+
+A page embeds a pair with the `{figure}` directive, not `{image}`:
+sphinxcontrib-images replaces `{image}` with its lightbox, and a field's
+small image needs none. Both the figure's `:figclass:` and the image's
+`:class:` carry `only-light` or `only-dark`: the first hides the whole
+figure in the other theme, and the second keeps the dark theme from
+dimming a dark image.
 
 The capture itself drives the standalone admin at 1440×900, in English,
 as `e2e@vector.local`. Both images of a pair come from one prepared page:

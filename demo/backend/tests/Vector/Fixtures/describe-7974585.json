@@ -2052,6 +2052,22 @@
                 "nullable": true
             },
             {
+                "name": "helpCenterUrl",
+                "label": "Help centre",
+                "type": "url",
+                "valueType": "string",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true,
+                "rules": [
+                    "MaxLength(255)",
+                    "WebUrl"
+                ]
+            },
+            {
                 "name": "createdAt",
                 "label": "Created at",
                 "type": "datetime",
@@ -2291,6 +2307,19 @@
                 ]
             },
             {
+                "name": "attachmentKey",
+                "label": "Attachment",
+                "type": "file",
+                "valueType": "string",
+                "format": "a storage key from an upload; files cannot be uploaded through these tools",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true
+            },
+            {
                 "name": "isInternal",
                 "label": "Internal",
                 "type": "boolean",
@@ -2481,6 +2510,20 @@
                         "label": "Closed"
                     }
                 ]
+            },
+            {
+                "name": "position",
+                "label": "Board position",
+                "type": "number",
+                "valueType": "int",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": false,
+                "default": 0,
+                "sortable": true
             },
             {
                 "name": "priority",

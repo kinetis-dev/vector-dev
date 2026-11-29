@@ -12,9 +12,10 @@ use Kinetis\Vector\Fields\DateTime;
 use Kinetis\Vector\Fields\HasMany;
 use Kinetis\Vector\Fields\Id;
 use Kinetis\Vector\Fields\Text;
+use Kinetis\Vector\Fields\Url;
 use Kinetis\Vector\VectorResource;
 
-/** A support team on the PostgreSQL connection "support", with the countries it serves in a jsonb list and its routing rules as YAML. */
+/** A support team on the PostgreSQL connection "support", with the countries it serves in a jsonb list, its routing rules as YAML and its page in the help centre. */
 #[Resource(entity: Team::class, slug: 'support-teams', label: 'Teams', group: 'Support', icon: 'mdi-account-group-outline', title: 'name')]
 final class TeamResource extends VectorResource
 {
@@ -30,6 +31,7 @@ final class TeamResource extends VectorResource
             // YAML in a code editor: which tickets the team picks up first, and when they escalate
             Code::make('routingRules', 'Routing rules')->language('yaml')->rows(8)
                 ->help('Which tickets the team picks up first, and when they escalate.'),
+            Url::make('helpCenterUrl', 'Help centre')->max(255),
             DateTime::make('createdAt')->readonly()->sortable()->filterable()->hideFromForms(),
             DateTime::make('updatedAt')->readonly()->sortable()->filterable()->hideFromForms(),
             HasMany::to('agents', AgentResource::class),

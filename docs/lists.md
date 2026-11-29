@@ -86,7 +86,8 @@ restores the default. Your choice is remembered for your account.
 ## Saved views
 
 **Views** stores the list as it is (filters, search, sort, grouping,
-columns, page size) under a name.
+columns, page size, and the calendar or board mode it shows) under a
+name.
 
 - **Save current as view…** creates one; **Share with every admin**
   makes it visible to everyone.
@@ -134,6 +135,106 @@ changes.
 :alt: Three products checked: the selection bar offers Select all 150 matching, Edit, Delete and the resource's actions: Publish, Archive, Adjust stock, Reprice
 :class: only-dark
 ```
+
+## Calendar and board
+
+A resource can offer two more ways to show its list beside the table;
+its page then has a **List**, **Calendar** and **Board** switch. The
+mode, the calendar's grid and the day it shows are part of the page's
+address (`?view=calendar&calendar=week&date=2026-11-26`, `?view=board`),
+so a link or a reload opens the list the same way, and a saved view
+remembers the mode and the grid it was saved in. The search, the filters
+and the trash selector apply in every mode; the columns, grouping,
+paging and row selection belong to the table and step aside. The
+calendar and the board each add one condition of their own beside your
+filter's groups, and a filter holds at most 20 of those, so a list
+filtered by 20 groups shows in the table but is refused in the other two.
+
+### Calendar
+
+The records show as events on a **Month**, **Week** or **Day** grid,
+placed by the resource's date or date-time field (see
+{doc}`resources`). An event on a date field, or on a calendar declared
+all day, covers the days it spans; a date-time event sits at its time.
+Events take the colour of the select the calendar is coloured by.
+
+```{image} _static/screenshots/tickets-calendar-light.png
+:alt: The tickets calendar on a month: Today, the arrows and the month's name, the Month, Week and Day switch and the zoom buttons, and each day's tickets by their due time, coloured by status, with a "2 more" link on a busy day
+:class: only-light
+```
+
+```{image} _static/screenshots/tickets-calendar-dark.png
+:alt: The tickets calendar on a month: Today, the arrows and the month's name, the Month, Week and Day switch and the zoom buttons, and each day's tickets by their due time, coloured by status, with a "2 more" link on a busy day
+:class: only-dark
+```
+
+- **Today**, the arrows and a sideways swipe move between periods.
+- **Zoom** goes from the month to the week to the day and back, and in
+  the week and the day changes the hour scale, down to quarter hours.
+  Use the magnifier buttons, Ctrl or Cmd with the mouse wheel (or a
+  trackpad pinch), or pinch on a touch screen. Clicking a day's number
+  opens that day.
+- Click an event to open its record. Click an empty day or time slot to
+  create a record starting there: a date-time starts at the slot (eight
+  in the morning on a month's day) and, with an end field, ends an hour
+  later; a date starts and ends on that day.
+- Drag an event to another day or time to move it: its end moves by the
+  same amount. In the week and the day, drag an event's bottom edge to
+  change its end. Times snap to the grid's step.
+
+The calendar asks for exactly the days it shows, including events that
+started earlier and end in them, up to the most records one page may
+hold (`maxPerPage()`); when there are more it says how many it shows of
+how many. Dates and times are shown in your browser's time zone, as
+everywhere else in the admin.
+
+### Board
+
+Each option of the board's select is a column, in the options' order,
+with its colour and how many records it holds. A column loads a page of
+cards at a time; **Load more** adds the next. A card shows its title and
+the first few table columns; click it to open the record, or use **+**
+in a column's header to create a record with that value already chosen.
+Records without a value are not on the board.
+
+```{image} _static/screenshots/tickets-board-light.png
+:alt: The tickets board: the List, Calendar and Board switch above columns Open, Pending, Resolved and Closed, each with its count and a plus button, and cards showing a ticket's subject, number, priority and flags
+:class: only-light
+```
+
+```{image} _static/screenshots/tickets-board-dark.png
+:alt: The tickets board: the List, Calendar and Board switch above columns Open, Pending, Resolved and Closed, each with its count and a plus button, and cards showing a ticket's subject, number, priority and flags
+:class: only-dark
+```
+
+Drag a card to another column to change its value. When the board has a
+position field, the card also lands where you drop it, the cards below it
+moving down as needed, and you can reorder cards within a column, all
+saved together in one transaction; without one, a column follows the
+resource's default sort. Cards that share a position, or a sort value,
+keep the order of their primary key, so **Load more** never repeats or
+skips one.
+
+### Moving records
+
+A move shows at once and is saved in the background. If the server
+refuses it (you may not change that record, someone else changed it since
+it loaded, or a field's rules reject the new value) it is put back and
+you are told why. Without the right to edit the resource, or when the
+field cannot be edited, nothing can be dragged.
+
+On a touch screen, press and hold an event or a card for a moment to pick
+it up; a quick swipe scrolls as usual. While dragging near an edge, the
+board scrolls sideways (and a column, or the hour grid, up and down). On
+a phone the calendar opens on the day, a month shows each event as a dot
+with a tap on a day opening it, and the board shows about one column at a
+time, snapping from one to the next.
+
+With the keyboard, focus an event or a card and press Space to pick it
+up, the arrow keys to move it (between columns, within a column with a
+position field, by a day or by the grid's step), Enter to drop it and
+Escape to cancel. Moving the focus away, or pressing anywhere with the
+pointer, cancels too.
 
 ## Edit in place
 

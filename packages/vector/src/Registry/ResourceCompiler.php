@@ -1076,7 +1076,13 @@ final class ResourceCompiler
             'badge' => self::badge($instance, $compiledFields, $class),
             'actions' => array_values($actions),
             'widgets' => WidgetCompiler::widgets($instance->widgets(), $class),
-        ] + array_filter(['searchRelations' => $searchRelations, 'fullText' => $fullText, 'meta' => self::resourceMeta($attribute, $class)]);
+        ] + array_filter([
+            'searchRelations' => $searchRelations,
+            'fullText' => $fullText,
+            'meta' => self::resourceMeta($attribute, $class),
+            'calendar' => ListModeCompiler::calendar($instance, $compiledFields, $title, $class),
+            'board' => ListModeCompiler::board($instance, $compiledFields, $title, $class),
+        ]);
     }
 
     /**

@@ -119,7 +119,7 @@ read in the options' one statement. Relation values inside records stay
 A resource's `replicable` says whether the admin offers Duplicate; a
 field's `unique` whether a copy starts without its value (and, for an
 import, whether it can match rows). A copy is an ordinary create. See
-{doc}`fields`.
+[Duplicating](fields.md#duplicating).
 
 ## Export
 

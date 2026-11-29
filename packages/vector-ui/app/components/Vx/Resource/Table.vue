@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { fieldProps, type VectorAction, type VectorExportFormat, type VectorField, type VectorFilterGroup, type VectorFilterQuery, type VectorFilters, type VectorListState, type VectorPage, type VectorRecord, type VectorResource, type VectorSelection, type VectorSort, type VectorSavedView } from '#vector/app/types/vector'
+import { fieldProps, type VectorAction, type VectorCalendarView, type VectorExportFormat, type VectorField, type VectorFilterGroup, type VectorFilterQuery, type VectorFilters, type VectorListState, type VectorPage, type VectorRecord, type VectorResource, type VectorSelection, type VectorSort, type VectorSavedView } from '#vector/app/types/vector'
 import type { VectorPageStep } from '#vector/app/composables/useVectorCursorPager'
 import { type Violation, violationsOf, violationText } from '#vector/app/utils/internal/violations'
+import { CALENDAR_VIEWS, listModesOf, type VectorListLocation } from '#vector/app/utils/internal/listModes'
 
 // The list view: a server-driven table whose every option (page, size,
 // sort, filters, search, grouping, columns) becomes one list request,
 // with saved views, per-user column state, summaries, bulk operations,
-// actions and export on top.
-const props = defineProps<{ resource: VectorResource }>()
+// actions and export on top. In the calendar or board mode the same
+// search and filters feed that mode instead of the table.
+const props = defineProps<{
+    resource: VectorResource
+    /** Where the list is: its mode, and the calendar's grid and day. The table when absent. */
+    location?: VectorListLocation
+}>()
+const emit = defineEmits<{ 'update:location': [location: VectorListLocation] }>()
 
 const appConfig = useAppConfig()
 const { t, noun } = useVectorT()
@@ -41,6 +48,7 @@ const cursors = useVectorCursorPager()
 const itemsPerPage = ref(props.resource.table.perPage)
 const sortBy = ref<{ key: string, order?: boolean | 'asc' | 'desc' }[]>(byCursor.value ? [] : props.resource.table.defaultSort.map(s => ({ key: s.field, order: s.order })))
 const activeView = ref<number | null>(null)
+const mode = computed(() => props.location?.mode ?? 'table')
 
 const fields = computed<VectorField[]>(() => columns.value
     .map(name => props.resource.fields.find(f => f.name === name))
@@ -80,6 +88,8 @@ const state = computed<VectorListState>(() => ({
     columns: columns.value.join(','),
     perPage: itemsPerPage.value,
     summaries: summaries.value,
+    mode: mode.value === 'table' ? undefined : mode.value,
+    calendarView: mode.value === 'calendar' ? props.location?.calendarView : undefined,
 }))
 
 // --- loading ----------------------------------------------------------
@@ -107,6 +117,8 @@ function pageOffset(step: VectorPageStep): number {
  * While a return to the first page is owed, every load is that return.
  */
 async function load(step: VectorPageStep = 'stay') {
+    // the calendar and the board load their own records
+    if (mode.value !== 'table') return
     if (restart) step = 'first'
     const cursor = byCursor.value ? cursors.cursorFor(step) : null
     if (byCursor.value && cursor === null) return
@@ -255,7 +267,8 @@ function decodeConjunction(out: DecodedFilter, spec: VectorFilterQuery[], known:
     }
 }
 
-function applyView(view: VectorSavedView | null) {
+/** Applies a saved view; $relocate false keeps the mode the URL asked for. */
+function applyView(view: VectorSavedView | null, relocate = true) {
     activeView.value = view?.id ?? null
     const s = view?.state ?? {}
     // A shared view may name fields this account cannot see; those parts are dropped, not sent.
@@ -275,12 +288,19 @@ function applyView(view: VectorSavedView | null) {
     itemsPerPage.value = s.perPage ?? props.resource.table.perPage
     summaries.value = !byCursor.value && (s.summaries ?? summaries.value)
     firstPage()
+    // the mode it opens in, when the resource still offers it
+    if (props.location && view && relocate) {
+        const opens = s.mode && listModesOf(props.resource).includes(s.mode) ? s.mode : 'table'
+        const grid = s.calendarView && CALENDAR_VIEWS.includes(s.calendarView) ? s.calendarView : props.location.calendarView
+        if (opens !== props.location.mode || grid !== props.location.calendarView) emit('update:location', { ...props.location, mode: opens, calendarView: grid })
+    }
 }
 
 onMounted(() => {
     // your own default, else the one set for everyone
     const preset = viewMenu.value?.views?.find(v => v.isDefault) ?? viewMenu.value?.views?.find(v => v.resourceDefault)
-    if (preset) applyView(preset)
+    // a link that names a mode keeps it
+    if (preset) applyView(preset, mode.value === 'table')
 })
 
 // --- selection, bulk operations, actions -----------------------------
@@ -491,7 +511,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
         <div class="d-flex align-center flex-wrap ga-2 mb-2">
             <v-text-field v-model="search" :placeholder="resource.table.search.length ? t('list.search', { label: noun(resource.label) }) : t('list.noSearch')" :disabled="resource.table.search.length === 0" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable :aria-label="t('common.search')" style="max-width: 320px" />
             <VxListViewMenu ref="viewMenu" :resource="resource" :current="state" :active-id="activeView" @apply="applyView" @update:active-id="(id: number | null) => activeView = id" />
-            <v-select v-if="resource.table.groupable.length && !byCursor" v-model="group" :items="[{ title: t('list.noGrouping'), value: null }, ...resource.table.groupable.map(g => ({ title: resource.fields.find(f => f.name === g)?.label ?? g, value: g }))]" :label="t('list.groupBy')" density="compact" hide-details style="max-width: 200px" />
+            <v-select v-if="resource.table.groupable.length && !byCursor && mode === 'table'" v-model="group" :items="[{ title: t('list.noGrouping'), value: null }, ...resource.table.groupable.map(g => ({ title: resource.fields.find(f => f.name === g)?.label ?? g, value: g }))]" :label="t('list.groupBy')" density="compact" hide-details style="max-width: 200px" />
             <v-select v-if="resource.softDelete" v-model="trashed" :items="[{ title: t('list.trash.active'), value: 'without' }, { title: t('list.trash.only'), value: 'only' }, { title: t('list.trash.with'), value: 'with' }]" density="compact" hide-details :aria-label="t('list.trash.label')" style="max-width: 180px" prepend-inner-icon="mdi-delete-clock-outline" />
             <!-- list-toolbar items extensions and layers registered (defineListToolbarItem): the list's own models, two-way -->
             <component
@@ -523,12 +543,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
                 </v-menu>
             </template>
             <v-btn v-if="(resource.permissions.create || resource.permissions.update) && schema?.capabilities.queue" size="small" variant="text" icon="mdi-upload-outline" :aria-label="t('list.importCsv')" @click="importing = true" />
-            <VxListColumnManager v-model="columns" :resource="resource" />
+            <VxListColumnManager v-if="mode === 'table'" v-model="columns" :resource="resource" />
         </div>
         <VxListFilterBar v-model="filters" v-model:groups="groups" v-model:advanced="advanced" :resource="resource" class="mb-2" />
 
         <VxListBulkBar
-            v-if="selected.length"
+            v-if="selected.length && mode === 'table'"
             :resource="resource"
             :selected="selected.length"
             :total="total"
@@ -545,7 +565,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
 
         <VxListBulkEdit v-if="bulkEditing" :resource="resource" :selection="selection" :count="selectionCount" @done="bulkEditing = false; actionDone()" @cancel="bulkEditing = false" />
 
-        <v-card v-if="pendingCount" color="warning" variant="tonal" flat class="d-flex align-center flex-wrap ga-2 px-4 py-2 mb-2" role="status">
+        <v-card v-if="pendingCount && mode === 'table'" color="warning" variant="tonal" flat class="d-flex align-center flex-wrap ga-2 px-4 py-2 mb-2" role="status">
             <v-icon icon="mdi-pencil-outline" />
             <span class="font-weight-medium">{{ t('list.inline.pending', { count: pendingCount }, pendingCount) }}</span>
             <v-spacer />
@@ -553,7 +573,20 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
             <v-btn size="small" color="primary" variant="flat" :loading="savingChanges" @click="saveChanges">{{ t('list.inline.save') }}</v-btn>
         </v-card>
 
+        <VxResourceBoard v-if="mode === 'board'" :resource="resource" :filter="wireFilters" :q="term" />
+
+        <VxResourceCalendar
+            v-else-if="mode === 'calendar' && location"
+            :resource="resource"
+            :filter="wireFilters"
+            :q="term"
+            :view="location.calendarView"
+            :date="location.date"
+            @navigate="(to: { view: VectorCalendarView, date: string }) => emit('update:location', { ...location!, calendarView: to.view, date: to.date })"
+        />
+
         <v-data-table-server
+            v-else
             v-model="selected"
             v-model:items-per-page="itemsPerPage"
             v-model:sort-by="sortBy"

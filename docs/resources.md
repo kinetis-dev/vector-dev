@@ -179,6 +179,8 @@ arguments, and return plain data:
 | `replicable()` | Whether records can be duplicated; true by default. |
 | `searchSubtitle()`, `searchImage()` | What global search and a relation's choice list show under the title and as a thumbnail. |
 | `fullText()` | The searchable text fields a full-text index covers; see [Search](#search). |
+| `calendar()` | The calendar the list offers beside the table; see [Calendar and board](#calendar-and-board). |
+| `board()` | The board the list offers beside the table; see [Calendar and board](#calendar-and-board). |
 
 ## Request-time hooks
 
@@ -214,6 +216,66 @@ operators they take. It is counted with the resource's scope and soft
 deletion applied. The UI polls `GET /vector/badges` every minute and
 after each navigation. A user who may not list the resource, or see a
 filtered field, gets no badge.
+
+## Calendar and board
+
+A resource can offer its list as a calendar, a board, or both, beside
+the table (see {doc}`lists`). Both hooks return `null` by default:
+
+```php
+use Kinetis\Vector\Board;
+use Kinetis\Vector\Calendar;
+
+public function calendar(): Calendar
+{
+    return Calendar::on('dueAt')->end('resolvedAt')->color('status');
+}
+
+public function board(): Board
+{
+    return Board::on('status')->position('position');
+}
+```
+
+`Calendar::on($start)` places each record by a `Date` or `DateTime`
+field. `end($field)` names where an event ends, a field of the same type;
+without it an event is its start alone. `title($field)` names what an
+event shows, the resource's title field by default. `color($field)`
+colours the events by a single `Select`'s option colours, the theme's
+primary colour otherwise. A `Date` start makes all-day events and a
+`DateTime` start timed ones; `allDay()` shows a `DateTime` calendar's
+events on the days they span instead.
+
+`Board::on($field)` makes a column of each option of a single `Select`,
+in the options' declared order, with their labels and colours.
+`title($field)` names what a card shows, the resource's title field by
+default. `position($field)` names an integer field that orders each
+column and enables reordering within it, cards that share a position
+following their primary key: a dropped card takes the
+position after the card above it, and the cards below that would no
+longer follow it are renumbered, all in one `POST /vector/r/{resource}/changes`
+transaction that checks each record's version. Give each new record a
+position of its own (the demo's tickets take the next one in their
+status in `beforeCreate()`): a column of equal positions renumbers every
+card below a drop. Without a position field
+a column follows `defaultSort()`, then the primary key, and a move writes the select alone with
+`PATCH`, sending `If-Match` when the entity has a `#[Version]`.
+
+The compiler refuses, naming the resource: a calendar start or end that
+is not a filterable `Date` or `DateTime` field, an end of another type
+than the start or the start itself, a colour field that is not a single
+`Select` or whose options have no colours, a board field that is not a
+single `Select` editable on update and filterable, a position field
+that is not an integer `Number` editable on update and sortable, a title
+field that maps no column, and any of these fields that neither the
+index nor the show page shows (a list request cannot return it). A user
+who may not see the calendar's start or the board's field gets neither
+mode; an end, colour or position field they may not see is left out, and
+a title falls back to the resource's.
+
+The descriptor publishes them as the resource's `calendar`
+(`start`, `end`, `title`, `color`, `allDay`) and `board` (`field`,
+`title`, `position`), `null` when not declared.
 
 ## Search
 
@@ -280,6 +342,8 @@ one `relationTarget`. It refuses a `fullText()` that names no field,
 names a field twice, or names one that is not a searchable `Text`,
 `Textarea`, `Markdown`, `Email`, `Url` or `Slug` field, and a
 configuration that is not a plain lowercase name.
+It refuses a `calendar()` or `board()` that breaks the rules of
+[Calendar and board](#calendar-and-board).
 The pages on {doc}`fields` and {doc}`forms` list what each feature
 refuses besides.
 
@@ -331,5 +395,5 @@ A resource in no navigation group shows `—` in the Group column.
 ## See also
 
 - {doc}`fields`: the field catalog.
-- {doc}`forms`: conditions, dependent choices and repeaters (both modes on {doc}`fields`).
+- {doc}`forms`: conditions, dependent choices and repeaters (both modes on {doc}`fields/repeater`).
 - {doc}`authorization`: who may do what.

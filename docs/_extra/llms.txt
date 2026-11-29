@@ -25,7 +25,39 @@ from first install to the reference.
 ## Building the admin
 
 - [Resources](https://kinetis.dev/vector/docs/resources.html): The resource class: attribute, derived or declared fields, definition methods, request-time hooks, badges and global search.
-- [Fields](https://kinetis.dev/vector/docs/fields.html): The field catalog, common modifiers, filter operators, relations and money.
+- [Fields](https://kinetis.dev/vector/docs/fields.html): What a field is, the field catalog, common modifiers, duplicating, filter operators, date bounds, JSON columns and money, and the pages below.
+- [Id](https://kinetis.dev/vector/docs/fields/id.html): The record identifier: read-only, sortable, never on a form.
+- [Text](https://kinetis.dev/vector/docs/fields/text.html): A line of text in a string column.
+- [Textarea](https://kinetis.dev/vector/docs/fields/textarea.html): Long text, edited in a wide input.
+- [Email](https://kinetis.dev/vector/docs/fields/email.html): An e-mail address, validated as one.
+- [Url](https://kinetis.dev/vector/docs/fields/url.html): An absolute http(s) URL, shown as a link.
+- [Password](https://kinetis.dev/vector/docs/fields/password.html): A password, hashed through hashed() or the resource's hooks.
+- [Slug](https://kinetis.dev/vector/docs/fields/slug.html): A URL-friendly name, derived with Slug::from().
+- [Color](https://kinetis.dev/vector/docs/fields/color.html): A colour as #RRGGBB.
+- [Number](https://kinetis.dev/vector/docs/fields/number.html): A number, with decimals() and step().
+- [Money](https://kinetis.dev/vector/docs/fields/money.html): An amount in the currency's minor units, with a fixed or per-record currency.
+- [Currency](https://kinetis.dev/vector/docs/fields/currency.html): An ISO 4217 code chosen from a searchable list.
+- [Date](https://kinetis.dev/vector/docs/fields/date.html): A calendar day, YYYY-MM-DD on the wire.
+- [DateTime](https://kinetis.dev/vector/docs/fields/date-time.html): An instant, ISO 8601 in UTC on the wire.
+- [DateRange](https://kinetis.dev/vector/docs/fields/date-range.html): A period kept in two date or date-time properties, edited as one value.
+- [Boolean](https://kinetis.dev/vector/docs/fields/boolean.html): True or false.
+- [Select](https://kinetis.dev/vector/docs/fields/select.html): One or several fixed options: storage, strict options and the any and all filters.
+- [BooleanGroup](https://kinetis.dev/vector/docs/fields/boolean-group.html): Named on/off options in a bool column each or one JSON column.
+- [Country](https://kinetis.dev/vector/docs/fields/country.html): ISO 3166-1 alpha-2 codes, a select preset named in the UI's language.
+- [Tag](https://kinetis.dev/vector/docs/fields/tag.html): Free-text tags in a JSON list, filtered by any or all.
+- [Json](https://kinetis.dev/vector/docs/fields/json.html): A JSON object or array, edited in the code editor.
+- [KeyValue](https://kinetis.dev/vector/docs/fields/key-value.html): A JSON object of text values, edited as key/value rows.
+- [Repeater](https://kinetis.dev/vector/docs/fields/repeater.html): Rows edited inside the form: JSON mode, relationship mode, ordering and bounds.
+- [Code](https://kinetis.dev/vector/docs/fields/code.html): Source text edited in a code editor with highlighting.
+- [RichText](https://kinetis.dev/vector/docs/fields/rich-text.html): Formatted content as a validated document: features, images, search, rendering, HTML storage and sanitizing.
+- [Markdown](https://kinetis.dev/vector/docs/fields/markdown.html): Markdown source, edited visually or as source.
+- [File](https://kinetis.dev/vector/docs/fields/file.html): An uploaded file's storage key.
+- [Image](https://kinetis.dev/vector/docs/fields/image.html): An uploaded image's storage key.
+- [BelongsTo](https://kinetis.dev/vector/docs/fields/belongs-to.html): One record of another resource, picked with a searchable picker.
+- [HasOne](https://kinetis.dev/vector/docs/fields/has-one.html): One related record of another resource, shown by its title.
+- [HasMany](https://kinetis.dev/vector/docs/fields/has-many.html): The related records of another resource: a count and a panel.
+- [ManyToMany](https://kinetis.dev/vector/docs/fields/many-to-many.html): Any number of records of another resource, edited in the form or attached from the panel.
+- [Computed](https://kinetis.dev/vector/docs/fields/computed.html): A read-only value a method of the resource computes from the record.
 - [Forms](https://kinetis.dev/vector/docs/forms.html): Conditions, dependent choices, repeaters, inline editing and optimistic locking.
 - [Actions](https://kinetis.dev/vector/docs/actions.html): Operations with dialogs, run on records, selections or everything a filter matches, directly or queued.
 - [Dashboards and widgets](https://kinetis.dev/vector/docs/dashboards.html): Stat, trend, partition, progress and table widgets; dashboards; caching.

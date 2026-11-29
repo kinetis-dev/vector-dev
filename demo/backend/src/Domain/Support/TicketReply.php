@@ -27,6 +27,9 @@ final class TicketReply
 
     private DateTimeImmutable $createdAt;
 
+    /** The storage key of a file attached to the reply, a file field's; the seed attaches none */
+    private ?string $attachmentKey = null;
+
     /** @var array<array-key, mixed>|stdClass|null free-form metadata: an array|stdClass property keeps {} an object */
     private array|stdClass|null $metadata = null;
 

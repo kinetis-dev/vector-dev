@@ -85,6 +85,9 @@ final class Ticket
 
     private ?DateTimeImmutable $deletedAt = null;
 
+    /** The ticket's place among the others of its status on the board. */
+    private int $position = 0;
+
     #[Version]
     private int $version = 1;
 
@@ -178,6 +181,16 @@ final class Ticket
     public function flag(?array $flags): void
     {
         $this->flags = $flags;
+    }
+
+    public function place(int $position): void
+    {
+        $this->position = $position;
+    }
+
+    public function position(): int
+    {
+        return $this->position;
     }
 
     public function escalate(): void

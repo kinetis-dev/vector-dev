@@ -113,6 +113,8 @@ final readonly class ResourceDescriptor
             $data['titleField'] = $this->primaryKeyField();
         }
 
+        $data = ListModeCompiler::without($data, $hidden, $data['titleField']);
+
         $data['creation'] = self::creationWithout($data, [...$hidden, ...$this->flagsOf($hidden)]);
 
         return new self($data);
@@ -524,6 +526,17 @@ final readonly class ResourceDescriptor
         return $this->data['meta'] ?? [];
     }
 
+    /**
+     * How the admin may show this resource's list: always the table, and
+     * the calendar and the board the resource declares.
+     *
+     * @return list<string>
+     */
+    public function listModes(): array
+    {
+        return array_keys(array_filter(['table' => true, 'calendar' => ($this->data['calendar'] ?? null) !== null, 'board' => ($this->data['board'] ?? null) !== null]));
+    }
+
     /** @return class-string<\Kinetis\Vector\Auth\ResourcePolicyInterface>|null */
     public function policy(): ?string
     {
@@ -558,6 +571,8 @@ final readonly class ResourceDescriptor
         $public['fields'] = array_map(self::publicField(...), $public['fields']);
         $public['layout'] ??= null;
         $public['replicable'] ??= true;
+        $public['calendar'] ??= null;
+        $public['board'] ??= null;
 
         return $public;
     }

@@ -76,6 +76,45 @@ names match. Choose one to open it.
 :class: only-dark
 ```
 
+## Calendar and board
+
+Some lists can also be shown as a calendar or a board. Such a list has a
+**List**, **Calendar** and **Board** switch at the top of its page; choose
+one to change how the records show. Your search and filters stay as they
+are. The page's address remembers the choice, so a link or a reload opens
+the list the same way.
+
+- **Calendar**: the records are events on a **Month**, **Week** or
+  **Day** grid. **Today** and the arrows move between periods. The
+  magnifier buttons zoom from the month to the week to the day, and in
+  the week and the day to a finer hour scale; Ctrl or Cmd with the mouse
+  wheel, or a pinch, zooms too. Click a day's number, or the *more* link
+  of a busy day, to open that day.
+- **Board**: each possible value (a ticket's status, say) is a column of
+  cards, with how many records it holds. **Load more** at the bottom of a
+  column shows the next cards.
+
+Click an event or a card to open its record.
+
+**Moving a record**: drag an event to another day (or, in the week and
+the day, another time) to move it; its end moves with it. In the week
+and the day, drag an event's bottom edge to change when it ends. Drag a
+card to another column to change its value, or up and down a column to
+reorder it when the board keeps an order (cards in the same place
+keep a fixed order). The change is saved at once;
+if it cannot be saved, the record goes back where it was and you are
+told why. On a touch screen, press and hold an event or a card for a
+moment before dragging it.
+
+**Creating a record**: click an empty day on the calendar, or an empty
+time in the week or the day, to open a new record that starts there (on
+the month, at eight in the morning when it has a time). On the board, **+** in
+a column's header opens a new record with that column's value already
+chosen.
+
+[Calendar and board](lists.md#calendar-and-board) in {doc}`lists` has
+the details, keyboard use included.
+
 ## Notifications
 
 The bell in the app bar is your inbox. Background jobs and actions leave

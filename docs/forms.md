@@ -105,7 +105,7 @@ on a property the target does not map, fails the build.
 ## Repeaters
 
 A `Repeater` edits rows inside the record's form, as a JSON list in one
-column or as the child records of an owned has-many; {doc}`fields` has
+column or as the child records of an owned has-many; {doc}`fields/repeater` has
 both modes, ordering and their limits. In relationship mode:
 
 ```php

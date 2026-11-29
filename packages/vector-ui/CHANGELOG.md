@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-26
+
+### Added
+
+- The list page's **List**, **Calendar** and **Board** switch, for a
+  resource whose descriptor declares a `calendar` or a `board`. The mode,
+  the calendar's grid and its day are in the URL (`?view=`, `?calendar=`,
+  `?date=`), and saved views store the mode and the grid. Search, filters
+  and the trash selector apply in every mode; the table's columns,
+  grouping, paging and selection are hidden in the other two.
+- `VxResourceCalendar`, on Vuetify's `VCalendar`: month, week and day
+  grids of exactly the visible range (records that started earlier and
+  end in it included), with a notice when one page holds only some.
+  Zoom steps from the month to the week to the day and through finer
+  hour scales, by buttons, Ctrl or Cmd and the wheel, or a pinch. Events
+  open their record, an empty day or slot opens a prefilled create form,
+  a drag moves an event (its end along) and its bottom edge resizes it.
+  On a phone it opens on the day, a month shows dots, and a swipe moves
+  between periods.
+- `VxResourceBoard`: a column per option of the board's select with its
+  colour, count and **Load more**, cards showing the title and the first
+  table columns, a **+** per column opening a prefilled create form, and
+  drag between columns (and within one with a position field). A column
+  is ordered by its position (or the default sort), then by the primary
+  key when it is sortable, so cards that share a position keep one order
+  across **Load more** pages. A move shows at once and on a refusal only
+  that move is put back (the card, and the cards it renumbered), in the
+  columns as they are by then, with the server's reason; a board that
+  reloaded meanwhile is left as the server sent it. The calendar puts
+  back the moved event alone the same way. Columns snap one by one on a
+  phone. Board writes that share a card go one after another, each with
+  the card's latest version.
+- `useVectorDrag()`: drag and drop on pointer events for both, with a
+  long press to start a touch drag, a ghost, edge auto scroll, Escape to
+  cancel, and a keyboard mode (Space, the arrow keys, Enter) that focus
+  leaving the item or a press anywhere cancels.
+- The create page takes `?prefill[field]=value` for the selects, dates
+  and datetimes the user may write; `VxResourceForm` takes a `prefill`
+  prop of starting values it shows and lets the user edit.
+- The `list.modes`, `list.calendar`, `list.board` and `list.move` strings
+  in every bundled language.
+
+### Changed
+
+- The list page keeps its state when only its query changes: the page is
+  keyed by its path, not its full URL.
+
 ## [0.16.1] - 2026-11-26
 
 ### Changed

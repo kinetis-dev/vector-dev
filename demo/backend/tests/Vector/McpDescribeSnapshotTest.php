@@ -11,8 +11,9 @@ namespace App\Tests\Vector;
  * metadata bag of none of those resources or their fields reaches an
  * agent through it. Orders' number has since declared `unique()`, enum
  * fields have become select fields, JSON fields JSON columns, and
- * products and tickets have gained a multiple select; the fixture holds
- * them.
+ * products and tickets have gained a multiple select, tickets the
+ * position their board orders them by, support teams a help centre URL
+ * and ticket replies an attachment file; the fixture holds them.
  */
 final class McpDescribeSnapshotTest extends VectorTestCase
 {
