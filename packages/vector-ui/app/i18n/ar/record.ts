@@ -35,14 +35,15 @@ export default {
         started: 'أنت الآن تتصرف باسم {title}.',
     },
     audit: {
-        title: 'سجل التغييرات',
-        byUser: 'بواسطة المستخدم {actor}',
+        title: 'التدقيق',
+        byUser: 'بواسطة {actor}',
         impersonatedBy: '(نيابةً عنه: {impersonator})',
+        noChanges: 'لا توجد تغييرات مسجّلة في الحقول.',
         empty: 'لا توجد تغييرات مسجّلة.',
         revert: 'إرجاع',
         revertLabel: 'إرجاع هذا التغيير',
         revertTitle: 'إرجاع هذا التغيير؟',
-        revertText: 'يعيد القيمة السابقة لـ {fields}. ويُسجَّل الإرجاع في سجل التغييرات أيضًا.',
+        revertText: 'يعيد القيمة السابقة لـ {fields}. ويُسجَّل الإرجاع في التدقيق أيضًا.',
         reverted: 'تم إرجاع التغيير.',
         via: 'عبر {origin}',
         origin: {

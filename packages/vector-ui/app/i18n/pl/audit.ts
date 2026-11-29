@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'Audyt',
+    loading: 'Wczytywanie audytu…',
+    noAccess: 'Twoje konto nie może przeglądać audytu.',
+    empty: 'Żaden wpis audytu nie pasuje do tych filtrów.',
+    loadMore: 'Wczytaj więcej',
+    showChanges: 'Pokaż zmiany',
+    hideChanges: 'Ukryj zmiany',
+    recordGone: 'Ten rekord już nie istnieje.',
+    columns: {
+        time: 'Czas',
+        actor: 'Wykonawca',
+        resource: 'Zasób',
+        record: 'Rekord',
+        event: 'Zdarzenie',
+        origin: 'Pochodzenie',
+        fields: 'Zmienione pola',
+    },
+    filters: {
+        resource: 'Zasób',
+        record: 'ID rekordu',
+        recordNeedsResource: 'Wybierz dokładnie jeden zasób, aby filtrować według rekordu.',
+        event: 'Zdarzenie',
+        actor: 'ID wykonawcy',
+        origin: 'Pochodzenie',
+        from: 'Od',
+        to: 'Do',
+        impersonated: 'Tylko działania w czyimś imieniu',
+        apply: 'Zastosuj',
+        clear: 'Wyczyść',
+    },
+}

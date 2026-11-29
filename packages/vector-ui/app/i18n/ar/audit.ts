@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'التدقيق',
+    loading: 'جارٍ تحميل التدقيق…',
+    noAccess: 'لا يُسمح لحسابك بعرض التدقيق.',
+    empty: 'لا توجد إدخالات تدقيق تطابق هذه المرشحات.',
+    loadMore: 'تحميل المزيد',
+    showChanges: 'عرض التغييرات',
+    hideChanges: 'إخفاء التغييرات',
+    recordGone: 'لم يعد هذا السجل موجودًا.',
+    columns: {
+        time: 'الوقت',
+        actor: 'المنفّذ',
+        resource: 'المورد',
+        record: 'السجل',
+        event: 'الحدث',
+        origin: 'المصدر',
+        fields: 'الحقول المتغيرة',
+    },
+    filters: {
+        resource: 'المورد',
+        record: 'معرّف السجل',
+        recordNeedsResource: 'اختر موردًا واحدًا بالضبط للتصفية حسب السجل.',
+        event: 'الحدث',
+        actor: 'معرّف المنفّذ',
+        origin: 'المصدر',
+        from: 'من',
+        to: 'إلى',
+        impersonated: 'الانتحال فقط',
+        apply: 'تطبيق',
+        clear: 'مسح',
+    },
+}

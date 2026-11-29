@@ -35,14 +35,15 @@ export default {
         started: '你现在正以 {title} 的身份操作。',
     },
     audit: {
-        title: '历史记录',
-        byUser: '由用户 {actor}',
+        title: '审计',
+        byUser: '由 {actor}',
         impersonatedBy: '（由 {impersonator} 模拟登录）',
+        noChanges: '没有已记录的字段更改。',
         empty: '没有已记录的更改。',
         revert: '还原',
         revertLabel: '还原此更改',
         revertTitle: '还原此更改？',
-        revertText: '恢复 {fields} 的先前值。此次还原也会记录在历史记录中。',
+        revertText: '恢复 {fields} 的先前值。此次还原也会记录在审计中。',
         reverted: '更改已还原。',
         via: '通过{origin}',
         origin: {

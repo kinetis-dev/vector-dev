@@ -230,7 +230,7 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         return api<{ data: VectorRecord[] }>(`${base()}/${encodeURIComponent(String(id))}/${encodeURIComponent(field)}/rows`)
     }
 
-    /** Puts back what one history entry changed; 409 when a field changed since. */
+    /** Puts back what one audit entry changed; 409 when a field changed since. */
     function revert(id: string | number, entryId: number): Promise<VectorRecordResponse> {
         return api<VectorRecordResponse>(`${base()}/${encodeURIComponent(String(id))}/audit/${entryId}/revert`, { method: 'POST' })
     }

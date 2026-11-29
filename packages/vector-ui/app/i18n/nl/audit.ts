@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'Audit',
+    loading: 'Audit wordt geladen…',
+    noAccess: 'Uw account mag de audit niet bekijken.',
+    empty: 'Geen auditregels komen overeen met deze filters.',
+    loadMore: 'Meer laden',
+    showChanges: 'Wijzigingen tonen',
+    hideChanges: 'Wijzigingen verbergen',
+    recordGone: 'Dit record bestaat niet meer.',
+    columns: {
+        time: 'Tijd',
+        actor: 'Uitvoerder',
+        resource: 'Resource',
+        record: 'Record',
+        event: 'Gebeurtenis',
+        origin: 'Herkomst',
+        fields: 'Gewijzigde velden',
+    },
+    filters: {
+        resource: 'Resource',
+        record: 'Record-ID',
+        recordNeedsResource: 'Kies precies één resource om op record te filteren.',
+        event: 'Gebeurtenis',
+        actor: 'Uitvoerder-ID',
+        origin: 'Herkomst',
+        from: 'Van',
+        to: 'Tot',
+        impersonated: 'Alleen bij overname van identiteit',
+        apply: 'Toepassen',
+        clear: 'Wissen',
+    },
+}

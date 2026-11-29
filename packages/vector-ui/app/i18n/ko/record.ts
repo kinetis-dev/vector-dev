@@ -35,14 +35,15 @@ export default {
         started: '이제 {title} 계정으로 작업하고 있습니다.',
     },
     audit: {
-        title: '변경 기록',
-        byUser: '사용자 {actor}',
+        title: '감사 기록',
+        byUser: '작업자 {actor}',
         impersonatedBy: '({impersonator}의 대리 작업)',
+        noChanges: '기록된 필드 변경 사항이 없습니다.',
         empty: '기록된 변경 사항이 없습니다.',
         revert: '되돌리기',
         revertLabel: '이 변경 되돌리기',
         revertTitle: '이 변경을 되돌리시겠습니까?',
-        revertText: '{fields}의 이전 값을 복원합니다. 되돌린 내용도 기록에 남습니다.',
+        revertText: '{fields}의 이전 값을 복원합니다. 되돌린 내용도 감사 기록에 남습니다.',
         reverted: '변경을 되돌렸습니다.',
         via: '{origin}을(를) 통해',
         origin: {

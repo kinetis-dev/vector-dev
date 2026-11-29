@@ -23,6 +23,11 @@ export function vt(key: string, params: Record<string, unknown> = {}, plural?: n
     return plural === undefined ? instance.global.t(key, params) : instance.global.t(key, params, plural)
 }
 
+/** Whether one of the admin's own strings exists for `key`, in the current language or the fallback. */
+export function vte(key: string): boolean {
+    return instance !== null && (instance.global.te(key) || instance.global.te(key, 'en'))
+}
+
 /**
  * A resource label as it reads inside a sentence (`Create product`,
  * `Delete 3 products?`): lower-cased in the current language, except

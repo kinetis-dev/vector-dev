@@ -35,14 +35,15 @@ export default {
         started: 'U handelt nu als {title}.',
     },
     audit: {
-        title: 'Geschiedenis',
-        byUser: 'door gebruiker {actor}',
+        title: 'Audit',
+        byUser: 'door {actor}',
         impersonatedBy: '(uitgevoerd door {impersonator})',
+        noChanges: 'Geen veldwijzigingen vastgelegd.',
         empty: 'Geen vastgelegde wijzigingen.',
         revert: 'Terugdraaien',
         revertLabel: 'Deze wijziging terugdraaien',
         revertTitle: 'Deze wijziging terugdraaien?',
-        revertText: 'Zet de eerdere waarde van {fields} terug. Het terugdraaien wordt ook in de geschiedenis vastgelegd.',
+        revertText: 'Zet de eerdere waarde van {fields} terug. Het terugdraaien wordt ook in de audit vastgelegd.',
         reverted: 'Wijziging teruggedraaid.',
         via: 'via {origin}',
         origin: {

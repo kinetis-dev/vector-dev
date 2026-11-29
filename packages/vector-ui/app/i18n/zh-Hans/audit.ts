@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: '审计',
+    loading: '正在加载审计…',
+    noAccess: '您的账户无权查看审计。',
+    empty: '没有符合这些筛选条件的审计条目。',
+    loadMore: '加载更多',
+    showChanges: '显示更改',
+    hideChanges: '隐藏更改',
+    recordGone: '此记录已不存在。',
+    columns: {
+        time: '时间',
+        actor: '操作者',
+        resource: '资源',
+        record: '记录',
+        event: '事件',
+        origin: '来源',
+        fields: '已更改的字段',
+    },
+    filters: {
+        resource: '资源',
+        record: '记录 ID',
+        recordNeedsResource: '请只选择一个资源以按记录筛选。',
+        event: '事件',
+        actor: '操作者 ID',
+        origin: '来源',
+        from: '开始日期',
+        to: '结束日期',
+        impersonated: '仅模拟登录',
+        apply: '应用',
+        clear: '清除',
+    },
+}

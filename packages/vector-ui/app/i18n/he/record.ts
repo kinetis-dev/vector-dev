@@ -35,14 +35,15 @@ export default {
         started: 'הפעולות שלך מתבצעות כעת בשם {title}.',
     },
     audit: {
-        title: 'היסטוריה',
-        byUser: 'על ידי המשתמש {actor}',
+        title: 'ביקורת',
+        byUser: 'על ידי {actor}',
         impersonatedBy: '(בהתחזות על ידי {impersonator})',
+        noChanges: 'לא תועדו שינויים בשדות.',
         empty: 'אין שינויים מתועדים.',
         revert: 'החזרה',
         revertLabel: 'החזרת שינוי זה',
         revertTitle: 'להחזיר את השינוי?',
-        revertText: 'מחזיר את הערך הקודם של {fields}. גם ההחזרה מתועדת בהיסטוריה.',
+        revertText: 'מחזיר את הערך הקודם של {fields}. גם ההחזרה מתועדת בביקורת.',
         reverted: 'השינוי הוחזר.',
         via: 'דרך {origin}',
         origin: {

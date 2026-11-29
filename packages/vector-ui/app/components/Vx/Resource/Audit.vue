@@ -14,13 +14,6 @@ const { data, status, error, refresh } = await useAsyncData(() => `vector.audit.
 const entries = computed<VectorAuditEntry[]>(() => data.value?.data ?? [])
 
 const label = (name: string) => props.resource.fields.find(f => f.name === name)?.label ?? name
-const i18n = useNuxtApp().$vectorI18n
-/** The channel an entry's write came through, in words: a known origin translated, any other as its token. */
-const origin = (token: string) => i18n.global.te(`record.audit.origin.${token}`) ? t(`record.audit.origin.${token}`) : token
-function show(value: unknown): string {
-    if (value === null || value === undefined) return t('common.none')
-    return displayValue(value)
-}
 const icon: Record<string, string> = { create: 'mdi-plus-circle-outline', update: 'mdi-pencil-outline', revert: 'mdi-undo-variant', delete: 'mdi-delete-outline', restore: 'mdi-restore', forceDelete: 'mdi-delete-forever-outline' }
 
 /** The fields of an entry a revert would put back: shown, and editable on update. */
@@ -61,8 +54,8 @@ async function revert(entry: VectorAuditEntry) {
             <v-timeline v-else-if="entries.length" side="end" density="compact" align="start">
                 <v-timeline-item v-for="entry in entries" :key="entry.id" :icon="icon[entry.event] ?? 'mdi-play-circle-outline'" dot-color="primary" size="small">
                     <div class="text-body-2">
-                        <strong>{{ entry.event }}</strong> {{ t('record.audit.byUser', { actor: entry.actorId }) }}<span v-if="entry.impersonatorId"> {{ t('record.audit.impersonatedBy', { impersonator: entry.impersonatorId }) }}</span>
-                        <v-chip v-if="entry.origin" size="x-small" variant="tonal" class="ms-1" :data-audit-origin="entry.origin">{{ t('record.audit.via', { origin: origin(entry.origin) }) }}</v-chip>
+                        <strong>{{ entry.event }}</strong> {{ t('record.audit.byUser', { actor: auditActor(entry) }) }}<span v-if="entry.impersonatorId"> {{ t('record.audit.impersonatedBy', { impersonator: auditImpersonator(entry) }) }}</span>
+                        <v-chip v-if="entry.origin" size="x-small" variant="tonal" class="ms-1" :data-audit-origin="entry.origin">{{ t('record.audit.via', { origin: auditOrigin(entry.origin) }) }}</v-chip>
                         <span class="text-medium-emphasis"> · {{ formatDateTime(entry.createdAt) }}</span>
                         <v-btn
                             v-if="revertableFields(entry).length"
@@ -75,13 +68,7 @@ async function revert(entry: VectorAuditEntry) {
                             @click="revert(entry)"
                         >{{ t('record.audit.revert') }}</v-btn>
                     </div>
-                    <ul v-if="Object.keys(entry.changes).length" class="text-caption mt-1 ps-4">
-                        <li v-for="(change, field) in entry.changes" :key="field">
-                            <span class="text-medium-emphasis">{{ label(String(field)) }}:</span>
-                            <template v-if="entry.event === 'create'"> {{ show(change) }}</template>
-                            <template v-else> {{ show(change.from) }} → {{ show(change.to) }}</template>
-                        </li>
-                    </ul>
+                    <VxAuditChanges v-if="Object.keys(entry.changes).length" :entry="entry" :resource="resource" class="mt-1" />
                 </v-timeline-item>
             </v-timeline>
             <p v-else class="text-medium-emphasis text-body-2">{{ t('record.audit.empty') }}</p>

@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: '감사 기록',
+    loading: '감사 기록을 불러오는 중…',
+    noAccess: '계정에 감사 기록을 볼 권한이 없습니다.',
+    empty: '이 필터와 일치하는 감사 항목이 없습니다.',
+    loadMore: '더 불러오기',
+    showChanges: '변경 내용 보기',
+    hideChanges: '변경 내용 숨기기',
+    recordGone: '이 레코드는 더 이상 존재하지 않습니다.',
+    columns: {
+        time: '시간',
+        actor: '작업자',
+        resource: '리소스',
+        record: '레코드',
+        event: '이벤트',
+        origin: '출처',
+        fields: '변경된 필드',
+    },
+    filters: {
+        resource: '리소스',
+        record: '레코드 ID',
+        recordNeedsResource: '레코드로 필터링하려면 리소스를 정확히 하나 선택하세요.',
+        event: '이벤트',
+        actor: '작업자 ID',
+        origin: '출처',
+        from: '시작일',
+        to: '종료일',
+        impersonated: '대리 작업만',
+        apply: '적용',
+        clear: '지우기',
+    },
+}

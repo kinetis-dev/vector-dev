@@ -35,14 +35,15 @@ export default {
         started: 'Działasz teraz jako {title}.',
     },
     audit: {
-        title: 'Historia',
-        byUser: 'przez użytkownika {actor}',
+        title: 'Audyt',
+        byUser: 'przez {actor}',
         impersonatedBy: '(działał w jego imieniu: {impersonator})',
+        noChanges: 'Brak zarejestrowanych zmian pól.',
         empty: 'Brak zarejestrowanych zmian.',
         revert: 'Cofnij',
         revertLabel: 'Cofnij tę zmianę',
         revertTitle: 'Cofnąć tę zmianę?',
-        revertText: 'Przywraca wcześniejszą wartość pól: {fields}. Cofnięcie również zostaje zapisane w historii.',
+        revertText: 'Przywraca wcześniejszą wartość pól: {fields}. Cofnięcie również zostaje zapisane w audycie.',
         reverted: 'Zmianę cofnięto.',
         via: 'przez {origin}',
         origin: {

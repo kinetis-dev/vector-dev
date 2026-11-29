@@ -35,14 +35,15 @@ export default {
         started: 'Agora você está agindo como {title}.',
     },
     audit: {
-        title: 'Histórico',
-        byUser: 'pelo usuário {actor}',
+        title: 'Auditoria',
+        byUser: 'por {actor}',
         impersonatedBy: '(personificado por {impersonator})',
+        noChanges: 'Nenhuma alteração de campo registrada.',
         empty: 'Nenhuma alteração registrada.',
         revert: 'Reverter',
         revertLabel: 'Reverter esta alteração',
         revertTitle: 'Reverter esta alteração?',
-        revertText: 'Restaura o valor anterior de {fields}. A reversão também fica registrada no histórico.',
+        revertText: 'Restaura o valor anterior de {fields}. A reversão também fica registrada na auditoria.',
         reverted: 'Alteração revertida.',
         via: 'via {origin}',
         origin: {

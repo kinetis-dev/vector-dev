@@ -252,7 +252,7 @@ test.describe('docs screenshots', () => {
 
     test('product history', async ({ admin: page }) => {
         await page.goto(`r/products/${HISTORY_PRODUCT}`)
-        const history = main(page).locator('.v-card').filter({ has: page.locator('.v-card-title', { hasText: /^History$/ }) })
+        const history = main(page).locator('.v-card').filter({ has: page.locator('.v-card-title', { hasText: /^Audit$/ }) })
         await expect(history.locator('.v-timeline-item')).toHaveCount(3)
         await history.scrollIntoViewIfNeeded()
         await pair(page, 'product-history', history, 16)

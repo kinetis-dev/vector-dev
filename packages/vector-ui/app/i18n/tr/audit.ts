@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'Denetim',
+    loading: 'Denetim yükleniyor…',
+    noAccess: 'Hesabınız denetimi görüntüleyemez.',
+    empty: 'Bu filtrelerle eşleşen denetim kaydı yok.',
+    loadMore: 'Daha fazla yükle',
+    showChanges: 'Değişiklikleri göster',
+    hideChanges: 'Değişiklikleri gizle',
+    recordGone: 'Bu kayıt artık mevcut değil.',
+    columns: {
+        time: 'Zaman',
+        actor: 'İşlemi yapan',
+        resource: 'Kaynak',
+        record: 'Kayıt',
+        event: 'Olay',
+        origin: 'Kanal',
+        fields: 'Değişen alanlar',
+    },
+    filters: {
+        resource: 'Kaynak',
+        record: 'Kayıt kimliği',
+        recordNeedsResource: 'Kayda göre filtrelemek için tam olarak bir kaynak seçin.',
+        event: 'Olay',
+        actor: 'İşlemi yapanın kimliği',
+        origin: 'Kanal',
+        from: 'Başlangıç',
+        to: 'Bitiş',
+        impersonated: 'Yalnızca kimliğine bürünülenler',
+        apply: 'Uygula',
+        clear: 'Temizle',
+    },
+}

@@ -355,11 +355,30 @@ export interface VectorAuditEntry {
     id: number
     event: string
     actorId: string
+    /** The actor's display name, as the application's actor resolver answers it; null when it has none. */
+    actorName?: string | null
     impersonatorId: string | null
+    impersonatorName?: string | null
     /** The channel the write came through when it was not the admin's own hand, such as `assistant`; null or absent otherwise. */
     origin?: string | null
+    /** field => `{from, to}`, or field => value on a create */
     changes: Record<string, { from: unknown, to: unknown }>
     createdAt: string
+}
+
+/** An entry of the audit across resources (GET /vector/audit). */
+export interface VectorGlobalAuditEntry extends VectorAuditEntry {
+    /** A resource slug, or the name a feature records under (such as `vector-queues`). */
+    resource: string
+    recordId: string
+    /** Whether the record can be linked to: false once it no longer exists, and for a feature's own rows. */
+    linked: boolean
+}
+
+/** One page of GET /vector/audit, newest first; `nextCursor` null when nothing is left. */
+export interface VectorAuditPage {
+    data: VectorGlobalAuditEntry[]
+    nextCursor: number | null
 }
 
 export type VectorExportFormat = 'csv' | 'xlsx'
@@ -615,7 +634,7 @@ export interface VectorSchema {
      * `ai`: the AI features kinetis/vector-ai offers this user; absent where it is not installed.
      * Any other key is a package's own, published by its #[ShellContributor] under its name: an object.
      */
-    capabilities: { impersonation: boolean, queue: boolean, uploads?: boolean, exportFormats?: VectorExportFormat[], queues?: boolean, failedJobs?: boolean, queueMetrics?: boolean, ai?: AiCapabilities } & { [contributor: string]: unknown }
+    capabilities: { audit?: boolean, impersonation: boolean, queue: boolean, uploads?: boolean, exportFormats?: VectorExportFormat[], queues?: boolean, failedJobs?: boolean, queueMetrics?: boolean, ai?: AiCapabilities } & { [contributor: string]: unknown }
     branding: VectorBranding | null
     /** The language this descriptor is in, and the ones this user may switch to. */
     i18n?: VectorSchemaI18n

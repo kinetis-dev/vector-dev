@@ -35,14 +35,15 @@ export default {
         started: 'Ora stai agendo come {title}.',
     },
     audit: {
-        title: 'Cronologia',
-        byUser: 'dall’utente {actor}',
+        title: 'Audit',
+        byUser: 'da {actor}',
         impersonatedBy: '(impersonato da {impersonator})',
+        noChanges: 'Nessuna modifica dei campi registrata.',
         empty: 'Nessuna modifica registrata.',
         revert: 'Ripristina',
         revertLabel: 'Ripristina il valore precedente',
         revertTitle: 'Ripristinare il valore precedente?',
-        revertText: 'Ripristina il valore precedente di {fields}. Anche il ripristino viene registrato nella cronologia.',
+        revertText: 'Ripristina il valore precedente di {fields}. Anche il ripristino viene registrato nell’audit.',
         reverted: 'Valore precedente ripristinato.',
         via: 'tramite {origin}',
         origin: {

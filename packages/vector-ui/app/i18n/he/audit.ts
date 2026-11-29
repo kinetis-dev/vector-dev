@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'ביקורת',
+    loading: 'טוען את הביקורת…',
+    noAccess: 'לחשבון שלך אין הרשאה לצפות בביקורת.',
+    empty: 'אין רשומות ביקורת התואמות למסננים אלה.',
+    loadMore: 'טען עוד',
+    showChanges: 'הצגת השינויים',
+    hideChanges: 'הסתרת השינויים',
+    recordGone: 'הרשומה הזו כבר לא קיימת.',
+    columns: {
+        time: 'זמן',
+        actor: 'מבצע',
+        resource: 'משאב',
+        record: 'רשומה',
+        event: 'אירוע',
+        origin: 'מקור',
+        fields: 'שדות ששונו',
+    },
+    filters: {
+        resource: 'משאב',
+        record: 'מזהה רשומה',
+        recordNeedsResource: 'יש לבחור משאב אחד בדיוק כדי לסנן לפי רשומה.',
+        event: 'אירוע',
+        actor: 'מזהה המבצע',
+        origin: 'מקור',
+        from: 'מתאריך',
+        to: 'עד תאריך',
+        impersonated: 'רק בהתחזות',
+        apply: 'החלה',
+        clear: 'ניקוי',
+    },
+}

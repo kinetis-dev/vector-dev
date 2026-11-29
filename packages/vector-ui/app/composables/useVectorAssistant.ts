@@ -55,7 +55,7 @@ export const PROPOSED_ONLY = '(Proposed the changes shown for approval.)'
 
 /**
  * After an approved change ran, refreshes the pages that show what it
- * changed: the resource's list, a record's show page and its history, by
+ * changed: the resource's list, a record's show page and its audit, by
  * the keys vector-ui loads them under. A key no mounted page uses
  * refreshes nothing, and the edit page's key is left alone, so a form
  * being typed into is kept.

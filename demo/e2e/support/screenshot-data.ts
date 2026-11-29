@@ -2,13 +2,13 @@ import { expect, type Api } from './fixtures'
 
 /**
  * The data the docs screenshots show that `demo:seed --fresh` does not
- * make: a product's history, saved views, and finished jobs with their
+ * make: a product's audit, saved views, and finished jobs with their
  * notifications. All of it goes through the admin API as the suite's
  * admin, so it is what the admin itself writes, real audit entries, real
  * jobs run by the worker.
  *
  * Each step looks first and writes only what is missing, so running it
- * again adds nothing: no second view, no longer history, no more jobs.
+ * again adds nothing: no second view, no longer audit trail, no more jobs.
  * `demo:seed --fresh` takes it all away again.
  */
 export async function prepareScreenshotData(api: Api): Promise<void> {
@@ -17,7 +17,7 @@ export async function prepareScreenshotData(api: Api): Promise<void> {
     await jobs(api)
 }
 
-/** The product whose History the docs show: SKU-00014, a draft in the seed. */
+/** The product whose Audit the docs show: SKU-00014, a draft in the seed. */
 export const HISTORY_PRODUCT = 14
 
 /**
