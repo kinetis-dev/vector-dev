@@ -153,14 +153,14 @@ useHead({ title: () => t('audit.title') })
             <v-table v-else-if="loaded && mdAndUp" density="compact" data-audit-layout="table">
                 <thead>
                     <tr>
-                        <th />
-                        <th>{{ t('audit.columns.time') }}</th>
-                        <th>{{ t('audit.columns.actor') }}</th>
-                        <th>{{ t('audit.columns.resource') }}</th>
-                        <th>{{ t('audit.columns.record') }}</th>
-                        <th>{{ t('audit.columns.event') }}</th>
-                        <th>{{ t('audit.columns.origin') }}</th>
-                        <th>{{ t('audit.columns.fields') }}</th>
+                        <th scope="col" />
+                        <th scope="col">{{ t('audit.columns.time') }}</th>
+                        <th scope="col">{{ t('audit.columns.actor') }}</th>
+                        <th scope="col">{{ t('audit.columns.resource') }}</th>
+                        <th scope="col">{{ t('audit.columns.record') }}</th>
+                        <th scope="col">{{ t('audit.columns.event') }}</th>
+                        <th scope="col">{{ t('audit.columns.origin') }}</th>
+                        <th scope="col">{{ t('audit.columns.fields') }}</th>
                     </tr>
                 </thead>
                 <tbody>
