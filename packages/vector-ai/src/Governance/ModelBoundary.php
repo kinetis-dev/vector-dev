@@ -342,7 +342,10 @@ final readonly class ModelBoundary
             $whole = ($entry['event'] ?? null) === 'create';
             $changes = [];
 
-            foreach (is_array($entry['changes'] ?? null) ? $entry['changes'] : [] as $name => $change) {
+            // the store reads a recorded object back as stdClass; value() and truncated() judge arrays
+            $recorded = self::arrays($entry['changes'] ?? null);
+
+            foreach (is_array($recorded) ? $recorded : [] as $name => $change) {
                 $field = $fields[(string) $name] ?? null;
 
                 if ($field === null || !$this->sends($visible, (string) $name)) {
@@ -358,6 +361,16 @@ final readonly class ModelBoundary
         }
 
         return ['data' => $sent, 'nextCursor' => is_int($result['nextCursor'] ?? null) ? $result['nextCursor'] : null] + ($omitted > 0 ? ['omittedEntries' => $omitted] : []);
+    }
+
+    /** $value with every stdClass, at any depth, an array of its properties. */
+    private static function arrays(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $value = get_object_vars($value);
+        }
+
+        return is_array($value) ? array_map(self::arrays(...), $value) : $value;
     }
 
     /**

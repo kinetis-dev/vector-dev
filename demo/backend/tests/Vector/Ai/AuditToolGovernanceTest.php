@@ -7,6 +7,12 @@ namespace App\Tests\Vector\Ai;
 use App\Auth\DemoActor;
 use Kinetis\Container\RequestScope;
 use Kinetis\Http\CurrentUserInterface;
+use Kinetis\QueryBuilder\Query;
+use Kinetis\Persistence\Contract\MysqlLink;
+use Kinetis\Vector\Audit\AuditBrowser;
+use Kinetis\Vector\Audit\AuditFilter;
+use Kinetis\Vector\Store\AuditStore;
+use Kinetis\Neuron\McpTools;
 use Kinetis\VectorAi\Assistant\Assistant;
 use Kinetis\VectorAi\Assistant\GovernedTool;
 use Kinetis\VectorAi\Assistant\ProposingTool;
@@ -105,6 +111,54 @@ final class AuditToolGovernanceTest extends AiTestCase
         foreach (['example.', 'hash', 'count', 'Actor', 'Impersonator'] as $kept) {
             self::assertStringNotContainsString($kept, $text);
         }
+    }
+
+    public function testARelationValueReadBackFromTheStoreReachesTheModelAsItsId(): void
+    {
+        $product = (int) $this->shop()->table('products')->select('id')->orderBy('id', 'ASC')->value('id');
+        $actor = self::ACTOR_PREFIX . '77';
+        $store = $this->app->get(AuditStore::class);
+        self::assertInstanceOf(AuditStore::class, $store);
+        // a create records the whole value, an update its from and to: both read back as stdClass
+        $store->record('products', [(string) $product], 'create', ['category' => ['id' => 3, 'label' => 'Three']], $actor, null);
+        $store->record('products', [(string) $product], 'update', ['category' => ['from' => ['id' => 3, 'label' => 'Three'], 'to' => ['id' => 4, 'label' => 'Four']]], $actor, null);
+
+        try {
+            $this->boundary();
+            self::assertNotNull($this->scope);
+            $browser = $this->scope->get(AuditBrowser::class);
+            self::assertInstanceOf(AuditBrowser::class, $browser);
+            $page = $browser->page(AuditFilter::fromArray(['resource' => 'products', 'record' => (string) $product, 'actor' => $actor]));
+
+            $sent = $this->boundary()->toolResult('vector_audit', [], $page);
+            self::assertIsArray($sent);
+            [$update, $create] = $sent['data'];
+            self::assertSame([3, 4], [$update['changes']['category']['from']['id'] ?? null, $update['changes']['category']['to']['id'] ?? null]);
+            self::assertSame(3, $create['changes']['category']['id'] ?? null);
+
+            // and through the assistant's own tool, end to end (its answer crosses JSON before the boundary reads it)
+            $tools = $this->scope->get(McpTools::class);
+            self::assertInstanceOf(McpTools::class, $tools);
+            $tool = new GovernedTool($tools->select('vector_audit')[0], $this->boundary(), new ToolBudget(1));
+            $tool->setInputs(['resource' => 'products', 'record' => (string) $product, 'actor' => $actor]);
+            $tool->execute();
+            $result = $tool->getResult();
+            self::assertIsString($result);
+            $told = json_decode(substr($result, strlen(GovernedTool::PREAMBLE) + 1), true, 32, JSON_THROW_ON_ERROR);
+            self::assertIsArray($told);
+            self::assertSame(4, $told['data'][0]['changes']['category']['to']['id'] ?? null);
+            self::assertSame(3, $told['data'][1]['changes']['category']['id'] ?? null);
+        } finally {
+            $this->vectorQuery()->table('vector_audit')->where('actor_id', '=', $actor)->delete();
+        }
+    }
+
+    private function shop(): Query
+    {
+        $link = $this->app->get(MysqlLink::class);
+        self::assertInstanceOf(MysqlLink::class, $link);
+
+        return new Query($link);
     }
 
     private function boundary(): ModelBoundary
