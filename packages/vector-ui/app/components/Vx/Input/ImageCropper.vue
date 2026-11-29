@@ -10,6 +10,8 @@ import type { CropBox, CropCorner } from '#vector/app/utils/crop'
 // resolution, in the picked file's format and name. A cropped file the
 // field turns down (too large) comes back as `rejected`, shown in the dialog.
 // The image is shown from a data: URL, which the hosted shell's CSP admits.
+// On a small screen the dialog is fullscreen and its text scrolls, so
+// Cancel and Apply stay in view below a tall image.
 const props = defineProps<{ file: File, aspectRatios: (number | null)[], label: string, rejected?: string | null }>()
 const emit = defineEmits<{ apply: [file: File], cancel: [] }>()
 
@@ -109,7 +111,7 @@ async function apply() {
 </script>
 
 <template>
-    <v-dialog :model-value="true" :fullscreen="smAndDown" max-width="720" persistent aria-labelledby="vx-cropper-title" @keydown="escape">
+    <v-dialog :model-value="true" :fullscreen="smAndDown" :scrollable="smAndDown" max-width="720" persistent aria-labelledby="vx-cropper-title" @keydown="escape">
         <v-card data-cropper>
             <v-card-title id="vx-cropper-title">{{ t('fields.upload.crop.title', { label }) }}</v-card-title>
             <v-card-text>
