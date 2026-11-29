@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
 ### Added
 
 - The assistant reads the audit with `vector_audit`, its seventh read
@@ -22,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Requires `kinetis/vector` ^0.21.
 - The proposal notices that pointed to a record's History now point to
   its Audit.
 
