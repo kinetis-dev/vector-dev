@@ -37,4 +37,21 @@ final class Image extends UploadField
 
         return parent::accept($formats);
     }
+
+    /**
+     * Let the user crop a png, jpeg or webp image in the browser before it
+     * uploads: free with no ratio, or locked to a width / height ratio such
+     * as 16 / 9 or 1. It is a convenience of the form, not validation: the
+     * server accepts the upload whatever its dimensions.
+     */
+    public function crop(?float $aspectRatio = null): static
+    {
+        if ($aspectRatio !== null && $aspectRatio <= 0) {
+            throw new \InvalidArgumentException("\"{$this->name}\": crop() needs a positive aspect ratio.");
+        }
+
+        $this->props['crop'] = ['aspectRatio' => $aspectRatio];
+
+        return $this;
+    }
 }

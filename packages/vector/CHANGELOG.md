@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Image::crop(?float $aspectRatio = null)`: the form lets the user crop
+  a picked png, jpeg or webp image in the browser before it uploads,
+  free or locked to a width / height ratio such as `16 / 9` or `1`. It
+  is published as the field's `crop` prop. A ratio that is not positive
+  is refused where it is declared. The crop is a convenience of the
+  form: the server does not check the dimensions of an upload.
+
 ## [0.21.0] - 2026-11-29
 
 ### Added

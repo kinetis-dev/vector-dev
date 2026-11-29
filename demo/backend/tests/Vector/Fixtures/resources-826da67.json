@@ -5456,7 +5456,10 @@
                         "image/webp": "webp",
                         "image/gif": "gif"
                     },
-                    "maxBytes": 5000000
+                    "maxBytes": 5000000,
+                    "crop": {
+                        "aspectRatio": 1
+                    }
                 },
                 "summary": null,
                 "default": null,
