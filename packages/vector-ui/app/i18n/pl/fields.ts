@@ -35,6 +35,13 @@ export default {
         upTo: 'maks. {size} MB',
         preview: 'Podgląd: {label}',
         remove: 'Usuń: {label}',
+        crop: {
+            title: 'Przytnij: {label}',
+            hint: 'Przeciągnij ramkę, aby ją przesunąć, a jej narożniki, aby zmienić rozmiar. Klawisze strzałek również ją przesuwają.',
+            area: 'Obszar przycięcia',
+            unreadable: 'Nie udało się odczytać obrazu.',
+            failed: 'Nie udało się przyciąć obrazu.',
+        },
     },
     richtext: {
         toolbar: 'Formatowanie: {label}',

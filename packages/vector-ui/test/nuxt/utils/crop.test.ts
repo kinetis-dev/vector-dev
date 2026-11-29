@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { croppable, initialBox, moveBox, pixelBox, resizeBox } from '#vector/app/utils/crop'
+
+describe('crop geometry', () => {
+    it('starts with the whole image when free, and with the largest centred box at a ratio', () => {
+        expect(initialBox(800, 600, null)).toEqual({ x: 0, y: 0, width: 800, height: 600 })
+        expect(initialBox(800, 600, 1)).toEqual({ x: 100, y: 0, width: 600, height: 600 })
+        expect(initialBox(800, 600, 16 / 9)).toEqual({ x: 0, y: 75, width: 800, height: 450 })
+        expect(initialBox(300, 900, 2)).toEqual({ x: 0, y: 375, width: 300, height: 150 })
+    })
+
+    it('moves the box but stops it at the image edges', () => {
+        const box = { x: 100, y: 100, width: 200, height: 100 }
+        expect(moveBox(box, 50, -20, 800, 600)).toEqual({ x: 150, y: 80, width: 200, height: 100 })
+        expect(moveBox(box, -500, 900, 800, 600)).toEqual({ x: 0, y: 500, width: 200, height: 100 })
+        expect(moveBox(box, 900, -900, 800, 600)).toEqual({ x: 600, y: 0, width: 200, height: 100 })
+    })
+
+    it('resizes a free box from a corner, keeping the opposite corner and the image edges', () => {
+        const box = { x: 100, y: 100, width: 200, height: 100 }
+        expect(resizeBox(box, 'se', 50, 30, 800, 600, null, 10)).toEqual({ x: 100, y: 100, width: 250, height: 130 })
+        expect(resizeBox(box, 'nw', -50, 20, 800, 600, null, 10)).toEqual({ x: 50, y: 120, width: 250, height: 80 })
+        // dragged past the image: stopped at its edges
+        expect(resizeBox(box, 'se', 9000, 9000, 800, 600, null, 10)).toEqual({ x: 100, y: 100, width: 700, height: 500 })
+        expect(resizeBox(box, 'nw', -9000, -9000, 800, 600, null, 10)).toEqual({ x: 0, y: 0, width: 300, height: 200 })
+        // dragged past the opposite corner: stopped at the smallest size
+        expect(resizeBox(box, 'ne', -500, 500, 800, 600, null, 10)).toEqual({ x: 100, y: 190, width: 10, height: 10 })
+    })
+
+    it('keeps the ratio while resizing, following the side the pointer moved further', () => {
+        const box = { x: 100, y: 100, width: 200, height: 200 }
+        expect(resizeBox(box, 'se', 100, 10, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 300, height: 300 })
+        expect(resizeBox(box, 'se', 10, 100, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 300, height: 300 })
+        expect(resizeBox(box, 'nw', 50, 50, 800, 600, 1, 10)).toEqual({ x: 150, y: 150, width: 150, height: 150 })
+
+        // the image's bottom edge bounds a square grown from (100, 100)
+        expect(resizeBox(box, 'se', 9000, 0, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 500, height: 500 })
+
+        const wide = resizeBox({ x: 0, y: 0, width: 160, height: 90 }, 'se', 9000, 9000, 800, 600, 16 / 9, 10)
+        expect(wide.width).toBe(800)
+        expect(wide.width / wide.height).toBeCloseTo(16 / 9)
+        const small = resizeBox({ x: 0, y: 0, width: 160, height: 90 }, 'se', -9000, -9000, 800, 600, 16 / 9, 10)
+        expect(small.height).toBeCloseTo(10)
+        expect(small.width / small.height).toBeCloseTo(16 / 9)
+    })
+
+    it('rounds the box to whole pixels inside the image for the canvas', () => {
+        expect(pixelBox({ x: 0.4, y: 74.6, width: 799.7, height: 450.2 }, 800, 600)).toEqual({ x: 0, y: 75, width: 800, height: 450 })
+        expect(pixelBox({ x: 799.9, y: 0, width: 0.2, height: 600 }, 800, 600)).toEqual({ x: 799, y: 0, width: 1, height: 600 })
+    })
+
+    it('crops png, jpeg and webp only', () => {
+        expect(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'application/pdf'].map(croppable)).toEqual([true, true, true, false, false, false])
+    })
+})

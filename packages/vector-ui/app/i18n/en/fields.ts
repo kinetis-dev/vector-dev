@@ -35,6 +35,13 @@ export default {
         upTo: 'up to {size} MB',
         preview: '{label} preview',
         remove: 'Remove {label}',
+        crop: {
+            title: 'Crop {label}',
+            hint: 'Drag the box to move it and its corners to resize it. The arrow keys move it too.',
+            area: 'Crop area',
+            unreadable: 'The image could not be read.',
+            failed: 'The image could not be cropped.',
+        },
     },
     richtext: {
         toolbar: '{label} formatting',

@@ -35,6 +35,13 @@ export default {
         upTo: '最大 {size} MB',
         preview: '{label} のプレビュー',
         remove: '{label} を削除',
+        crop: {
+            title: '{label}をトリミング',
+            hint: '枠をドラッグすると移動し、角をドラッグするとサイズを変更できます。矢印キーでも移動できます。',
+            area: 'トリミング範囲',
+            unreadable: '画像を読み込めませんでした。',
+            failed: '画像をトリミングできませんでした。',
+        },
     },
     richtext: {
         toolbar: '{label} の書式設定',

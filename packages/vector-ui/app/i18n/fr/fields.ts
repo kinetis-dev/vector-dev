@@ -35,6 +35,13 @@ export default {
         upTo: 'jusqu’à {size} Mo',
         preview: 'Aperçu de {label}',
         remove: 'Retirer {label}',
+        crop: {
+            title: 'Recadrer {label}',
+            hint: 'Faites glisser le cadre pour le déplacer et ses coins pour le redimensionner. Les touches fléchées le déplacent aussi.',
+            area: 'Zone de recadrage',
+            unreadable: 'L’image n’a pas pu être lue.',
+            failed: 'L’image n’a pas pu être recadrée.',
+        },
     },
     richtext: {
         toolbar: 'Mise en forme de {label}',

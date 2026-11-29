@@ -35,6 +35,13 @@ export default {
         upTo: '최대 {size} MB',
         preview: '{label} 미리보기',
         remove: '{label} 제거',
+        crop: {
+            title: '{label} 자르기',
+            hint: '상자를 끌어 이동하고 모서리를 끌어 크기를 조정합니다. 화살표 키로도 이동할 수 있습니다.',
+            area: '자르기 영역',
+            unreadable: '이미지를 읽을 수 없습니다.',
+            failed: '이미지를 자를 수 없습니다.',
+        },
     },
     richtext: {
         toolbar: '{label} 서식',

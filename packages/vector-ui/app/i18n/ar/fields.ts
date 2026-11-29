@@ -35,6 +35,13 @@ export default {
         upTo: 'حتى {size} ميغابايت',
         preview: 'معاينة {label}',
         remove: 'إزالة {label}',
+        crop: {
+            title: 'قص {label}',
+            hint: 'اسحب المربع لتحريكه واسحب زواياه لتغيير حجمه. تحركه مفاتيح الأسهم أيضًا.',
+            area: 'منطقة القص',
+            unreadable: 'تعذرت قراءة الصورة.',
+            failed: 'تعذر قص الصورة.',
+        },
     },
     richtext: {
         toolbar: 'تنسيق {label}',

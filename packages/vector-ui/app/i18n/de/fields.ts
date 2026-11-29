@@ -35,6 +35,13 @@ export default {
         upTo: 'bis zu {size} MB',
         preview: 'Vorschau von {label}',
         remove: '{label} entfernen',
+        crop: {
+            title: '{label} zuschneiden',
+            hint: 'Ziehen Sie den Rahmen, um ihn zu verschieben, und seine Ecken, um die Größe zu ändern. Die Pfeiltasten verschieben ihn ebenfalls.',
+            area: 'Zuschnittbereich',
+            unreadable: 'Das Bild konnte nicht gelesen werden.',
+            failed: 'Das Bild konnte nicht zugeschnitten werden.',
+        },
     },
     richtext: {
         toolbar: 'Formatierung für {label}',

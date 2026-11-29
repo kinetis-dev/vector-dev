@@ -35,6 +35,13 @@ export default {
         upTo: 'tot {size} MB',
         preview: 'Voorbeeld van {label}',
         remove: '{label} verwijderen',
+        crop: {
+            title: '{label} bijsnijden',
+            hint: 'Sleep het kader om het te verplaatsen en de hoeken om het formaat te wijzigen. De pijltjestoetsen verplaatsen het ook.',
+            area: 'Bijsnijgebied',
+            unreadable: 'De afbeelding kon niet worden gelezen.',
+            failed: 'De afbeelding kon niet worden bijgesneden.',
+        },
     },
     richtext: {
         toolbar: 'Opmaak van {label}',

@@ -35,6 +35,13 @@ export default {
         upTo: 'עד {size} MB',
         preview: 'תצוגה מקדימה של {label}',
         remove: 'הסרת {label}',
+        crop: {
+            title: 'חיתוך {label}',
+            hint: 'גררו את המסגרת כדי להזיז אותה ואת הפינות שלה כדי לשנות את גודלה. גם מקשי החצים מזיזים אותה.',
+            area: 'אזור החיתוך',
+            unreadable: 'לא ניתן היה לקרוא את התמונה.',
+            failed: 'לא ניתן היה לחתוך את התמונה.',
+        },
     },
     richtext: {
         toolbar: 'עיצוב {label}',

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { VectorField, VectorUploaded } from '#vector/app/types/vector'
 import { violationsOf } from '#vector/app/utils/internal/violations'
+import ImageCropper from '#vector/app/components/Vx/Input/ImageCropper.vue'
 
 // A file or image field: pick a file, it uploads at once, and the field
 // takes the key the server issued. The server detects the format from the
 // bytes and enforces the size; accept and the size here only guide the
-// picker. Without upload support the key is edited as text.
+// picker. An image field with a crop opens the cropper first for a png,
+// jpeg or webp and uploads the cropped file; a gif or avif uploads as
+// picked. Without upload support the key is edited as text.
 const props = defineProps<{ field: VectorField, rules: ((v: unknown) => true | string)[], errorMessages: string[], record?: Record<string, unknown>, resource?: string }>()
 const model = defineModel<string | null>()
 
@@ -16,16 +19,19 @@ const owner = computed(() => find(props.resource ?? ''))
 // The rules read the field's value (the key), not the picked file.
 const keyRules = computed(() => props.rules.map(rule => () => rule(model.value)))
 const uploads = computed(() => schema.value?.capabilities.uploads === true)
-const fieldProps = computed(() => (Array.isArray(props.field.props) ? {} : props.field.props) as { accept?: Record<string, string>, maxBytes?: number })
+const fieldProps = computed(() => (Array.isArray(props.field.props) ? {} : props.field.props) as { accept?: Record<string, string>, maxBytes?: number, crop?: { aspectRatio: number | null } })
 const accept = computed(() => Object.keys(fieldProps.value.accept ?? {}).join(','))
 const formats = computed(() => [...new Set(Object.values(fieldProps.value.accept ?? {}))].join(', '))
 const maxMb = computed(() => fieldProps.value.maxBytes ? Math.round(fieldProps.value.maxBytes / 100_000) / 10 : null)
 const image = computed(() => props.field.type === 'image')
+const crop = computed(() => image.value ? fieldProps.value.crop ?? null : null)
 
 const uploading = ref(false)
 const uploadError = ref<string | null>(null)
 const picked = ref<VectorUploaded | null>(null)
 const preview = ref<string | null>(null)
+const chosen = ref<File | File[] | null>(null)
+const cropping = ref<File | null>(null)
 const stored = computed(() => typeof props.record?.[props.field.name] === 'string' ? props.record![props.field.name] as string : null)
 
 async function choose(files: File | File[] | null) {
@@ -33,6 +39,25 @@ async function choose(files: File | File[] | null) {
     if (!file) return
     uploadError.value = null
 
+    if (crop.value && croppable(file.type)) {
+        cropping.value = file
+        return
+    }
+
+    await send(file)
+}
+
+async function cropped(file: File) {
+    cropping.value = null
+    await send(file)
+}
+
+function cancelCrop() {
+    cropping.value = null
+    chosen.value = null
+}
+
+async function send(file: File) {
     if (fieldProps.value.maxBytes && file.size > fieldProps.value.maxBytes) {
         uploadError.value = t('fields.upload.tooLarge', { size: maxMb.value })
         return
@@ -75,6 +100,7 @@ function clear() {
         <v-img v-if="preview" :src="preview" width="56" height="56" cover class="rounded flex-grow-0" :alt="t('fields.upload.preview', { label: field.label })" />
         <VxCell v-else-if="model && model === stored && record && owner" :field="field" :value="model" :record="record" :resource="owner" context="index" />
         <v-file-input
+            v-model="chosen"
             :label="field.label"
             :accept="accept || undefined"
             :loading="uploading"
@@ -87,5 +113,6 @@ function clear() {
             @update:model-value="choose"
         />
         <v-btn v-if="model && field.nullable === true" icon="mdi-close" variant="text" size="small" :aria-label="t('fields.upload.remove', { label: field.label })" @click="clear" />
+        <ImageCropper v-if="cropping && crop" :file="cropping" :aspect-ratio="crop.aspectRatio" :label="field.label" @apply="cropped" @cancel="cancelCrop" />
     </div>
 </template>

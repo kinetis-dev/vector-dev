@@ -6,7 +6,8 @@ import { endpoint, standaloneApi } from '../endpoints'
 import { field, resource, schema } from '../fixtures'
 
 // A refused upload says why: the first violation of the server's 422,
-// whatever else its `errors` holds.
+// whatever else its `errors` holds. An image field with a crop opens the
+// cropper for a png, jpeg or webp and uploads only what Apply draws.
 
 const cleanups: (() => void)[] = []
 
@@ -43,5 +44,92 @@ describe('VxInputUpload', () => {
 
         await vi.waitFor(() => expect(upload.requests).toHaveLength(2))
         expect(upload.requests.map(r => r.body)).toEqual([{ file: 'logo.png', record: '7' }, { file: 'logo.png' }])
+    })
+
+    describe('with a crop', () => {
+        const uploaded = { body: { key: 'vector/tags/logo/k.png', name: 'logo.png', size: 1, type: 'image/png' } }
+        const cropField = (aspectRatio: number | null) => field({ name: 'logo', type: 'image', props: { crop: { aspectRatio } } })
+        const cropper = () => document.querySelector<HTMLElement>('.v-overlay__content [data-cropper]')
+        const action = (name: string) => document.querySelector<HTMLButtonElement>(`.v-overlay__content [data-action="${name}"]`)
+        let drawImage: ReturnType<typeof vi.fn>
+
+        // happy-dom decodes no image and draws no canvas: an 800 x 600 image, and a canvas that records what it draws
+        beforeEach(() => {
+            vi.stubGlobal('Image', class {
+                naturalWidth = 800
+                naturalHeight = 600
+                onload: (() => void) | null = null
+                set src(_: string) { setTimeout(() => this.onload?.()) }
+            })
+            drawImage = vi.fn()
+            vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as never)
+            vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback, type?: string) => callback(new Blob(['cropped'], { type })))
+        })
+
+        async function pick(name: string, type: string, props: { field: ReturnType<typeof field> }) {
+            const wrapper = await mountSuspended(VxInputUpload, { props: { ...props, rules: [], errorMessages: [], resource: 'tags' } })
+            wrapper.findComponent({ name: 'VFileInput' }).vm.$emit('update:modelValue', new File(['x'], name, { type }))
+            await flushPromises()
+
+            return wrapper
+        }
+
+        it('opens the cropper for a png and uploads nothing until Apply, then the box drawn at full size', async () => {
+            const upload = endpoint('/vector/r/tags/fields/logo/upload', uploaded, 'POST')
+            cleanups.push(upload.unregister)
+
+            const wrapper = await pick('logo.png', 'image/png', { field: cropField(1) })
+            await vi.waitFor(() => expect(action('crop-apply')?.disabled).toBe(false))
+            expect(upload.requests).toHaveLength(0)
+
+            action('crop-apply')!.click()
+            await vi.waitFor(() => expect(upload.requests).toHaveLength(1))
+            // the largest centred square of an 800 x 600 image
+            expect(drawImage).toHaveBeenCalledWith(expect.anything(), 100, 0, 600, 600, 0, 0, 600, 600)
+            expect(HTMLCanvasElement.prototype.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png', 0.92)
+            expect(upload.requests[0]!.body).toEqual({ file: 'logo.png' })
+            await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([['vector/tags/logo/k.png']]))
+            await vi.waitFor(() => expect(cropper()).toBeNull())
+            wrapper.unmount()
+        })
+
+        it('uploads nothing and keeps the value on Cancel, and clears the picker', async () => {
+            const upload = endpoint('/vector/r/tags/fields/logo/upload', uploaded, 'POST')
+            cleanups.push(upload.unregister)
+
+            const wrapper = await pick('logo.jpg', 'image/jpeg', { field: cropField(null) })
+            await vi.waitFor(() => expect(action('crop-cancel')).not.toBeNull())
+            action('crop-cancel')!.click()
+            await flushPromises()
+
+            await vi.waitFor(() => expect(cropper()).toBeNull())
+            expect(upload.requests).toHaveLength(0)
+            expect(drawImage).not.toHaveBeenCalled()
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+            expect(wrapper.findComponent({ name: 'VFileInput' }).props('modelValue')).toBeNull()
+            wrapper.unmount()
+        })
+
+        it('uploads a gif as picked, without the cropper', async () => {
+            const upload = endpoint('/vector/r/tags/fields/logo/upload', uploaded, 'POST')
+            cleanups.push(upload.unregister)
+
+            const wrapper = await pick('logo.gif', 'image/gif', { field: cropField(1) })
+            await vi.waitFor(() => expect(upload.requests).toHaveLength(1))
+            expect(cropper()).toBeNull()
+            expect(drawImage).not.toHaveBeenCalled()
+            wrapper.unmount()
+        })
+
+        it('uploads a png as picked when the field has no crop', async () => {
+            const upload = endpoint('/vector/r/tags/fields/logo/upload', uploaded, 'POST')
+            cleanups.push(upload.unregister)
+
+            const wrapper = await pick('logo.png', 'image/png', { field: field({ name: 'logo', type: 'image' }) })
+            await vi.waitFor(() => expect(upload.requests).toHaveLength(1))
+            expect(cropper()).toBeNull()
+            expect(drawImage).not.toHaveBeenCalled()
+            wrapper.unmount()
+        })
     })
 })
