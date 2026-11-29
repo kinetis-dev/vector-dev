@@ -183,6 +183,24 @@ describe('VxResourceCalendar', () => {
             expect(useVectorNotifications().queue.value).toEqual([])
         })
 
+        it('sends a second move of the event once the first is written, with the version it left', async () => {
+            const { written, release } = patch(body => ({ body: { data: { ...printer(body.dueAt as string), _version: 4 } } }), true)
+            const wrapper = await mount()
+
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(written.requests).toHaveLength(1))
+            await nextDay(wrapper)
+            await flushPromises()
+            expect(written.requests, 'the second move waits for the first').toHaveLength(1)
+
+            release()
+            await vi.waitFor(() => expect(written.requests).toHaveLength(2))
+            expect(written.requests[1]!.body).toEqual({ dueAt: '2026-11-28T20:00:00.000Z' })
+            expect(written.requests[1]!.headers.get('if-match')).toBe('"4"')
+            await flushPromises()
+            expect(useVectorNotifications().queue.value).toEqual([])
+        })
+
         it('puts the event back and says why when the server refuses the move', async () => {
             const { written } = patch(() => ({ status: 409, body: { title: 'Conflict' } }))
             const wrapper = await mount()

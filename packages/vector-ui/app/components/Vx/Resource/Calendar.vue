@@ -253,6 +253,13 @@ const whenOf = (target: CalendarDrop) => target.minutes === null
     ? formatDate(target.day)
     : formatDateTime(new Date(parseDay(target.day).setHours(0, target.minutes)).toISOString())
 
+/**
+ * The last pending write of each event, by its record's id. A write waits
+ * until the earlier one of its event has settled, refused or not, so it
+ * sends the version that one left. An id goes once its last write settles.
+ */
+const writes = new Map<string | number, Promise<void>>()
+
 /** Shows the event moved at once, then writes it; a refusal puts it back and says why. */
 async function write(item: Dragged, target: CalendarDrop) {
     const record = item.event.record
@@ -264,9 +271,25 @@ async function write(item: Dragged, target: CalendarDrop) {
     records.value = records.value.map(r => r.id === record.id ? { ...r, ...values } : r)
     announcement.value = t('list.move.moved', { title: item.event.name, target: whenOf(target) })
 
+    // sent once the earlier write of this event settles, with the version it left
+    const sent = Promise.resolve(writes.get(record.id)).then(() => {
+        const shown = records.value.find(r => r.id === record.id) ?? record
+        return client.update(record.id, values, shown._version as number | undefined)
+    })
+    const tail = sent.then(() => undefined, () => undefined)
+    writes.set(record.id, tail)
+    void tail.then(() => {
+        if (writes.get(record.id) === tail) writes.delete(record.id)
+    })
+    const later = () => {
+        const last = writes.get(record.id)
+        return last !== undefined && last !== tail
+    }
+
     try {
-        const { data } = await client.update(record.id, values, record._version as number | undefined)
-        records.value = records.value.map(r => r.id === record.id ? { ...r, ...data } : r)
+        const { data } = await sent
+        // an event a later move shows already takes the version alone, which that move's write sends
+        records.value = records.value.map(r => r.id === record.id ? { ...r, ...(later() ? { _version: data._version } : data) } : r)
     } catch (error) {
         // the moved record alone, in the list as it is now, and only the fields that still show the move:
         // a list that reloaded meanwhile holds what the server kept
