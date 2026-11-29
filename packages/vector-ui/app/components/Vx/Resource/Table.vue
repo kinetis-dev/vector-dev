@@ -288,12 +288,15 @@ function applyView(view: VectorSavedView | null, relocate = true) {
     itemsPerPage.value = s.perPage ?? props.resource.table.perPage
     summaries.value = !byCursor.value && (s.summaries ?? summaries.value)
     firstPage()
-    // the mode it opens in, when the resource still offers it
-    if (props.location && view && relocate) {
-        const opens = s.mode && listModesOf(props.resource).includes(s.mode) ? s.mode : 'table'
-        const grid = s.calendarView && CALENDAR_VIEWS.includes(s.calendarView) ? s.calendarView : props.location.calendarView
-        if (opens !== props.location.mode || grid !== props.location.calendarView) emit('update:location', { ...props.location, mode: opens, calendarView: grid })
-    }
+    if (view && relocate) openIn(view.state)
+}
+
+/** Moves the list to the mode and calendar grid a saved view's $state opens in, when the resource still offers them. */
+function openIn(state: VectorListState) {
+    if (!props.location) return
+    const opens = state.mode && listModesOf(props.resource).includes(state.mode) ? state.mode : 'table'
+    const grid = state.calendarView && CALENDAR_VIEWS.includes(state.calendarView) ? state.calendarView : props.location.calendarView
+    if (opens !== props.location.mode || grid !== props.location.calendarView) emit('update:location', { ...props.location, mode: opens, calendarView: grid })
 }
 
 onMounted(() => {

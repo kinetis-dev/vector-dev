@@ -183,6 +183,18 @@ describe('VxResourceCalendar', () => {
             expect(useVectorNotifications().queue.value).toEqual([])
         })
 
+        it('moves an event of an all-day calendar by days, keeping its time of day', async () => {
+            const { written } = patch(body => ({ body: { data: { ...printer(body.dueAt as string), _version: 4 } } }))
+            const base = tickets()
+            const wrapper = await mountSuspended(VxResourceCalendar, { props: { resource: tickets({ calendar: { ...base.calendar!, allDay: true } }), filter: {}, view: 'week', date: '2026-11-26' } })
+            await vi.waitFor(() => expect(wrapper.find('[data-vx-event="1"]').exists()).toBe(true))
+            await flushPromises()
+
+            await nextDay(wrapper)
+            await vi.waitFor(() => expect(written.requests).toHaveLength(1))
+            expect(written.requests[0]!.body).toEqual({ dueAt: '2026-11-27T20:00:00.000Z' })
+        })
+
         it('sends a second move of the event once the first is written, with the version it left', async () => {
             const { written, release } = patch(body => ({ body: { data: { ...printer(body.dueAt as string), _version: 4 } } }), true)
             const wrapper = await mount()
