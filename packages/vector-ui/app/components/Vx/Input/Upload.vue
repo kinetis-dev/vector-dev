@@ -50,9 +50,12 @@ async function choose(files: File | File[] | null) {
 }
 
 // the cropped file is encoded anew and can outgrow the original, so the
-// size is checked while the cropper is still open to choose another area
+// size is checked while the cropper is still open to choose another area.
+// The message is cleared first, so a second refusal shows it anew.
 async function cropped(file: File) {
     if (tooLarge(file)) {
+        cropTooLarge.value = null
+        await nextTick()
         cropTooLarge.value = t('fields.upload.crop.tooLarge', { size: maxMb.value })
         return
     }

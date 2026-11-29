@@ -158,6 +158,16 @@ describe('VxInputUpload', () => {
             expect(upload.requests).toHaveLength(0)
             expect(wrapper.text()).not.toContain('The file is larger than')
 
+            // a second refusal shows the message as a new alert
+            const first = document.querySelector('.v-overlay__content [data-crop-error]')
+            action('crop-apply')!.click()
+            await vi.waitFor(() => {
+                const again = document.querySelector('.v-overlay__content [data-crop-error]')
+                expect(again).not.toBeNull()
+                expect(again).not.toBe(first)
+            })
+            expect(upload.requests).toHaveLength(0)
+
             action('crop-cancel')!.click()
             await vi.waitFor(() => expect(cropper()).toBeNull())
             expect(wrapper.emitted('update:modelValue')).toBeUndefined()
