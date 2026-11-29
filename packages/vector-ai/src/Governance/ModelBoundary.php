@@ -313,7 +313,10 @@ final readonly class ModelBoundary
      * model may be told of), never an audit source's own rows; each
      * entry's changes cut to the fields sends() lets through, from and to
      * alike, their values as record() sends them (value()); every string
-     * cut. `omittedEntries` counts the entries left out; `nextCursor`
+     * cut. Who made a change goes as `actorId` and `impersonatorId` only,
+     * never their names: the model looks a user up through the resource
+     * that holds them, which these rules govern. `omittedEntries` counts
+     * the entries left out; `nextCursor`
      * goes on as it was.
      *
      * @param array<array-key, mixed> $result a page as AuditBrowser::page() answers it
@@ -323,7 +326,8 @@ final readonly class ModelBoundary
     {
         $sent = [];
         $omitted = 0;
-        $kept = array_flip(['id', 'resource', 'recordId', 'event', 'actorId', 'actorName', 'impersonatorId', 'impersonatorName', 'origin', 'createdAt', 'linked']);
+        // ids only: a name is a user record's data, and nothing ties the actor to a resource the rules above could judge
+        $kept = array_flip(['id', 'resource', 'recordId', 'event', 'actorId', 'impersonatorId', 'origin', 'createdAt', 'linked']);
 
         foreach (is_array($result['data'] ?? null) ? $result['data'] : [] as $entry) {
             $visible = is_array($entry) ? $this->sendable($entry['resource'] ?? null) : null;

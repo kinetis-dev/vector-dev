@@ -71,7 +71,7 @@ final class AuditToolGovernanceTest extends AiTestCase
     {
         $entry = static fn (string $resource, string $event, array $changes): array => [
             'id' => 7, 'resource' => $resource, 'recordId' => '1', 'event' => $event, 'changes' => $changes,
-            'actorId' => '1', 'actorName' => 'Ada', 'impersonatorId' => null, 'impersonatorName' => null,
+            'actorId' => '1', 'actorName' => 'Ada Actor', 'impersonatorId' => '2', 'impersonatorName' => 'Ivy Impersonator',
             'origin' => null, 'createdAt' => '2026-11-29T10:00:00.000Z', 'linked' => true, 'unexpected' => 'x',
         ];
         $page = ['data' => [
@@ -93,7 +93,8 @@ final class AuditToolGovernanceTest extends AiTestCase
         self::assertSame(7, $sent['nextCursor']);
         self::assertCount(2, $sent['data']);
         [$update, $create] = $sent['data'];
-        self::assertSame(['id', 'resource', 'recordId', 'event', 'actorId', 'actorName', 'impersonatorId', 'impersonatorName', 'origin', 'createdAt', 'linked', 'changes'], array_keys($update));
+        self::assertSame(['id', 'resource', 'recordId', 'event', 'actorId', 'impersonatorId', 'origin', 'createdAt', 'linked', 'changes'], array_keys($update));
+        self::assertSame(['1', '2'], [$update['actorId'], $update['impersonatorId']]);
         self::assertSame(['name'], array_keys($update['changes']));
         self::assertSame('Ada', $update['changes']['name']['from']);
         self::assertStringEndsWith(ModelBoundary::TRUNCATED, $update['changes']['name']['to']);
@@ -101,7 +102,7 @@ final class AuditToolGovernanceTest extends AiTestCase
 
         $text = json_encode($sent, JSON_THROW_ON_ERROR);
 
-        foreach (['example.', 'hash', 'count'] as $kept) {
+        foreach (['example.', 'hash', 'count', 'Actor', 'Impersonator'] as $kept) {
             self::assertStringNotContainsString($kept, $text);
         }
     }

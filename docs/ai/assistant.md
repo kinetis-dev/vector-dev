@@ -56,7 +56,10 @@ call is governed:
   only entries of resources it may be told of, each change's earlier
   and later value cut to the fields it may be sent ({ref}`ai-boundary`),
   and never an entry of no resource (a queue or a provider key);
-  `omittedEntries` counts those left out.
+  `omittedEntries` counts those left out. Who made a change is sent as
+  `actorId` and `impersonatorId` only, never their names: to name a
+  user, the model reads them from the resource that holds your users,
+  under the same rules.
 - **Kept fields.** Filtering, sorting, grouping, projecting or searching
   on a field kept from the model ({ref}`ai-boundary`) is refused: *this
   call filters or sorts on a field that is not available to the

@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at most 25 entries within the run's tool budget, and the model is sent
   only entries of resources it may be told of, each change cut to the
   fields it may be sent, from and to alike, and never a queue or
-  provider key entry.
+  provider key entry. Who made a change is sent by id only, never by
+  name.
 - The provider-key entries (`vector-ai:credentials`) show on the Audit
   page to whoever may configure AI.
 
