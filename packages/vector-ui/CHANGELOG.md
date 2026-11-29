@@ -14,7 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The image cropper: an image field with a `crop` prop opens a dialog
   when a png, jpeg or webp is picked, with a box to drag, resize from
   its corners (at the field's ratio when it has one) or move with the
-  arrow keys, by mouse or touch. **Apply** uploads the box drawn at the
+  arrow keys, by mouse or touch. A field that offers several ratios
+  shows them as a row of buttons in their order (a ratio as a fraction
+  such as 16:9, a free crop as **Free**), the first chosen; choosing
+  another starts the box over. **Apply** uploads the box drawn at the
   image's full resolution, in its own format and under its own name;
   **Cancel** uploads nothing. A gif or avif uploads as picked. Its
   labels are in all 17 languages.

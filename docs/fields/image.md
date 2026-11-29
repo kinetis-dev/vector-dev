@@ -27,23 +27,33 @@ It takes the [common modifiers](../fields.md#common-modifiers) too.
 
 ## Cropping
 
-`crop()` lets the user crop a picked image before it uploads. With no
-argument the crop is free; with a ratio (width / height) the box keeps
-it.
+`crop()` lets the user crop a picked image before it uploads. It takes
+the list of aspect ratios the cropper offers, in order: a ratio (width /
+height) locks the box to it, and `null` crops freely. With no argument
+the crop is free.
 
 ```php
-Image::make('photo')->crop(),        // free
-Image::make('banner')->crop(16 / 9), // locked to 16:9
-Image::make('avatar')->crop(1),      // square
+Image::make('photo')->crop(),                     // free
+Image::make('banner')->crop([16 / 9]),            // locked to 16:9
+Image::make('avatar')->crop([1]),                 // square
+Image::make('picture')->crop([1, 4 / 3, null]),   // square, 4:3 or free
 ```
 
-A ratio that is not positive throws `InvalidArgumentException`. The
-descriptor publishes it in the field's props as
-`crop: {aspectRatio: float|null}`, absent when `crop()` is not called.
+An empty list, a ratio that is not a positive number, an entry that is
+neither a number nor `null`, and an entry listed twice (`1` and `1.0`
+are the same) throw `InvalidArgumentException`. The descriptor
+publishes the list in the field's props as
+`crop: {aspectRatios: list<float|null>}`, in the given order, absent
+when `crop()` is not called.
 
 When the user picks a png, jpeg or webp, the form opens a dialog over
-the image with a crop box. The box starts as the largest centred box at
-the ratio, or the whole image when the crop is free. Dragging it moves
+the image with a crop box. When the field offers two or more ratios, a
+row of buttons above the image names them in their order, a ratio as a
+simple fraction such as `16:9` (or a short decimal when none is close)
+and `null` as **Free**; the first is chosen when the dialog opens, and
+choosing another starts the box over. The box starts as the largest
+centred box at the chosen ratio, or the whole image when the crop is
+free. Dragging it moves
 it, dragging a corner resizes it, and the arrow keys move it when it has
 focus (Shift moves further); mouse and touch both work, and the box
 stays inside the image. **Apply** draws the box at the image's full
