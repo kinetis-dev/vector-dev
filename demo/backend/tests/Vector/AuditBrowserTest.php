@@ -166,7 +166,8 @@ final class AuditBrowserTest extends AuditTestCase
         self::assertSame([$shown, $notAKey, $gone], array_column($page, 'id'));
         self::assertSame([true, false, false], array_column($page, 'linked'));
         // tags override scope(): a gone record's values stay out, the rest of the entry is shown
-        self::assertSame([['name' => ['from' => 'Old', 'to' => 'New']], [], []], array_column($page, 'changes'));
+        // assertEquals: MySQL's JSON type reorders an object's keys
+        self::assertEquals([['name' => ['from' => 'Old', 'to' => 'New']], [], []], array_column($page, 'changes'));
         self::assertSame(['tags', '2000000001', 'update', $this->actor], [$page[2]['resource'], $page[2]['recordId'], $page[2]['event'], $page[2]['actorId']]);
 
         $this->scoped->hidden = null;
@@ -184,7 +185,7 @@ final class AuditBrowserTest extends AuditTestCase
         self::assertSame([], $entries[$scopedGone]['changes'], 'tags override scope(): the gone record may have been out of it');
         self::assertFalse($entries[$scopedGone]['linked']);
         self::assertNotNull($entries[$scopedGone]['createdAt']);
-        self::assertSame($changes, $entries[$plainGone]['changes'], 'customers have no scope(): nothing could have hidden it');
+        self::assertEquals($changes, $entries[$plainGone]['changes'], 'customers have no scope(): nothing could have hidden it');
         self::assertFalse($entries[$plainGone]['linked']);
 
         // the MCP tool reads the same page
