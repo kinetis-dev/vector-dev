@@ -67,7 +67,8 @@ public function scope(Query $query, CurrentUserInterface $user): Query
 ## Field visibility
 
 `viewField($user, $field)` hides a field from a user completely: it
-leaves their descriptor, every record, the audit trail, exports and MCP
+leaves their descriptor, every record, the audit trail (a record's own
+and the audit page), exports and MCP
 results, and a filter, sort, grouping, column or written value naming
 it is refused as unknown. Search does not reach it.
 
@@ -100,6 +101,17 @@ own. A resource has at most one such view: flagging another view clears
 the first. `setDefaultView($user)` decides who may set the flag, or save
 a view that keeps it. Anyone may drop it, and the schema publishes the
 answer as `permissions.setDefaultView`.
+
+## The audit across resources
+
+Browsing the **Audit** page and `GET /vector/audit` is a permission of
+its own, which no resource policy grants and which is off by default:
+`Kinetis\Vector\Audit\AuditPolicyInterface::view(ActorContext $actor)`.
+Vector binds `ClosedAuditPolicy`, which refuses everyone; an application
+grants it by binding its own policy in `bootstrap.php` ({doc}`audit`).
+It only opens the page: each entry is still cut by the policies above,
+`viewAny`, `scope()` and `view` of its record, and `viewField` of each
+field it changed.
 
 ## Per-record permissions
 

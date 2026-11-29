@@ -3,7 +3,7 @@
 ## The record page
 
 Opening a record shows its fields, then a panel per related collection,
-then its **History**. The buttons at the top depend on what you may do
+then its **Audit**. The buttons at the top depend on what you may do
 with this record: **Edit**, **Delete**, **Actions**, and, in the trash,
 **Restore** and **Delete forever**.
 
@@ -96,22 +96,26 @@ A collection on the record page lists its related records.
 - On a relation the record owns, **New *record*** creates one already
   linked to it.
 
-## History
+(history)=
+## Audit
 
-**History** lists every change to the record: who made it, when, and
-each field's value before and after. Changes made while impersonating
-name both people. **Revert** on an edit puts the earlier values back,
-through the same checks as an edit. If one of those fields changed
-since, the revert is refused rather than overwriting the later change.
-The revert itself appears in the history.
+**Audit** lists every change to the record: who made it, by name, when,
+and each field's value before and after, shown as the record page shows
+that field. Changes made while impersonating name both people.
+**Revert** on an edit puts the earlier values back, through the same
+checks as an edit. If one of those fields changed since, the revert is
+refused rather than overwriting the later change. The revert itself
+appears in the audit. Where your account may browse it, the **Audit**
+page in the menu lists the changes across every resource you may see
+({doc}`audit`).
 
 ```{image} _static/screenshots/product-history-light.png
-:alt: A product's History: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by user 3 with its time, and Revert on both updates
+:alt: A product's Audit: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by the admin who made it with its time, and Revert on both updates
 :class: only-light
 ```
 
 ```{image} _static/screenshots/product-history-dark.png
-:alt: A product's History: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by user 3 with its time, and Revert on both updates
+:alt: A product's Audit: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by the admin who made it with its time, and Revert on both updates
 :class: only-dark
 ```
 

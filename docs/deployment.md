@@ -182,7 +182,8 @@ is used as it is, without comparing it to the source that produced it
 (see [Caching](inv:kinetis:std:doc#caching)). Run a queue
 worker for Vector's jobs ({doc}`jobs`), and schedule
 `kinetis vector:jobs:reap` and `kinetis vector:files:prune`
-({doc}`files`).
+({doc}`files`), and `kinetis vector:audit:prune --days=<n>` for the
+audit retention you choose ({doc}`audit`).
 
 ## Security checklist
 

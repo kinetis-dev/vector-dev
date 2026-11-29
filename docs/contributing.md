@@ -128,7 +128,7 @@ docker compose run --rm -e VECTOR_SCREENSHOTS=1 -e VECTOR_E2E_FAKE_AI=1 e2e test
 Before it opens a page, the spec makes what the seed does not, through
 the admin API as `e2e@vector.local` (`demo/e2e/support/screenshot-data.ts`):
 
-- a History for SKU-00014: a price edit, its publishing and an
+- an Audit for SKU-00014: a price edit, its publishing and an
   *Adjust stock* run;
 - the saved views *Low stock* (shared) and *Drafts*;
 - a finished Excel export of the products, and a tags import with one

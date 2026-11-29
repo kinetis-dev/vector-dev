@@ -20,7 +20,7 @@ from first install to the reference.
 
 - [Using the admin](https://kinetis.dev/vector/docs/using-the-admin.html): Signing in, navigation, badges, the dashboard, global search, notifications, jobs, settings and impersonation.
 - [Lists](https://kinetis.dev/vector/docs/lists.html): Search, sort, filters and "any of" groups, grouping, summaries, columns, saved views, bulk operations, inline edits, export and import.
-- [Records](https://kinetis.dev/vector/docs/records.html): The record page, forms, related records, history and revert, the trash and actions.
+- [Records](https://kinetis.dev/vector/docs/records.html): The record page, forms, related records, a record's audit and revert, the trash and actions.
 
 ## Building the admin
 
@@ -68,7 +68,7 @@ from first install to the reference.
 
 - [Authentication](https://kinetis.dev/vector/docs/authentication.html): The vector middleware group, bearer and session modes, and the actor resolver for jobs.
 - [Authorization](https://kinetis.dev/vector/docs/authorization.html): Resource policies, row scope, field visibility and per-record permissions.
-- [Audit trail and impersonation](https://kinetis.dev/vector/docs/audit.html): The field-level history, revert, and acting as another user.
+- [Audit trail and impersonation](https://kinetis.dev/vector/docs/audit.html): The field-level audit of each record, the audit page across resources and its access rules, retention, revert, and acting as another user.
 
 ## Background work
 

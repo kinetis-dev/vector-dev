@@ -34,7 +34,8 @@ application).
 | `GET /vector/r/{resource}/fields/{field}/options?q=` | Choices for a relation input, each `{id, label}` plus the target's `subtitle` and `image` field when it declares them; `ids=` resolves known ones, `depends[field]=` narrows a dependent choice. |
 | `POST /vector/r/{resource}/fields/{field}/upload` | Stores one file (multipart `file`, and `record`, the id of the record being edited); answers `{key, name, size, type}`. Needs create permission, or update permission on `record` ({doc}`files`). |
 | `GET /vector/r/{resource}/{id}/files/{field}` | The record's stored file. |
-| `GET /vector/r/{resource}/{id}/audit` | The record's history. |
+| `GET /vector/audit` | The audit across resources, cursor-paged, where the application's audit policy lets this user browse it ([below](#the-audit)). |
+| `GET /vector/r/{resource}/{id}/audit` | The record's audit: its newest 100 entries ({doc}`audit`). |
 | `POST /vector/r/{resource}/{id}/audit/{entry}/revert` | Reverts one update; `409` when a field changed since. |
 | `GET /vector/r/{resource}/widgets/{widget}?range=` | A resource widget's data. |
 | `POST /vector/r/{resource}/import/preview`, `…/import` | CSV import: a preview with a suggested mapping, then the queued import. |
@@ -91,6 +92,51 @@ application).
 - **A job**: `{id, kind, resource, name, actorId, impersonatorId,
   status, total, processed, result, failure, hasFile, fileName,
   createdAt, updatedAt, finishedAt}`.
+
+## The audit
+
+`GET /vector/audit` answers `403` unless the application's
+`AuditPolicyInterface` lets this user browse the audit ({doc}`audit`).
+Every query parameter is optional:
+
+| Parameter | Narrows to |
+|---|---|
+| `resource` | One or more resource slugs (or audit source names), comma-separated. One the user may not list, or that does not exist, finds nothing. |
+| `record` | One record's id. Only with exactly one `resource`; otherwise `422` with the code `requires_one_resource`. |
+| `event` | One or more events, comma-separated: `create`, `update`, `revert`, `delete`, `restore`, `forceDelete`, `attach`, `detach`, `action:<name>`, or a feature's own. |
+| `actor` | The id of the user who made the change. |
+| `impersonated` | `true`: only changes made while someone impersonated the actor. |
+| `origin` | The channel, such as `assistant`. |
+| `from`, `to` | A date (`YYYY-MM-DD`, a whole UTC day) or an ISO 8601 date and time with its offset; both ends included. |
+| `cursor` | The `nextCursor` of the page before. |
+
+A malformed value is a `422` naming its parameter. The answer is
+`{data, nextCursor}`, at most 50 entries newest first; `nextCursor` is
+`null` once nothing is left, and a page can be short while it is not
+([Paging](audit.md#paging)). Each entry is:
+
+```json
+{
+    "id": 4182,
+    "resource": "products",
+    "recordId": "14",
+    "event": "update",
+    "changes": {"status": {"from": "draft", "to": "active"}},
+    "actorId": "3",
+    "actorName": "Ada Admin",
+    "impersonatorId": null,
+    "impersonatorName": null,
+    "origin": null,
+    "createdAt": "2026-11-29T10:04:12.512Z",
+    "linked": true
+}
+```
+
+`changes` holds every value on a `create`, `{from, to}` per field
+otherwise, and only the fields this user may see, never a password.
+`linked` is false once the record no longer exists, and for an entry of
+no resource. A record's own `GET /vector/r/{resource}/{id}/audit`
+answers `{data}` with its entries in the same shape, without `linked`.
 
 ## Language
 

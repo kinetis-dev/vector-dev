@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The assistant reads the audit with `vector_audit`, its seventh read
+  tool, to answer who changed what and when. It only reads. A call for a
+  resource kept from the model is refused as unavailable, a page holds
+  at most 25 entries within the run's tool budget, and the model is sent
+  only entries of resources it may be told of, each change cut to the
+  fields it may be sent, from and to alike, and never a queue or
+  provider key entry.
+- The provider-key entries (`vector-ai:credentials`) show on the Audit
+  page to whoever may configure AI.
+
+### Changed
+
+- The proposal notices that pointed to a record's History now point to
+  its Audit.
+
 ## [0.5.1] - 2026-11-29
 
 ### Changed

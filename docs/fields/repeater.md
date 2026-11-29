@@ -100,7 +100,7 @@ on the repeater. A repeater is never sorted, grouped, filtered, searched,
 summarized or edited inline. A list shows how many rows a record holds;
 the record page shows them as a table. A JSON repeater is exported and
 imported as JSON text; a relationship repeater is not imported, edited
-in bulk or reverted from the history.
+in bulk or reverted from the audit.
 
 A JSON repeater's rows nest only so deep; see
 [How deep a value nests](../fields.md#how-deep-a-value-nests).

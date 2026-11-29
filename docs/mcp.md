@@ -17,6 +17,7 @@ is validated, hooked and audited.
 | `vector_delete` | `resource`, `id`, `force` | Deletes a record; on a soft-deleting resource it goes to the trash unless `force` is true. |
 | `vector_run_action` | `resource`, `action`, `ids`, `values` | Runs an action on record `ids` (none for a standalone action) with its dialog `values`. A download comes back base64-encoded, with its filename and content type. |
 | `vector_widget` | `widget`, `dashboard` or `resource`, `range` | Computes a dashboard widget (`dashboard` defaults to `main`) or a resource widget, for a range such as `30d`. |
+| `vector_audit` | `resource`, `record`, `event`, `actor`, `impersonated`, `origin`, `from`, `to`, `cursor`, `limit` | Reads the audit across resources, newest first, as `GET /vector/audit` answers it, with the same gate, record check and field cut ({doc}`audit`). `record` needs `resource`; `limit` is 1 to 50 (50 by default); pass a page's `nextCursor` as `cursor` for the next. Read only: it reverts nothing. |
 
 An agent lists the resources, then describes the one it works with, so
 its context holds one resource's detail rather than all of them. For

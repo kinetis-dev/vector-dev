@@ -168,7 +168,9 @@ reported as present but unusable until it is set back.
   `VECTOR_AI_KEY` is recognized rather than misread.
 - Storing and removing one are audited ({doc}`/audit`) as resource
   `vector-ai:credentials`, the provider's name, the event `set` or
-  `delete`, and the actor (and impersonator), never the key.
+  `delete`, and the actor (and impersonator), never the key. The
+  **Audit** page shows these entries only to whoever may configure AI
+  (`canConfigure()`).
 
 ### The key endpoints
 

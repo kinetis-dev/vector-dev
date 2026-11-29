@@ -177,7 +177,7 @@
   },
   "records.html": {
    "canonical": "https://kinetis.dev/vector/docs/records.html",
-   "description": "The record page: Opening a record shows its fields, then a panel per related collection, then its History. The buttons at the top depend on what you may do with this record: Edit, Delete, Actions, ...",
+   "description": "The record page: Opening a record shows its fields, then a panel per related collection, then its Audit. The buttons at the top depend on what you may do with this record: Edit, Delete, Actions, an...",
    "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
    "og:url": "https://kinetis.dev/vector/docs/records.html",
    "title": "Records - Kinetis Vector"
