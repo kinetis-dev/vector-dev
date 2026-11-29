@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names who made each change, and who impersonated them, by name, and
   shows each value as the record page shows that field rather than as
   raw text.
+- A custom page whose menu section has the name of a resource group now
+  joins that group's section, after its resources, instead of repeating
+  the heading in a section of its own.
 
 ## [0.17.1] - 2026-11-29
 
