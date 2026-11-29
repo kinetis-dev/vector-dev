@@ -39,6 +39,8 @@ export default {
             title: 'Recadrer {label}',
             hint: 'Faites glisser le cadre pour le déplacer et ses coins pour le redimensionner. Les touches fléchées le déplacent aussi.',
             area: 'Zone de recadrage',
+            ratio: 'Proportions',
+            free: 'Libre',
             unreadable: 'L’image n’a pas pu être lue.',
             failed: 'L’image n’a pas pu être recadrée.',
         },

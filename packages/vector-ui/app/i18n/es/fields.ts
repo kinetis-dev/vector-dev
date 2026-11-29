@@ -39,6 +39,8 @@ export default {
             title: 'Recortar {label}',
             hint: 'Arrastra el recuadro para moverlo y sus esquinas para cambiar su tamaño. Las teclas de flecha también lo mueven.',
             area: 'Área de recorte',
+            ratio: 'Relación de aspecto',
+            free: 'Libre',
             unreadable: 'No se pudo leer la imagen.',
             failed: 'No se pudo recortar la imagen.',
         },

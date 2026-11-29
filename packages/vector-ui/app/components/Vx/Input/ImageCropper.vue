@@ -4,10 +4,12 @@ import type { CropBox, CropCorner } from '#vector/app/utils/crop'
 
 // Crops a picked image before it uploads: a box over the image, moved by
 // dragging it or with the arrow keys, resized from its corners, at the
-// field's ratio when it has one. Apply hands back the box drawn at the
-// image's natural resolution, in the picked file's format and name.
+// chosen ratio when it has one. A field that offers several ratios shows
+// them as a row of buttons, the first chosen; choosing another starts the
+// box over. Apply hands back the box drawn at the image's natural
+// resolution, in the picked file's format and name.
 // The image is shown from a data: URL, which the hosted shell's CSP admits.
-const props = defineProps<{ file: File, aspectRatio: number | null, label: string }>()
+const props = defineProps<{ file: File, aspectRatios: (number | null)[], label: string }>()
 const emit = defineEmits<{ apply: [file: File], cancel: [] }>()
 
 const { t } = useVectorT()
@@ -22,12 +24,21 @@ const box = ref<CropBox | null>(null)
 const stage = ref<HTMLElement | null>(null)
 const error = ref<string | null>(null)
 const applying = ref(false)
+// the index of the chosen entry of aspectRatios
+const chosen = ref(0)
+const ratio = computed(() => props.aspectRatios[chosen.value] ?? null)
+const choices = computed(() => props.aspectRatios.map((value, index) => ({ index, label: value === null ? t('fields.upload.crop.free') : ratioLabel(value) })))
+
+// another ratio starts the box over, as it would open at that ratio
+watch(ratio, (value) => {
+    if (image.value) box.value = initialBox(image.value.naturalWidth, image.value.naturalHeight, value)
+})
 
 onMounted(async () => {
     try {
         src.value = await dataUrl(props.file)
         image.value = await loadImage(src.value)
-        box.value = initialBox(image.value.naturalWidth, image.value.naturalHeight, props.aspectRatio)
+        box.value = initialBox(image.value.naturalWidth, image.value.naturalHeight, ratio.value)
     } catch {
         error.value = t('fields.upload.crop.unreadable')
     }
@@ -57,7 +68,7 @@ function move(event: PointerEvent) {
     const dy = (event.clientY - drag.y) * drag.scale
     box.value = drag.mode === 'move'
         ? moveBox(drag.from, dx, dy, w, h)
-        : resizeBox(drag.from, drag.mode, dx, dy, w, h, props.aspectRatio, MIN_SIZE * drag.scale)
+        : resizeBox(drag.from, drag.mode, dx, dy, w, h, ratio.value, MIN_SIZE * drag.scale)
 }
 
 function end() {
@@ -96,6 +107,19 @@ async function apply() {
             <v-card-title>{{ t('fields.upload.crop.title', { label }) }}</v-card-title>
             <v-card-text>
                 <p id="vx-cropper-hint" class="text-body-2 text-medium-emphasis mb-3">{{ t('fields.upload.crop.hint') }}</p>
+                <v-btn-toggle
+                    v-if="choices.length > 1"
+                    v-model="chosen"
+                    mandatory
+                    divided
+                    variant="outlined"
+                    density="compact"
+                    class="mb-3"
+                    :aria-label="t('fields.upload.crop.ratio')"
+                    data-crop-ratios
+                >
+                    <v-btn v-for="choice in choices" :key="choice.index" :value="choice.index" size="small" :aria-pressed="chosen === choice.index" :data-crop-ratio="choice.index">{{ choice.label }}</v-btn>
+                </v-btn-toggle>
                 <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3">{{ error }}</v-alert>
                 <div v-if="src && box" class="d-flex justify-center">
                     <div ref="stage" class="vx-cropper">

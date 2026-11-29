@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { croppable, initialBox, moveBox, pixelBox, resizeBox } from '#vector/app/utils/crop'
+import { croppable, initialBox, moveBox, pixelBox, ratioLabel, resizeBox } from '#vector/app/utils/crop'
+
+describe('ratioLabel', () => {
+    it('writes a ratio as the closest simple fraction', () => {
+        expect(ratioLabel(1)).toBe('1:1')
+        expect(ratioLabel(4 / 3)).toBe('4:3')
+        expect(ratioLabel(1.3333)).toBe('4:3')
+        expect(ratioLabel(16 / 9)).toBe('16:9')
+        expect(ratioLabel(1.7777)).toBe('16:9')
+        expect(ratioLabel(0.5625)).toBe('9:16')
+        expect(ratioLabel(0.75)).toBe('3:4')
+        expect(ratioLabel(2)).toBe('2:1')
+        expect(ratioLabel(3 / 2)).toBe('3:2')
+        expect(ratioLabel(21 / 9)).toBe('7:3')
+    })
+
+    it('falls back to a short decimal when no fraction with small terms is close', () => {
+        expect(ratioLabel((1 + Math.sqrt(5)) / 2)).toBe('1.62')
+        expect(ratioLabel(1.85)).toBe('1.85')
+        expect(ratioLabel(2.39)).toBe('2.39')
+        expect(ratioLabel(100)).toBe('100')
+        expect(ratioLabel(0.01)).toBe('0.01')
+    })
+})
 
 describe('crop geometry', () => {
     it('starts with the whole image when free, and with the largest centred box at a ratio', () => {

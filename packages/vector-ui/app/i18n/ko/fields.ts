@@ -39,6 +39,8 @@ export default {
             title: '{label} 자르기',
             hint: '상자를 끌어 이동하고 모서리를 끌어 크기를 조정합니다. 화살표 키로도 이동할 수 있습니다.',
             area: '자르기 영역',
+            ratio: '가로세로 비율',
+            free: '자유',
             unreadable: '이미지를 읽을 수 없습니다.',
             failed: '이미지를 자를 수 없습니다.',
         },

@@ -39,6 +39,8 @@ export default {
             title: '{label} bijsnijden',
             hint: 'Sleep het kader om het te verplaatsen en de hoeken om het formaat te wijzigen. De pijltjestoetsen verplaatsen het ook.',
             area: 'Bijsnijgebied',
+            ratio: 'Beeldverhouding',
+            free: 'Vrij',
             unreadable: 'De afbeelding kon niet worden gelezen.',
             failed: 'De afbeelding kon niet worden bijgesneden.',
         },

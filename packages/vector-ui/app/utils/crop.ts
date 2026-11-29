@@ -21,6 +21,27 @@ export function croppable(type: string): boolean {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
+// the largest term ratioLabel writes as W:H, and how close (relative) the fraction must be
+const LABEL_MAX_TERM = 32
+const LABEL_TOLERANCE = 0.001
+
+/**
+ * A ratio as people write it: the fraction W:H with the smallest terms
+ * (up to 32) that matches it within 0.1%, such as 1:1, 4:3, 16:9 or
+ * 9:16, or else the number to two decimals. A free crop (null) has no
+ * ratio to write; the cropper labels it itself.
+ */
+export function ratioLabel(ratio: number): string {
+    if (!Number.isFinite(ratio) || ratio <= 0) return String(ratio)
+
+    for (let height = 1; height <= LABEL_MAX_TERM; height++) {
+        const width = Math.round(ratio * height)
+        if (width >= 1 && width <= LABEL_MAX_TERM && Math.abs(width / height - ratio) <= ratio * LABEL_TOLERANCE) return `${width}:${height}`
+    }
+
+    return String(Number(ratio.toFixed(2)))
+}
+
 /** The largest box at the ratio, centred; the whole image when the crop is free. */
 export function initialBox(imageWidth: number, imageHeight: number, ratio: number | null): CropBox {
     if (ratio === null) return { x: 0, y: 0, width: imageWidth, height: imageHeight }

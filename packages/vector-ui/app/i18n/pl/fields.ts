@@ -39,6 +39,8 @@ export default {
             title: 'Przytnij: {label}',
             hint: 'Przeciągnij ramkę, aby ją przesunąć, a jej narożniki, aby zmienić rozmiar. Klawisze strzałek również ją przesuwają.',
             area: 'Obszar przycięcia',
+            ratio: 'Proporcje',
+            free: 'Dowolne',
             unreadable: 'Nie udało się odczytać obrazu.',
             failed: 'Nie udało się przyciąć obrazu.',
         },

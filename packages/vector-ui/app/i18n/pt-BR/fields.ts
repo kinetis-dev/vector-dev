@@ -39,6 +39,8 @@ export default {
             title: 'Recortar {label}',
             hint: 'Arraste a moldura para movê-la e os cantos para redimensioná-la. As teclas de seta também a movem.',
             area: 'Área de recorte',
+            ratio: 'Proporção',
+            free: 'Livre',
             unreadable: 'Não foi possível ler a imagem.',
             failed: 'Não foi possível recortar a imagem.',
         },

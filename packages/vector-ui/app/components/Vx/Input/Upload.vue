@@ -19,7 +19,7 @@ const owner = computed(() => find(props.resource ?? ''))
 // The rules read the field's value (the key), not the picked file.
 const keyRules = computed(() => props.rules.map(rule => () => rule(model.value)))
 const uploads = computed(() => schema.value?.capabilities.uploads === true)
-const fieldProps = computed(() => (Array.isArray(props.field.props) ? {} : props.field.props) as { accept?: Record<string, string>, maxBytes?: number, crop?: { aspectRatio: number | null } })
+const fieldProps = computed(() => (Array.isArray(props.field.props) ? {} : props.field.props) as { accept?: Record<string, string>, maxBytes?: number, crop?: { aspectRatios: (number | null)[] } })
 const accept = computed(() => Object.keys(fieldProps.value.accept ?? {}).join(','))
 const formats = computed(() => [...new Set(Object.values(fieldProps.value.accept ?? {}))].join(', '))
 const maxMb = computed(() => fieldProps.value.maxBytes ? Math.round(fieldProps.value.maxBytes / 100_000) / 10 : null)
@@ -113,6 +113,6 @@ function clear() {
             @update:model-value="choose"
         />
         <v-btn v-if="model && field.nullable === true" icon="mdi-close" variant="text" size="small" :aria-label="t('fields.upload.remove', { label: field.label })" @click="clear" />
-        <ImageCropper v-if="cropping && crop" :file="cropping" :aspect-ratio="crop.aspectRatio" :label="field.label" @apply="cropped" @cancel="cancelCrop" />
+        <ImageCropper v-if="cropping && crop" :file="cropping" :aspect-ratios="crop.aspectRatios" :label="field.label" @apply="cropped" @cancel="cancelCrop" />
     </div>
 </template>

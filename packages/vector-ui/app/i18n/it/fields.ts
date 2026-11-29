@@ -39,6 +39,8 @@ export default {
             title: 'Ritaglia {label}',
             hint: 'Trascina il riquadro per spostarlo e i suoi angoli per ridimensionarlo. Anche i tasti freccia lo spostano.',
             area: 'Area di ritaglio',
+            ratio: 'Proporzioni',
+            free: 'Libero',
             unreadable: 'Impossibile leggere l’immagine.',
             failed: 'Impossibile ritagliare l’immagine.',
         },

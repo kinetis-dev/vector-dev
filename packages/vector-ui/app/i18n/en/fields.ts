@@ -39,6 +39,8 @@ export default {
             title: 'Crop {label}',
             hint: 'Drag the box to move it and its corners to resize it. The arrow keys move it too.',
             area: 'Crop area',
+            ratio: 'Aspect ratio',
+            free: 'Free',
             unreadable: 'The image could not be read.',
             failed: 'The image could not be cropped.',
         },

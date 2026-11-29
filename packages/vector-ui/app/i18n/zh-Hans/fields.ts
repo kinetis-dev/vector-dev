@@ -39,6 +39,8 @@ export default {
             title: '裁剪{label}',
             hint: '拖动裁剪框可移动它，拖动其角可调整大小。方向键也可以移动它。',
             area: '裁剪区域',
+            ratio: '宽高比',
+            free: '自由',
             unreadable: '无法读取图片。',
             failed: '无法裁剪图片。',
         },

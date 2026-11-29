@@ -39,6 +39,8 @@ export default {
             title: '{label} kırp',
             hint: 'Taşımak için kutuyu, yeniden boyutlandırmak için köşelerini sürükleyin. Ok tuşları da kutuyu taşır.',
             area: 'Kırpma alanı',
+            ratio: 'En boy oranı',
+            free: 'Serbest',
             unreadable: 'Görsel okunamadı.',
             failed: 'Görsel kırpılamadı.',
         },
