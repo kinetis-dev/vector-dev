@@ -19,7 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every entry is cut for its viewer: only resources they may list, only
   records their `scope()` and `view` let them see (one check per
   resource and page), only fields they may see, never a password. An
-  entry of a record that no longer exists is shown with `linked` false.
+  entry of a record that no longer exists is shown with `linked` false,
+  and without its changes when its resource overrides `scope()`.
   Entries of no resource follow their feature's own gate, registered in
   `AuditSources`: the queue dashboard's `vector-queues` entries show to
   whoever the dashboard is there for.

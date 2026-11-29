@@ -111,7 +111,9 @@ Vector binds `ClosedAuditPolicy`, which refuses everyone; an application
 grants it by binding its own policy in `bootstrap.php` ({doc}`audit`).
 It only opens the page: each entry is still cut by the policies above,
 `viewAny`, `scope()` and `view` of its record, and `viewField` of each
-field it changed.
+field it changed. An entry of a record that no longer exists cannot be
+checked against `scope()`, so on a resource that overrides `scope()` it
+is shown without its changes.
 
 ## Per-record permissions
 

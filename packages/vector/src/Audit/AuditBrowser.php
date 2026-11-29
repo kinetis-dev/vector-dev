@@ -11,6 +11,7 @@ use Kinetis\Vector\Http\VisibleResources;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\ResourceDescriptor;
 use Kinetis\Vector\Store\AuditStore;
+use Kinetis\Vector\VectorResource;
 
 /**
  * The audit across resources, as one viewer may see it: what GET
@@ -26,7 +27,10 @@ use Kinetis\Vector\Store\AuditStore;
  *   rows name (ResourceService::sighted()): a row of a record kept from
  *   this viewer (out of the resource's scope(), or refused by its
  *   policy's `view`) is dropped; a row of a record that no longer exists
- *   is kept, with `linked` false.
+ *   is kept, with `linked` false. A gone record can no longer be checked
+ *   against scope(), so when its resource overrides scope() the row is
+ *   kept without its values (changes empty): who, what event, when and
+ *   which record id, never another tenant's field values.
  * - Fields: each entry's changes keep only the fields this viewer sees
  *   on that resource, and never a password field (changes()), the rule
  *   a record's own audit follows too.
@@ -87,13 +91,15 @@ final readonly class AuditBrowser
         $rows = [];
         $cursor = $filter->cursor;
         $more = $names !== [];
+        // whether each resource narrows its rows with scope(), answered once a page
+        $scoped = [];
 
         for ($read = 0; $more && $read <= self::EXTRA_FETCHES && count($rows) < $limit; $read++) {
             $wanted = $limit - count($rows);
             $batch = $this->store->browse($names, $filter->after($cursor), $wanted);
             $more = count($batch) === $wanted;
             $cursor = $batch === [] ? $cursor : $batch[array_key_last($batch)]['id'];
-            $rows = [...$rows, ...$this->shown($batch, $seen)];
+            $rows = [...$rows, ...$this->shown($batch, $seen, $scoped)];
         }
 
         return ['data' => $this->labels->label($rows), 'nextCursor' => $more ? $cursor : null];
@@ -143,9 +149,10 @@ final readonly class AuditBrowser
      *
      * @param list<array{id: int, resource: string, recordId: string, changes: array<string, mixed>}&array<string, mixed>> $batch
      * @param array<string, ResourceDescriptor|null> $seen
+     * @param array<string, bool> $scoped whether a resource overrides scope(), filled as asked
      * @return list<array<string, mixed>>
      */
-    private function shown(array $batch, array $seen): array
+    private function shown(array $batch, array $seen, array &$scoped): array
     {
         $ids = [];
 
@@ -179,12 +186,27 @@ final readonly class AuditBrowser
 
             $linked = in_array($row['recordId'], $check['visible'], true);
 
-            if ($linked || in_array($row['recordId'], $check['gone'], true)) {
+            if ($linked) {
                 $row['changes'] = self::changes($descriptor, $row['changes']);
-                $shown[] = [...$row, 'linked' => $linked];
+                $shown[] = [...$row, 'linked' => true];
+            } elseif (in_array($row['recordId'], $check['gone'], true)) {
+                $scoped[$row['resource']] ??= self::overridesScope($descriptor);
+                // a scoped resource's gone record may have been another tenant's: its values stay out
+                $row['changes'] = $scoped[$row['resource']] ? [] : self::changes($descriptor, $row['changes']);
+                $shown[] = [...$row, 'linked' => false];
             }
         }
 
         return $shown;
+    }
+
+    /**
+     * Whether $resource narrows its rows by viewer (its class declares its
+     * own scope()). A gone record can no longer be checked against that
+     * scope, so a scoped resource's gone entries are shown without values.
+     */
+    private static function overridesScope(ResourceDescriptor $resource): bool
+    {
+        return new \ReflectionMethod($resource->resourceClass(), 'scope')->getDeclaringClass()->getName() !== VectorResource::class;
     }
 }

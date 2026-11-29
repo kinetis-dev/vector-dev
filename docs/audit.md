@@ -122,6 +122,13 @@ answers the page and the MCP tool:
   `view`. An entry of a record kept from the viewer is left out. An
   entry of a record that no longer exists (deleted, or force-deleted
   from the trash) is shown, with `linked` false, so it is not linked.
+  A record that no longer exists can no longer be checked against
+  `scope()`, so on a resource that overrides `scope()` its entries keep
+  the event, the actor, the time, the resource and the record id, and
+  their changes are empty: no earlier or later value of another
+  tenant's record reaches the viewer. On a resource without a `scope()`
+  of its own, nothing could have kept the record from them, and its
+  entries are shown in full.
 - **Fields.** An entry's changes keep only the fields the viewer may
   see on that resource (`viewField`), and never a password field,
   whatever the policy says.

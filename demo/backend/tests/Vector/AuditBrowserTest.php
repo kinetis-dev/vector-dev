@@ -165,10 +165,34 @@ final class AuditBrowserTest extends AuditTestCase
         $page = $this->page()['data'];
         self::assertSame([$shown, $notAKey, $gone], array_column($page, 'id'));
         self::assertSame([true, false, false], array_column($page, 'linked'));
+        // tags override scope(): a gone record's values stay out, the rest of the entry is shown
+        self::assertSame([['name' => ['from' => 'Old', 'to' => 'New']], [], []], array_column($page, 'changes'));
+        self::assertSame(['tags', '2000000001', 'update', $this->actor], [$page[2]['resource'], $page[2]['recordId'], $page[2]['event'], $page[2]['actorId']]);
 
         $this->scoped->hidden = null;
         $this->policy->deny = [];
         self::assertSame([$shown, $outRow, $refusedRow, $notAKey, $gone], $this->ids());
+    }
+
+    public function testAGoneRecordKeepsItsValuesOnlyWhereItsResourceHasNoScope(): void
+    {
+        $changes = ['name' => ['from' => 'Old', 'to' => 'New']];
+        $scopedGone = $this->row(['record_id' => '2000000003', 'changes' => $changes]);
+        $plainGone = $this->row(['resource' => 'customers', 'record_id' => '2000000004', 'changes' => $changes]);
+
+        $entries = array_column($this->page()['data'], null, 'id');
+        self::assertSame([], $entries[$scopedGone]['changes'], 'tags override scope(): the gone record may have been out of it');
+        self::assertFalse($entries[$scopedGone]['linked']);
+        self::assertNotNull($entries[$scopedGone]['createdAt']);
+        self::assertSame($changes, $entries[$plainGone]['changes'], 'customers have no scope(): nothing could have hidden it');
+        self::assertFalse($entries[$plainGone]['linked']);
+
+        // the MCP tool reads the same page
+        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
+        $result = $this->call($headers, 'vector_audit', ['resource' => 'tags', 'record' => '2000000003']);
+        $page = json_decode($result['content'][0]['text'], true, 32, JSON_THROW_ON_ERROR);
+        self::assertIsArray($page);
+        self::assertSame([[]], array_column($page['data'], 'changes'));
     }
 
     public function testDroppedRowsAreMadeUpByFurtherReadsAndAShortPageGoesOn(): void
