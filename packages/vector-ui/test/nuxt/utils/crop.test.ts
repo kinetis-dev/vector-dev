@@ -59,6 +59,20 @@ describe('crop geometry', () => {
         // the image's bottom edge bounds a square grown from (100, 100)
         expect(resizeBox(box, 'se', 9000, 0, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 500, height: 500 })
 
+        // a drag along one axis shrinks or grows the box, from any corner
+        expect(resizeBox(box, 'se', -50, 0, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 150, height: 150 })
+        expect(resizeBox(box, 'se', 0, -50, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 150, height: 150 })
+        expect(resizeBox(box, 'se', 50, 0, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 250, height: 250 })
+        expect(resizeBox(box, 'se', 0, 50, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 250, height: 250 })
+        expect(resizeBox(box, 'nw', 0, 50, 800, 600, 1, 10)).toEqual({ x: 150, y: 150, width: 150, height: 150 })
+        // a 2:1 box weighs the vertical movement by the ratio
+        expect(resizeBox({ x: 100, y: 100, width: 200, height: 100 }, 'se', -30, 20, 800, 600, 2, 10)).toEqual({ x: 100, y: 100, width: 240, height: 120 })
+
+        // near the image's edges each corner grows only as far as the image allows
+        expect(resizeBox({ x: 20, y: 20, width: 200, height: 200 }, 'nw', -100, 0, 800, 600, 1, 10)).toEqual({ x: 0, y: 0, width: 220, height: 220 })
+        expect(resizeBox({ x: 580, y: 20, width: 200, height: 200 }, 'ne', 100, 0, 800, 600, 1, 10)).toEqual({ x: 580, y: 0, width: 220, height: 220 })
+        expect(resizeBox({ x: 20, y: 380, width: 200, height: 200 }, 'sw', 0, 100, 800, 600, 1, 10)).toEqual({ x: 0, y: 380, width: 220, height: 220 })
+
         const wide = resizeBox({ x: 0, y: 0, width: 160, height: 90 }, 'se', 9000, 9000, 800, 600, 16 / 9, 10)
         expect(wide.width).toBe(800)
         expect(wide.width / wide.height).toBeCloseTo(16 / 9)

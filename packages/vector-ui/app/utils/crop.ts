@@ -79,7 +79,9 @@ export function resizeBox(box: CropBox, corner: CropCorner, dx: number, dy: numb
     } else {
         const minWidth = ratio >= 1 ? minSize * ratio : minSize
         const fit = Math.min(maxWidth, maxHeight * ratio)
-        width = clamp(Math.max(width, height * ratio), Math.min(minWidth, fit), fit)
+        // the width follows the pointer's larger movement, the vertical one weighed by the ratio
+        const driven = Math.abs(dx) >= Math.abs(dy) * ratio ? width : height * ratio
+        width = clamp(driven, Math.min(minWidth, fit), fit)
         height = width / ratio
     }
 
