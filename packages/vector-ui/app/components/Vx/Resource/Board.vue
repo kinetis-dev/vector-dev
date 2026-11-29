@@ -52,7 +52,7 @@ const creatable = computed(() => props.resource.permissions.create && !selectFie
 
 // --- loading ----------------------------------------------------------
 interface ColumnState { items: VectorRecord[], page: number, total: number | null, hasMore: boolean, loading: boolean }
-const key = (value: string | number) => String(value)
+const key = String
 const state = reactive<Record<string, ColumnState>>({})
 let generation = 0
 
@@ -91,7 +91,7 @@ function loadAll() {
 watch(() => [props.filter, props.q], loadAll, { deep: true, immediate: true })
 
 // refreshNuxtData('vector.list.<slug>') reloads the board as it does the table
-const stopRefresh = useNuxtApp().hook('app:data:refresh', async (keys) => {
+const stopRefresh = useNuxtApp().hook('app:data:refresh', (keys) => {
     if (!keys || keys.includes(`vector.list.${props.resource.slug}`)) loadAll()
 })
 onBeforeUnmount(stopRefresh)
@@ -202,7 +202,7 @@ function inTurn(ids: (string | number)[], send: (later: (id: string | number) =>
         const last = writes.get(key(id))
         return last !== undefined && last !== tail
     }
-    const written = Promise.all(keys.map(k => writes.get(k))).then(() => send(later))
+    const written = Promise.all(keys.map(k => writes.get(k) ?? Promise.resolve())).then(() => send(later))
     const tail = written.then(() => undefined, () => undefined)
     for (const k of keys) writes.set(k, tail)
     void tail.then(() => {
@@ -227,63 +227,19 @@ async function move(record: VectorRecord, target: BoardTarget) {
     const renumbered: { id: string | number, position: number }[] = []
 
     if (position.value) {
-        const place = () => placement(others.map(c => ({ id: c.id, position: Number(c[position.value!] ?? 0) })), target.index)
-        let placed = place()
-        // a placement that runs past the loaded cards could collide with the
-        // next page's: load it first (it only appends, so the index holds)
-        while (placed.reachesEnd && state[target.column]?.hasMore) {
-            const own = generation
-            const page = state[target.column]!.page
-            await loadColumn(toColumn, true)
-            // the board reloaded meanwhile, or the page did not load (already said): no move
-            if (own !== generation || state[target.column]!.page === page) return
-            others = cardsIn(target.column, record)
-            placed = place()
-        }
-        values[position.value] = placed.position
-        renumbered.push(...placed.renumbered)
+        const placing = await placeAmong(record, target, toColumn, others)
+        if (!placing) return
+        others = placing.others
+        values[position.value] = placing.placed.position
+        renumbered.push(...placing.placed.renumbered)
     }
 
     const shown = generation
-
-    // the move as it will be: out of its column, into the other at its index (the top without a position)
-    const moved = { ...record, ...values }
-    const into = [...others]
-    into.splice(position.value ? target.index : 0, 0, moved)
-    for (const r of renumbered) {
-        const i = into.findIndex(c => c.id === r.id)
-        if (i !== -1) into[i] = { ...into[i]!, [position.value!]: r.position }
-    }
-    state[target.column]!.items = into
-    if (!sameColumn) {
-        state[from]!.items = cardsIn(from, record)
-        if (state[from]!.total !== null) state[from]!.total! -= 1
-        if (state[target.column]!.total !== null) state[target.column]!.total! += 1
-    }
+    showMove(record, from, target, values, others, renumbered)
     announcement.value = t('list.move.moved', { title: titleOf(record), target: toColumn.label })
 
     // sent once the earlier writes of these cards settle, with the versions they left
-    const turn = inTurn([record.id, ...renumbered.map(r => r.id)], async (later) => {
-        const version = (id: string | number, read: unknown) => {
-            const card = loaded(id)
-            return (card ? card._version : read) as number | undefined
-        }
-        const written = position.value
-            ? (await client.changes([
-                    { id: record.id, version: version(record.id, record._version), values },
-                    ...renumbered.map(r => ({ id: r.id, version: version(r.id, others.find(c => c.id === r.id)?._version), values: { [position.value!]: r.position } })),
-                ])).data
-            : [(await client.update(record.id, values, version(record.id, record._version))).data]
-
-        // the records as the server has them now, their versions included, in whichever column holds them;
-        // a card a later move shows already takes the version alone, which that move's write sends
-        for (const fresh of written) {
-            for (const column of Object.values(state)) {
-                const i = column.items.findIndex(c => c.id === fresh.id)
-                if (i !== -1) column.items[i] = { ...column.items[i]!, ...(later(fresh.id) ? { _version: fresh._version } : fresh) }
-            }
-        }
-    })
+    const turn = inTurn([record.id, ...renumbered.map(r => r.id)], later => writeMove(record, values, others, renumbered, later))
 
     try {
         await turn.written
@@ -293,6 +249,68 @@ async function move(record: VectorRecord, target: BoardTarget) {
             undo(record, from, current, target.column, renumbered.map(r => ({ id: r.id, position: Number(others.find(c => c.id === r.id)?.[position.value!] ?? 0) })), turn.later(record.id))
         }
         notifications.error(moveFailure(error, t('list.move.conflict')))
+    }
+}
+
+/**
+ * Places $record at $target's index among $others, the other cards of
+ * its column. A placement that runs past the loaded cards could collide
+ * with the next page's, so that page loads first (it only appends, so the
+ * index holds). Null when the board reloaded meanwhile or the page did not
+ * load (already said): no move.
+ */
+async function placeAmong(record: VectorRecord, target: BoardTarget, toColumn: BoardColumn, others: VectorRecord[]) {
+    const place = () => placement(others.map(c => ({ id: c.id, position: Number(c[position.value!] ?? 0) })), target.index)
+    let placed = place()
+    while (placed.reachesEnd && state[target.column]?.hasMore) {
+        const own = generation
+        const page = state[target.column]!.page
+        await loadColumn(toColumn, true)
+        if (own !== generation || state[target.column]!.page === page) return null
+        others = cardsIn(target.column, record)
+        placed = place()
+    }
+
+    return { others, placed }
+}
+
+/** The move as it will be: out of its column, into the other at its index (the top without a position). */
+function showMove(record: VectorRecord, from: string, target: BoardTarget, values: Record<string, unknown>, others: VectorRecord[], renumbered: Positioned[]) {
+    const moved = { ...record, ...values }
+    const into = [...others]
+    into.splice(position.value ? target.index : 0, 0, moved)
+    for (const r of renumbered) {
+        const i = into.findIndex(c => c.id === r.id)
+        if (i !== -1) into[i] = { ...into[i]!, [position.value!]: r.position }
+    }
+    state[target.column]!.items = into
+    if (from !== target.column) {
+        state[from]!.items = cardsIn(from, record)
+        if (state[from]!.total !== null) state[from]!.total! -= 1
+        if (state[target.column]!.total !== null) state[target.column]!.total! += 1
+    }
+}
+
+/** Writes a shown move, with the versions the earlier writes of its cards left. */
+async function writeMove(record: VectorRecord, values: Record<string, unknown>, others: VectorRecord[], renumbered: Positioned[], later: (id: string | number) => boolean) {
+    const version = (id: string | number, read: unknown) => {
+        const card = loaded(id)
+        return (card ? card._version : read) as number | undefined
+    }
+    const written = position.value
+        ? (await client.changes([
+                { id: record.id, version: version(record.id, record._version), values },
+                ...renumbered.map(r => ({ id: r.id, version: version(r.id, others.find(c => c.id === r.id)?._version), values: { [position.value!]: r.position } })),
+            ])).data
+        : [(await client.update(record.id, values, version(record.id, record._version))).data]
+
+    // the records as the server has them now, their versions included, in whichever column holds them;
+    // a card a later move shows already takes the version alone, which that move's write sends
+    for (const fresh of written) {
+        for (const column of Object.values(state)) {
+            const i = column.items.findIndex(c => c.id === fresh.id)
+            if (i !== -1) column.items[i] = { ...column.items[i]!, ...(later(fresh.id) ? { _version: fresh._version } : fresh) }
+        }
     }
 }
 

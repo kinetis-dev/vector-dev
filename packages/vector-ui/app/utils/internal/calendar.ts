@@ -166,8 +166,7 @@ export function toEvents(records: VectorRecord[], calendar: VectorCalendar, type
     for (const record of records) {
         const start = record[calendar.start]
         if (typeof start !== 'string' || start === '') continue
-        const rawEnd = calendar.end ? record[calendar.end] : null
-        const end = typeof rawEnd === 'string' && rawEnd !== '' ? rawEnd : start
+        const end = endOf(record, calendar, start)
 
         if (calendar.allDay) {
             const first = dayOf(start, type)
@@ -181,6 +180,13 @@ export function toEvents(records: VectorRecord[], calendar: VectorCalendar, type
     }
 
     return events
+}
+
+/** The stored end of $record's event, or $start when the calendar has no end field or the record no end. */
+function endOf(record: VectorRecord, calendar: VectorCalendar, start: string): string {
+    const end = calendar.end ? record[calendar.end] : null
+
+    return typeof end === 'string' && end !== '' ? end : start
 }
 
 /** Where an event is dropped: a day, and in a week or day grid's hours the minute of that day. */

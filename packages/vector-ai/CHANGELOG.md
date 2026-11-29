@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-29
+
+### Changed
+
+- Requires `kinetis/neuron` ^1.3.5, `kinetis/aws-sigv4` ^1.3.9 and
+  `kinetis/revolt-http-client` ^1.9.3.
+
 ## [0.5.0] - 2026-11-26
 
 ### Changed

@@ -263,9 +263,11 @@ const writes = new Map<string | number, Promise<void>>()
 /** Shows the event moved at once, then writes it; a refusal puts it back and says why. */
 async function write(item: Dragged, target: CalendarDrop) {
     const record = item.event.record
+    // an all-day calendar keeps each event's time of day
+    const shift: CalendarDrop = calendar.value.allDay ? { ...target, minutes: null } : target
     const values = item.mode === 'resize'
         ? resizeValues(record, calendar.value, target, zoom.value.intervalMinutes)
-        : shiftValues(record, calendar.value, type.value, calendar.value.allDay ? { ...target, minutes: null } : target)
+        : shiftValues(record, calendar.value, type.value, shift)
     if (!values) return
 
     records.value = records.value.map(r => r.id === record.id ? { ...r, ...values } : r)

@@ -26,7 +26,8 @@ const MODE_ICONS: Record<VectorListMode, string> = { table: 'mdi-table', calenda
 function relocate(next: VectorListLocation) {
     const rest = Object.fromEntries(Object.entries(route.query).filter(([key]) => !['view', 'calendar', 'date'].includes(key)))
     const to = { query: { ...rest, ...locationQuery(next) } }
-    void (next.mode === location.value.mode ? router.replace(to) : router.push(to))
+    const navigation = next.mode === location.value.mode ? router.replace(to) : router.push(to)
+    navigation.catch(() => undefined)
 }
 
 useHead({ title: () => resource.value?.label ?? '' })

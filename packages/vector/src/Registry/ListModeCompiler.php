@@ -196,27 +196,60 @@ final class ListModeCompiler
      */
     public static function without(array $data, array $hidden, string $title): array
     {
-        $gone = static fn (?string $name): bool => $name !== null && in_array($name, $hidden, true);
         $calendar = $data['calendar'] ?? null;
         $board = $data['board'] ?? null;
 
         if (is_array($calendar)) {
-            $data['calendar'] = $gone($calendar['start']) ? null : [
-                ...$calendar,
-                'end' => $gone($calendar['end']) ? null : $calendar['end'],
-                'color' => $gone($calendar['color']) ? null : $calendar['color'],
-                'title' => $gone($calendar['title']) ? $title : $calendar['title'],
-            ];
+            $data['calendar'] = self::calendarWithout($calendar, $hidden, $title);
         }
 
         if (is_array($board)) {
-            $data['board'] = $gone($board['field']) ? null : [
-                ...$board,
-                'position' => $gone($board['position']) ? null : $board['position'],
-                'title' => $gone($board['title']) ? $title : $board['title'],
-            ];
+            $data['board'] = self::boardWithout($board, $hidden, $title);
         }
 
         return $data;
+    }
+
+    /**
+     * @param array<array-key, mixed> $calendar
+     * @param list<string> $hidden
+     * @return array<array-key, mixed>|null
+     */
+    private static function calendarWithout(array $calendar, array $hidden, string $title): ?array
+    {
+        if (self::gone($calendar['start'], $hidden)) {
+            return null;
+        }
+
+        return [
+            ...$calendar,
+            'end' => self::gone($calendar['end'], $hidden) ? null : $calendar['end'],
+            'color' => self::gone($calendar['color'], $hidden) ? null : $calendar['color'],
+            'title' => self::gone($calendar['title'], $hidden) ? $title : $calendar['title'],
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $board
+     * @param list<string> $hidden
+     * @return array<array-key, mixed>|null
+     */
+    private static function boardWithout(array $board, array $hidden, string $title): ?array
+    {
+        if (self::gone($board['field'], $hidden)) {
+            return null;
+        }
+
+        return [
+            ...$board,
+            'position' => self::gone($board['position'], $hidden) ? null : $board['position'],
+            'title' => self::gone($board['title'], $hidden) ? $title : $board['title'],
+        ];
+    }
+
+    /** @param list<string> $hidden */
+    private static function gone(?string $name, array $hidden): bool
+    {
+        return $name !== null && in_array($name, $hidden, true);
     }
 }

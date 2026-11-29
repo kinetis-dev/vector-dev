@@ -23,6 +23,14 @@ export interface Positioned {
     position: number
 }
 
+/** The position right after $before, or one before $after when it is the first card, or 0 in an empty column. */
+function besidePosition(before: Positioned | undefined, after: Positioned | undefined): number {
+    if (before) return before.position + 1
+    if (after) return after.position - 1
+
+    return 0
+}
+
 /**
  * Where a card dropped at $index of a column's $cards (the moved card
  * not among them) goes: right after the card before it (0 at the top of
@@ -36,9 +44,7 @@ export interface Positioned {
  * position given here.
  */
 export function placement(cards: Positioned[], index: number): { position: number, renumbered: Positioned[], reachesEnd: boolean } {
-    const before = cards[index - 1]
-    const after = cards[index]
-    let position = before ? before.position + 1 : (after ? after.position - 1 : 0)
+    let position = besidePosition(cards[index - 1], cards[index])
     if (position < 0) position = 0
 
     const renumbered: Positioned[] = []
