@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A record's audit never shows a password field's change, whatever the
   policy says, and its entries carry `resource` and `recordId`.
 - A revert of an entry that does not exist says *No audit entry*.
+- An audit entry no longer records the resource's updated-at stamp,
+  which every save sets: an update lists only what it changed, a create
+  keeps its created-at stamp, and a save that changes nothing else
+  records no entry.
 
 ## [0.20.1] - 2026-11-29
 

@@ -9,7 +9,10 @@ there is one. Creates, updates, reverts and membership changes carry the
 field-level changes the writer observed, each value as the record
 serialized it, so `GET /vector/r/{resource}/{id}/audit` answers a JSON
 object as an object; deletes, restores and action runs are recorded as
-the event alone (`action:<name>` for an action). A
+the event alone (`action:<name>` for an action). The resource's
+updated-at stamp is never recorded, since every save sets it: a create
+keeps its created-at stamp, and a save that changes nothing else
+records no entry. A
 record's **Audit** shows it, limited to the fields the viewer may see,
 each value drawn as the record page draws that field, and each change
 named by who made it. The **Audit** page shows it across resources
