@@ -62,6 +62,18 @@ and uploads it under the picked file's name, through the same size check
 and upload as any other file. **Cancel** uploads nothing and leaves the
 field as it was.
 
+```{figure} ../_static/screenshots/fields/image-crop-light.png
+:alt: The cropper over a picked image on the product form: buttons for 1:1, 4:3 and Free with 1:1 chosen, and a centred square crop box with a handle at each corner
+:class: only-light
+:figclass: only-light
+```
+
+```{figure} ../_static/screenshots/fields/image-crop-dark.png
+:alt: The cropper over a picked image on the product form: buttons for 1:1, 4:3 and Free with 1:1 chosen, and a centred square crop box with a handle at each corner
+:class: only-dark
+:figclass: only-dark
+```
+
 A gif or avif is uploaded as picked, without the cropper: drawing a gif
 would drop its animation, and browsers cannot all encode avif.
 Images added to a rich-text field through its `imageField()` are not
