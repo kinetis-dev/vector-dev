@@ -1148,6 +1148,48 @@ final readonly class ResourceService
     }
 
     /**
+     * Which of $ids, audit record ids of $resource, this user may see as
+     * show() decides it (the resource's scope() applied, trashed records
+     * included, its policy's `view` allowing) and which name no record of
+     * $resource any longer, whoever asks. An id in neither names a record
+     * kept from this user. One statement for the records in sight, one
+     * per relation field they show, and one for whether the others exist.
+     *
+     * @param list<string> $ids
+     * @return array{visible: list<string>, gone: list<string>}
+     */
+    public function sighted(ResourceDescriptor $resource, array $ids): array
+    {
+        $keys = [];
+
+        foreach (array_unique($ids) as $id) {
+            if ($resource->primaryKeyType() !== 'int' || preg_match('/^-?\d{1,18}$/D', $id) === 1) {
+                $keys[$id] = $resource->primaryKeyType() === 'int' ? (int) $id : $id;
+            }
+        }
+
+        $policy = $this->policy($resource);
+        $visible = [];
+
+        foreach ($this->records($resource, array_values($keys)) as $id => $record) {
+            if ($this->gate->allows($this->user, static fn (CurrentUserInterface $user): bool|AuthorizationResponse => $policy->view($user, $record))) {
+                $visible[] = (string) $id;
+            }
+        }
+
+        $unseen = array_values(array_diff_key($keys, array_flip($visible)));
+        $column = $resource->primaryKeyColumn();
+        $existing = $unseen === [] ? [] : array_map(
+            static fn (array $row): string => (string) $row[$column],
+            $this->baseQuery($resource, null, scoped: false)->select($column)->whereIn($column, $unseen)->get(),
+        );
+        // an id no key could be (not a number, for a numeric key) names no record either
+        $gone = array_values(array_diff(array_unique($ids), $visible, $existing));
+
+        return ['visible' => $visible, 'gone' => $gone];
+    }
+
+    /**
      * The per-record decisions a client needs to offer the right buttons.
      *
      * @param array<string, mixed> $record

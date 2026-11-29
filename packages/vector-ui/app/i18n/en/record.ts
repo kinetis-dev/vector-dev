@@ -35,14 +35,15 @@ export default {
         started: 'You are now acting as {title}.',
     },
     audit: {
-        title: 'History',
-        byUser: 'by user {actor}',
+        title: 'Audit',
+        byUser: 'by {actor}',
         impersonatedBy: '(as impersonated by {impersonator})',
+        noChanges: 'No field changes recorded.',
         empty: 'No recorded changes.',
         revert: 'Revert',
         revertLabel: 'Revert this change',
         revertTitle: 'Revert this change?',
-        revertText: 'Puts back the earlier value of {fields}. The revert is recorded in the history too.',
+        revertText: 'Puts back the earlier value of {fields}. The revert is recorded in the audit too.',
         reverted: 'Change reverted.',
         via: 'via {origin}',
         origin: {

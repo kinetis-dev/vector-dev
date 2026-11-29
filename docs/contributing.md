@@ -52,9 +52,9 @@ the change:
 docker compose exec app composer update kinetis/vector kinetis/vector-ai
 ```
 
-`kinetis/vector-ai` requires `kinetis/vector` `^0.20`; the demo requires
-the path-installed `kinetis/vector` as `dev-main as 0.20.0` so it
-satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.5.0`
+`kinetis/vector-ai` requires `kinetis/vector` `^0.21`; the demo requires
+the path-installed `kinetis/vector` as `dev-main as 0.21.0` so it
+satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.6.0`
 so it resolves at its released version too.
 
 ## Tests
@@ -128,7 +128,7 @@ docker compose run --rm -e VECTOR_SCREENSHOTS=1 -e VECTOR_E2E_FAKE_AI=1 e2e test
 Before it opens a page, the spec makes what the seed does not, through
 the admin API as `e2e@vector.local` (`demo/e2e/support/screenshot-data.ts`):
 
-- a History for SKU-00014: a price edit, its publishing and an
+- an Audit for SKU-00014: a price edit, its publishing and an
   *Adjust stock* run;
 - the saved views *Low stock* (shared) and *Drafts*;
 - a finished Excel export of the products, and a tags import with one

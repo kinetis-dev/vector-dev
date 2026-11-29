@@ -98,7 +98,7 @@ final readonly class RecordWriter
         $id = $this->writer->read($entity, $resource->primaryKeyField());
         $this->log($resource, 'create', [$id]);
         $record = $this->reader->written($resource, (string) $id);
-        $this->audit->record($resource->slug(), [(string) $id], 'create', self::auditable($record), (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
+        $this->audit->record($resource->slug(), [(string) $id], 'create', self::auditable($resource, $record), (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
 
         return $record;
     }
@@ -125,7 +125,7 @@ final readonly class RecordWriter
     {
         $current = $this->reader->show($resource, $id);
         $entry = $this->audit->find($resource->slug(), $id, $entryId)
-            ?? throw new RecordNotFoundException("No history entry {$entryId} for this {$resource->labelSingular()}.");
+            ?? throw new RecordNotFoundException("No audit entry {$entryId} for this {$resource->labelSingular()}.");
 
         if (!in_array($entry['event'], ['update', 'revert'], true)) {
             throw ValidationException::fromViolations([new Violation(['entry'], 'not_revertable', "is a {$entry['event']}; only an update can be reverted.")]);
@@ -231,7 +231,7 @@ final readonly class RecordWriter
         $this->finishRepeaters($plans);
         $this->log($resource, 'update', [$id]);
         $record = $this->reader->written($resource, $id);
-        $changes = self::diff(self::auditable($current), self::auditable($record));
+        $changes = self::diff(self::auditable($resource, $current), self::auditable($resource, $record));
 
         if ($changes !== []) {
             $this->audit->record($resource->slug(), [$id], $event, $changes, (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
@@ -645,11 +645,11 @@ final readonly class RecordWriter
         $actor = (string) $this->user->id();
 
         foreach ($created as $id) {
-            $this->audit->record($child->slug(), [$id], 'create', self::auditable($after[$id] ?? []), $actor, $this->impersonator(), $this->actor->origin);
+            $this->audit->record($child->slug(), [$id], 'create', self::auditable($child, $after[$id] ?? []), $actor, $this->impersonator(), $this->actor->origin);
         }
 
         foreach ($updated as $id => $before) {
-            $changes = self::diff(self::auditable($before), self::auditable($after[(string) $id] ?? $before));
+            $changes = self::diff(self::auditable($child, $before), self::auditable($child, $after[(string) $id] ?? $before));
 
             if ($changes !== []) {
                 $this->audit->record($child->slug(), [(string) $id], 'update', $changes, $actor, $this->impersonator(), $this->actor->origin);
@@ -759,7 +759,7 @@ final readonly class RecordWriter
         $after = $this->reader->records($resource, array_keys($entities), scoped: false);
 
         foreach ($before as $id => $current) {
-            $changes = self::diff(self::auditable($current), self::auditable($after[(string) $id] ?? $current));
+            $changes = self::diff(self::auditable($resource, $current), self::auditable($resource, $after[(string) $id] ?? $current));
 
             if ($changes !== []) {
                 $this->audit->record($resource->slug(), [(string) $id], 'update', $changes, (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
@@ -820,7 +820,7 @@ final readonly class RecordWriter
 
         foreach ($prepared as $item) {
             $record = $after[$item['id']] ?? $item['before'];
-            $changes = self::diff(self::auditable($item['before']), self::auditable($record));
+            $changes = self::diff(self::auditable($resource, $item['before']), self::auditable($resource, $record));
 
             if ($changes !== []) {
                 $this->audit->record($resource->slug(), [$item['id']], 'update', $changes, (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
@@ -1459,14 +1459,21 @@ final readonly class RecordWriter
     }
 
     /**
-     * The serialized record without what is not a field value.
+     * The serialized record without what is not a field value, nor the
+     * resource's updated-at stamp: every save sets it, so it records no
+     * change of its own, and a save that changes nothing else records no
+     * entry. The created-at stamp stays.
      *
      * @param array<string, mixed> $record
      * @return array<string, mixed>
      */
-    private static function auditable(array $record): array
+    private static function auditable(ResourceDescriptor $resource, array $record): array
     {
         unset($record['_trashed'], $record['_version']);
+
+        if (($updated = $resource->timestamps()['updated']) !== null) {
+            unset($record[$updated]);
+        }
 
         return $record;
     }

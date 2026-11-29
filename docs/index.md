@@ -48,7 +48,8 @@ html[data-theme="dark"] .bd-article section > p > strong:only-child { color: #F5
 
 - Actions with their own dialogs, run on one record, a selection, or
   every record a filter matches, directly or as a background job.
-- A field-level history of every change, with one-click revert.
+- A field-level audit of every change, with one-click revert, and an
+  audit page across resources for whoever you let browse it.
 - Impersonation, logged with both identities.
 
 **Yours to control**

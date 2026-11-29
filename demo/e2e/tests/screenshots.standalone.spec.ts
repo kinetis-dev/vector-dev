@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { API, Api, expect, FAKE_AI, FAKE_AI_NEEDED, test } from '../support/fixtures'
-import { DELIVERY_NOTE, HISTORY_PRODUCT, prepareScreenshotData, PROMOTED_PRODUCT, SHIPPED_ORDER } from '../support/screenshot-data'
+import { DELIVERY_NOTE, AUDIT_PRODUCT, prepareScreenshotData, PROMOTED_PRODUCT, SHIPPED_ORDER } from '../support/screenshot-data'
 import type { Locator, Page } from '@playwright/test'
 
 // The documentation's screenshots, not a test: docs/_static/screenshots/
@@ -18,7 +18,7 @@ import type { Locator, Page } from '@playwright/test'
 // suite account's preferences and resets the Languages settings, so every
 // page is in English.
 //
-// What `demo:seed --fresh` does not make (a product's history, saved
+// What `demo:seed --fresh` does not make (a product's audit, saved
 // views, finished jobs and their notifications) is made first, through the
 // admin API (support/screenshot-data.ts), and only what is missing: a
 // second run adds nothing. The capture itself then only reads: no form or
@@ -250,12 +250,22 @@ test.describe('docs screenshots', () => {
         await pair(page, 'product-record')
     })
 
-    test('product history', async ({ admin: page }) => {
-        await page.goto(`r/products/${HISTORY_PRODUCT}`)
-        const history = main(page).locator('.v-card').filter({ has: page.locator('.v-card-title', { hasText: /^History$/ }) })
-        await expect(history.locator('.v-timeline-item')).toHaveCount(3)
-        await history.scrollIntoViewIfNeeded()
-        await pair(page, 'product-history', history, 16)
+    test('product audit', async ({ admin: page }) => {
+        await page.goto(`r/products/${AUDIT_PRODUCT}`)
+        const audit = main(page).locator('.v-card').filter({ has: page.locator('.v-card-title', { hasText: /^Audit$/ }) })
+        await expect(audit.locator('.v-timeline-item')).toHaveCount(3)
+        await audit.scrollIntoViewIfNeeded()
+        await pair(page, 'product-audit', audit, 16)
+    })
+
+    test('audit page', async ({ admin: page }) => {
+        await page.goto('audit')
+        const table = main(page).locator('[data-audit-layout="table"]')
+        await expect(table.locator('[data-audit-entry]').first()).toBeVisible()
+        // the newest update opened in place, to show what it changed
+        await table.locator('tr[data-audit-entry]').filter({ has: page.locator('[data-audit-event]', { hasText: /^update$/ }) }).first().locator('[data-audit-toggle]').click()
+        await expect(table.locator('[data-audit-detail]')).toHaveCount(1)
+        await pair(page, 'audit-page')
     })
 
     test('product form', async ({ admin: page }) => {

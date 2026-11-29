@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: '監査ログ',
+    loading: '監査ログを読み込み中…',
+    noAccess: 'このアカウントには監査ログを表示する権限がありません。',
+    empty: 'このフィルターに一致する監査エントリはありません。',
+    loadMore: 'さらに読み込む',
+    showChanges: '変更内容を表示',
+    hideChanges: '変更内容を隠す',
+    recordGone: 'このレコードはもう存在しません。',
+    columns: {
+        time: '日時',
+        actor: '実行者',
+        resource: 'リソース',
+        record: 'レコード',
+        event: 'イベント',
+        origin: '経路',
+        fields: '変更されたフィールド',
+    },
+    filters: {
+        resource: 'リソース',
+        record: 'レコード ID',
+        recordNeedsResource: 'レコードで絞り込むには、リソースを1つだけ選んでください。',
+        event: 'イベント',
+        actor: '実行者 ID',
+        origin: '経路',
+        from: '開始日',
+        to: '終了日',
+        impersonated: '代理操作のみ',
+        apply: '適用',
+        clear: 'クリア',
+    },
+}

@@ -35,14 +35,15 @@ export default {
         started: 'Artık {title} olarak işlem yapıyorsunuz.',
     },
     audit: {
-        title: 'Geçmiş',
-        byUser: 'kullanıcı: {actor}',
+        title: 'Denetim',
+        byUser: 'yapan: {actor}',
         impersonatedBy: '(kimliğine bürünen: {impersonator})',
+        noChanges: 'Kayıtlı alan değişikliği yok.',
         empty: 'Kayıtlı değişiklik yok.',
         revert: 'Geri al',
         revertLabel: 'Bu değişikliği geri al',
         revertTitle: 'Bu değişiklik geri alınsın mı?',
-        revertText: 'Şu alanların önceki değerini geri getirir: {fields}. Geri alma işlemi de geçmişe kaydedilir.',
+        revertText: 'Şu alanların önceki değerini geri getirir: {fields}. Geri alma işlemi de denetime kaydedilir.',
         reverted: 'Değişiklik geri alındı.',
         via: '{origin} üzerinden',
         origin: {

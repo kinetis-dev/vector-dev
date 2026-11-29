@@ -215,7 +215,7 @@ one) and a `KeyValue` value a `stdClass` of strings. A field's own rules
 check the value as sent, which holds a `stdClass` for every JSON object
 of a REST body, of the `values` of the MCP `vector_create` and
 `vector_update` tools, and of a value a revert puts back from the
-history.
+audit.
 
 An action's or a settings group's `Json` and `KeyValue` inputs have no
 property and keep their objects the same way: a `Json` input is a
@@ -236,7 +236,7 @@ field's value, and a JSON repeater's rows, are written to the record's
 column on the entity's connection and to `vector_audit` on Vector's own
 connection, which wraps the value in two more levels (`{field: {from,
 to}}`). They are also answered: a JSON answer is encoded 512 levels
-deep at most, and a record's history wraps a value in five. So a value
+deep at most, and a record's audit wraps a value in five. So a value
 nests at most the least of:
 
 - the levels the record's connection stores;

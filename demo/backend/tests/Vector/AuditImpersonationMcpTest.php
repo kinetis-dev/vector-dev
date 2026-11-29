@@ -25,16 +25,16 @@ final class AuditImpersonationMcpTest extends VectorTestCase
         self::assertSame('1', $latest['actorId']);
         self::assertNull($latest['impersonatorId']);
         self::assertNull($latest['origin'], 'a write through the admin is the admin\'s own hand');
-        self::assertSame(['stock', 'updatedAt'], array_keys($latest['changes']));
+        // the writer stamps updatedAt on every save: it is no change of its own
+        self::assertSame(['stock'], array_keys($latest['changes']));
         self::assertSame((int) $product['stock'], $latest['changes']['stock']['from']);
         self::assertSame((int) $product['stock'] + 7, $latest['changes']['stock']['to']);
 
-        // the trail is the newest 100 entries, so a new one is told by its id, not by the count
+        // a save that changes nothing but the stamp records no entry; the trail is the newest 100, so the newest id tells
         $this->client->request('PATCH', "/vector/r/products/{$id}", body: ['name' => $product['name']], headers: $this->adminHeaders())->assertOk();
         $again = $this->client->get("/vector/r/products/{$id}/audit", headers: $this->adminHeaders())->assertOk()->json();
         self::assertIsArray($again);
-        self::assertGreaterThan($latest['id'], $again['data'][0]['id'], 'only updatedAt changed, which the writer stamps; that is a change too');
-        self::assertSame(['updatedAt'], array_keys($again['data'][0]['changes']));
+        self::assertSame($latest['id'], $again['data'][0]['id'], 'a save that changed nothing recorded an entry');
 
         (new Query($link))->table('products')->where('id', '=', $id)->update(['stock' => (int) $product['stock']]);
         $this->client->get('/vector/r/products/999999/audit', headers: $this->adminHeaders())->assertNotFound();

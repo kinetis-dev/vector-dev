@@ -6,7 +6,7 @@ import { ADMIN, expect, FAKE_AI, FAKE_AI_NEEDED, test } from '../support/fixture
 // answers a restocking request by reading products#9 with vector_get and
 // proposing its stock with vector_update. The proposal shows as a card
 // with the change field by field; approving it writes the change as the
-// admin, which History shows "via assistant", and the assistant then
+// admin, which the record's Audit shows "via assistant", and the assistant then
 // acknowledges the decision. A second proposal is rejected and changes
 // nothing. Needs the stack configured with the fake provider
 // (backend/.env: VECTOR_AI_PROVIDERS=demo, VECTOR_AI_DEMO_TYPE=fake);
@@ -74,9 +74,9 @@ test.describe('AI, the assistant proposing changes', () => {
         expect(latest!.actorId).toBe(String(admin.id))
         expect(latest!.origin).toBe('assistant')
 
-        // History says so
+        // the record's Audit says so
         await page.reload()
-        const history = page.locator('.v-card').filter({ has: page.locator('.v-card-title', { hasText: /^History$/ }) })
+        const history = page.locator('.v-card').filter({ has: page.locator('.v-card-title', { hasText: /^Audit$/ }) })
         await expect(history.locator('[data-audit-origin="assistant"]').first()).toHaveText('via assistant')
 
         // a second proposal, rejected: nothing changes (the reload started a new conversation, the drawer closed)

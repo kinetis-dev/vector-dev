@@ -35,14 +35,15 @@ export default {
         started: 'Sie handeln jetzt als {title}.',
     },
     audit: {
-        title: 'Verlauf',
-        byUser: 'von Benutzer {actor}',
+        title: 'Prüfprotokoll',
+        byUser: 'von {actor}',
         impersonatedBy: '(ausgeführt von {impersonator})',
+        noChanges: 'Keine Feldänderungen aufgezeichnet.',
         empty: 'Keine aufgezeichneten Änderungen.',
         revert: 'Zurücksetzen',
         revertLabel: 'Diese Änderung zurücksetzen',
         revertTitle: 'Diese Änderung zurücksetzen?',
-        revertText: 'Stellt den früheren Wert von {fields} wieder her. Das Zurücksetzen wird ebenfalls im Verlauf festgehalten.',
+        revertText: 'Stellt den früheren Wert von {fields} wieder her. Das Zurücksetzen wird ebenfalls im Prüfprotokoll festgehalten.',
         reverted: 'Änderung zurückgesetzt.',
         via: 'über {origin}',
         origin: {

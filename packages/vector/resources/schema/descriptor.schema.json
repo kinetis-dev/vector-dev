@@ -60,6 +60,7 @@
             "description": "What this user's admin can do. Besides the built-in keys, a package's #[ShellContributor] publishes its own object under the contributor's name.",
             "type": "object",
             "required": [
+                "audit",
                 "impersonation",
                 "queue",
                 "queues",
@@ -67,6 +68,10 @@
                 "queueMetrics"
             ],
             "properties": {
+                "audit": {
+                    "description": "Whether the audit across resources (/vector/audit) is there for this user: the application's AuditPolicyInterface lets them view, which Vector's own default never does. False hides the Audit page, and GET /vector/audit answers 403.",
+                    "type": "boolean"
+                },
                 "impersonation": {
                     "type": "boolean"
                 },

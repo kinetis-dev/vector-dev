@@ -92,7 +92,7 @@ Run it on the stock data set (`demo:seed --fresh`) with the flaky
 queue jobs (`demo:queue-flaky --count=20 --failure=40`) failed.
 
 First, in a `beforeAll`, `support/screenshot-data.ts` makes through the
-API what the seed does not: SKU-00014's history, the saved views *Low
+API what the seed does not: SKU-00014's audit, the saved views *Low
 stock* (shared) and *Drafts*, and a finished export and import with
 their notifications. It writes only what is missing, so a second run
 adds nothing. None of the views is a default, which would open the

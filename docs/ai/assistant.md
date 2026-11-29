@@ -37,15 +37,29 @@ range) gets none.
 
 ## Tools and limits
 
-The model has six read tools, called in process ({doc}`/mcp`):
+The model has seven read tools, called in process ({doc}`/mcp`):
 `vector_resources`, `vector_describe`, `vector_query`,
-`vector_aggregate`, `vector_get` and `vector_widget`, plus four write
-tools that only propose ({ref}`ai-approvals`). Every call is governed:
+`vector_aggregate`, `vector_get`, `vector_widget` and `vector_audit`,
+plus four write tools that only propose ({ref}`ai-approvals`). Every
+call is governed:
 
 - **Page size.** `vector_query` is clamped: `page` to 20, and `perPage`
   to 25, or with `fields` naming n fields to min(200, ⌊1000 / n⌋) (200
   rows of up to five fields, 100 of ten). With no `perPage`, it gets
   that maximum, or the resource's `maxPerPage()` if fewer.
+  `vector_audit` reads at most 25 entries a page; its cursor has no page
+  number to clamp, so the tool budget bounds how far it reads.
+- **The audit.** `vector_audit` answers who changed what, and when. It
+  only reads: there is no revert through it, and it answers only where
+  the application's audit policy lets the user browse the audit
+  ({doc}`/audit`). Besides the cut every viewer gets, the model is sent
+  only entries of resources it may be told of, each change's earlier
+  and later value cut to the fields it may be sent ({ref}`ai-boundary`),
+  and never an entry of no resource (a queue or a provider key);
+  `omittedEntries` counts those left out. Who made a change is sent as
+  `actorId` and `impersonatorId` only, never their names: to name a
+  user, the model reads them from the resource that holds your users,
+  under the same rules.
 - **Kept fields.** Filtering, sorting, grouping, projecting or searching
   on a field kept from the model ({ref}`ai-boundary`) is refused: *this
   call filters or sorts on a field that is not available to the
@@ -131,7 +145,7 @@ Vector's policy, validation, version check, hooks and audit all apply.
 The card then shows the tool's answer, or Vector's refusal, or:
 
 - *The change failed, but it may have been made before it did. Check
-  the record's History.* when the tool threw, since the write may have
+  the record's Audit.* when the tool threw, since the write may have
   committed;
 - *This proposal names a tool the assistant may not propose; nothing
   was changed.* for a row naming a tool other than the four writes.
@@ -140,14 +154,14 @@ One conditional update moves a row out of `pending`, so of two requests
 only one wins and nothing runs twice. A row still `executing` ten
 minutes after approval (its worker died, or its request was cut off) is
 marked `failed` by the next decision, with *The outcome is unknown: the
-request that ran it did not finish. Check the record's History.*,
+request that ran it did not finish. Check the record's Audit.*,
 answered as a `409`, and never runs again.
 
 ### The turn after a decision
 
 The next turn carries the decision. The server reads the outcome from
 the row, through the boundary, and the assistant reports it, or, for an
-unknown outcome, points to the record's History. A refusal is never
+unknown outcome, points to the record's Audit. A refusal is never
 quoted to the model, since it can quote record values: a validation
 refusal is told as *Vector refused the change: some values did not pass
 validation.*, with each failed field's name and rule code that the
@@ -160,13 +174,13 @@ assistant turn before the decision, because providers such as Bedrock
 refuse roles that do not alternate. A replayed or edited conversation
 cannot cause a second write.
 
-### History and reloads
+### Audit and reloads
 
 Audit rows of an approved change carry `origin = 'assistant'`, shown in
-History as *via assistant* ({doc}`/audit`). `vector_ai_approvals` links
+the record's Audit as *via assistant* ({doc}`/audit`). `vector_ai_approvals` links
 them by actor and time; Vector's rows do not store the approval's id.
 
 Once it ran, an open list of that resource and an open show page of each
-record it changed (or an action ran on) reload, History included. An
+record it changed (or an action ran on) reload, its Audit included. An
 open edit page does not, so typed input is kept, and saving it is
 refused as stale.

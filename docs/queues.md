@@ -173,7 +173,9 @@ admins mutate ({doc}`demo`).
 
 Every retry, forget, prune and clear writes to Vector's audit trail
 ({doc}`audit`) under the resource `vector-queues` (prefixed to keep it apart from your own resources), with the actor and any
-impersonator. No entry carries a job argument.
+impersonator. No entry carries a job argument. The **Audit** page shows
+these entries only to a user the dashboard is there for
+([Entries of no resource](audit.md#entries-of-no-resource)).
 
 ## The admin page
 

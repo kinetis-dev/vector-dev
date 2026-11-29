@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'Аудит',
+    loading: 'Загрузка аудита…',
+    noAccess: 'Вашей учётной записи недоступен аудит.',
+    empty: 'Нет записей аудита, подходящих под эти фильтры.',
+    loadMore: 'Загрузить ещё',
+    showChanges: 'Показать изменения',
+    hideChanges: 'Скрыть изменения',
+    recordGone: 'Эта запись больше не существует.',
+    columns: {
+        time: 'Время',
+        actor: 'Исполнитель',
+        resource: 'Ресурс',
+        record: 'Запись',
+        event: 'Событие',
+        origin: 'Источник',
+        fields: 'Изменённые поля',
+    },
+    filters: {
+        resource: 'Ресурс',
+        record: 'ID записи',
+        recordNeedsResource: 'Выберите ровно один ресурс, чтобы фильтровать по записи.',
+        event: 'Событие',
+        actor: 'ID исполнителя',
+        origin: 'Источник',
+        from: 'С',
+        to: 'По',
+        impersonated: 'Только действия от чужого имени',
+        apply: 'Применить',
+        clear: 'Сбросить',
+    },
+}

@@ -35,14 +35,15 @@ export default {
         started: 'Тепер ви дієте від імені {title}.',
     },
     audit: {
-        title: 'Історія',
-        byUser: 'користувачем {actor}',
+        title: 'Аудит',
+        byUser: 'виконавець: {actor}',
         impersonatedBy: '(від його імені діяв {impersonator})',
+        noChanges: 'Змін полів не зафіксовано.',
         empty: 'Змін не зафіксовано.',
         revert: 'Відкотити',
         revertLabel: 'Відкотити цю зміну',
         revertTitle: 'Відкотити цю зміну?',
-        revertText: 'Повертає попереднє значення: {fields}. Відкат також записується в історію.',
+        revertText: 'Повертає попереднє значення: {fields}. Відкат також записується в аудит.',
         reverted: 'Зміну відкочено.',
         via: 'через {origin}',
         origin: {

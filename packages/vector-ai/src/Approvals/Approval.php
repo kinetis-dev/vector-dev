@@ -18,14 +18,14 @@ final readonly class Approval
      * worker died, or the request was cut off) is failed with
      * (ApprovalStore::failStale()): the change may or may not have been made.
      */
-    public const string UNKNOWN_OUTCOME = 'The outcome is unknown: the request that ran it did not finish. Check the record\'s History.';
+    public const string UNKNOWN_OUTCOME = 'The outcome is unknown: the request that ran it did not finish. Check the record\'s Audit.';
 
     /**
      * What an execution that threw is failed with: never the exception's
      * text, and never "nothing changed"; the write may have committed
      * before the exception was thrown.
      */
-    public const string MAY_HAVE_CHANGED = 'The change failed, but it may have been made before it did. Check the record\'s History.';
+    public const string MAY_HAVE_CHANGED = 'The change failed, but it may have been made before it did. Check the record\'s Audit.';
 
     /**
      * @param array<string, mixed> $arguments the arguments the model proposed, exactly as the approval will pass them

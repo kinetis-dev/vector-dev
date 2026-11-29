@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-11-29
+
+### Added
+
+- `GET /vector/audit`: the audit across resources, newest first, 50
+  entries a page by cursor, filtered by resource, record (with exactly
+  one resource), event, actor, impersonated, origin and a date range.
+  Its gate is `AuditPolicyInterface`, which the application binds; Vector
+  binds `ClosedAuditPolicy`, so nobody browses it until the application
+  grants it. The descriptor's `capabilities.audit` says whether this
+  user may.
+- Every entry is cut for its viewer: only resources they may list, only
+  records their `scope()` and `view` let them see (one check per
+  resource and page), only fields they may see, never a password. An
+  entry of a record that no longer exists is shown with `linked` false,
+  and without its changes when its resource overrides `scope()`.
+  Entries of no resource follow their feature's own gate, registered in
+  `AuditSources`: the queue dashboard's `vector-queues` entries show to
+  whoever the dashboard is there for.
+- Audit entries name who made them: `actorName` and `impersonatorName`,
+  from the application's `ActorResolverInterface`, on the record's own
+  audit too.
+- The read-only `vector_audit` MCP tool, answering the same page with
+  the same gate and cut.
+- `vector:audit:prune --days=<n>` deletes entries older than `n` days,
+  1000 a statement.
+- The `vector_audit_browse` and `vector_audit_resource_index`
+  migrations: indexes on `vector_audit`'s `created_at`,
+  `(resource, event, id)` and `(resource, id)`. Run `vector:install` and
+  `kinetis migrate`.
+
+### Changed
+
+- A record's audit never shows a password field's change, whatever the
+  policy says, and its entries carry `resource` and `recordId`.
+- A revert of an entry that does not exist says *No audit entry*.
+- An audit entry no longer records the resource's updated-at stamp,
+  which every save sets: an update lists only what it changed, a create
+  keeps its created-at stamp, and a save that changes nothing else
+  records no entry.
+
 ## [0.20.1] - 2026-11-29
 
 ### Changed

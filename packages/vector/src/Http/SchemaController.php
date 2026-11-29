@@ -21,6 +21,7 @@ use Kinetis\Vector\Translation\LocaleResolver;
 use Kinetis\Vector\Auth\ImpersonatedUserInterface;
 use Kinetis\Vector\Auth\ImpersonationInterface;
 use Kinetis\Vector\Auth\ActorContext;
+use Kinetis\Vector\Audit\AuditPolicyInterface;
 use Kinetis\Vector\Queues\Auth\QueueDashboardPolicyInterface;
 use Kinetis\Vector\Queues\QueueDashboard;
 use Kinetis\Vector\Ui\VectorUi;
@@ -97,6 +98,8 @@ final readonly class SchemaController
             'settings' => $groups,
             'dashboards' => $dashboards,
             'capabilities' => [
+                // the audit across resources (/vector/audit): the application's AuditPolicyInterface letting this user view
+                'audit' => $this->auditPolicy()->view($this->actor()),
                 'impersonation' => $this->scope->has(ImpersonationInterface::class) && $this->impersonation()?->canImpersonate($this->user) === true,
                 'queue' => $this->vectorQueue()->available(),
                 // the queue dashboard (/vector/queues): a queue configured and the policy letting this user view;
@@ -200,6 +203,20 @@ final readonly class SchemaController
         }
 
         return $capabilities;
+    }
+
+    private function auditPolicy(): AuditPolicyInterface
+    {
+        $policy = $this->scope->get(AuditPolicyInterface::class);
+
+        return $policy instanceof AuditPolicyInterface ? $policy : throw new \LogicException('AuditPolicyInterface is not bound.');
+    }
+
+    private function actor(): ActorContext
+    {
+        $actor = $this->scope->get(ActorContext::class);
+
+        return $actor instanceof ActorContext ? $actor : throw new \LogicException('ActorContext is not bound.');
     }
 
     private function vectorQueue(): \Kinetis\Vector\Jobs\VectorQueue

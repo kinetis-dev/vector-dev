@@ -33,6 +33,12 @@ final class RecordWriterTest extends VectorTestCase
         self::assertIsInt($id);
         self::assertMatchesRegularExpression('/^\d{4}-/', $created['data']['createdAt'], 'Vector stamped createdAt');
 
+        // the create entry keeps the created stamp, never the updated one, which every save sets
+        $createEntry = $this->auditEntries($id)[0];
+        self::assertSame('create', $createEntry['event']);
+        self::assertArrayHasKey('createdAt', $createEntry['changes']);
+        self::assertArrayNotHasKey('updatedAt', $createEntry['changes']);
+
         // a duplicate unique key lands on the field
         $this->client->post('/vector/r/products', body: [
             'sku' => $sku, 'name' => 'Dup', 'slug' => 'dup-' . $sku, 'status' => 'draft', 'category' => $categoryId,
@@ -45,6 +51,12 @@ final class RecordWriterTest extends VectorTestCase
             ->assertOk()
             ->assertJsonPath('data.name', 'Renamed')
             ->assertJsonPath('data.tags.count', 1);
+
+        // an update's entry holds what it changed, not the updated stamp
+        $updateEntry = $this->auditEntries($id)[0];
+        self::assertSame('update', $updateEntry['event']);
+        self::assertArrayHasKey('name', $updateEntry['changes']);
+        self::assertArrayNotHasKey('updatedAt', $updateEntry['changes']);
 
         // the same stale version now conflicts
         $this->client->request('PATCH', "/vector/r/products/{$id}", body: ['stock' => 9], headers: [...$this->adminHeaders(), 'If-Match' => '"1"'])
@@ -139,6 +151,20 @@ final class RecordWriterTest extends VectorTestCase
         self::assertInstanceOf(MysqlLink::class, $link);
 
         return $link;
+    }
+
+    /**
+     * A product's audit, newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function auditEntries(int $id): array
+    {
+        $trail = $this->client->get("/vector/r/products/{$id}/audit", headers: $this->adminHeaders())->assertOk()->json();
+        self::assertIsArray($trail);
+        self::assertIsList($trail['data']);
+
+        return $trail['data'];
     }
 
     private function firstId(string $table): int

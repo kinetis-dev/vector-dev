@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'Auditoria',
+    loading: 'Carregando a auditoria…',
+    noAccess: 'Sua conta não pode ver a auditoria.',
+    empty: 'Nenhuma entrada de auditoria corresponde a estes filtros.',
+    loadMore: 'Carregar mais',
+    showChanges: 'Mostrar as alterações',
+    hideChanges: 'Ocultar as alterações',
+    recordGone: 'Este registro não existe mais.',
+    columns: {
+        time: 'Hora',
+        actor: 'Autor',
+        resource: 'Recurso',
+        record: 'Registro',
+        event: 'Evento',
+        origin: 'Origem',
+        fields: 'Campos alterados',
+    },
+    filters: {
+        resource: 'Recurso',
+        record: 'ID do registro',
+        recordNeedsResource: 'Escolha exatamente um recurso para filtrar por registro.',
+        event: 'Evento',
+        actor: 'ID do autor',
+        origin: 'Origem',
+        from: 'De',
+        to: 'Até',
+        impersonated: 'Somente personificações',
+        apply: 'Aplicar',
+        clear: 'Limpar',
+    },
+}

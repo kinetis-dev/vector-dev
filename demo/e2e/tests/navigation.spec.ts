@@ -10,8 +10,7 @@ test.describe('the shell', () => {
         await expect(page.getByRole('main').getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible()
         const drawer = page.getByRole('navigation', { name: 'Main' })
         for (const group of ['Access', 'Catalog', 'Sales', 'Support']) {
-            // .first(): an extension's page may add its own section of the same name (the demo's Stock overview is under Catalog)
-            await expect(drawer.getByText(group, { exact: true }).first()).toBeVisible()
+            await expect(drawer.getByText(group, { exact: true })).toBeVisible()
         }
         // the home page is the dashboard alone: the drawer lists the resources
         await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(0)

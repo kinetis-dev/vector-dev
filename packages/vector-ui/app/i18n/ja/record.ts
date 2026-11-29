@@ -35,14 +35,15 @@ export default {
         started: '{title} として操作しています。',
     },
     audit: {
-        title: '履歴',
-        byUser: 'ユーザー {actor} による',
+        title: '監査ログ',
+        byUser: '{actor} による',
         impersonatedBy: '（{impersonator} が代理操作）',
+        noChanges: '記録されたフィールドの変更はありません。',
         empty: '記録された変更はありません。',
         revert: '元に戻す',
         revertLabel: 'この変更を元に戻す',
         revertTitle: 'この変更を元に戻しますか？',
-        revertText: '{fields} を以前の値に戻します。この取り消しも履歴に記録されます。',
+        revertText: '{fields} を以前の値に戻します。この取り消しも監査ログに記録されます。',
         reverted: '変更を元に戻しました。',
         via: '{origin}経由',
         origin: {

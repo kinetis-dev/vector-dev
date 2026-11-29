@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-29
+
+### Added
+
+- The **Audit** page at `/audit`, in the menu where the descriptor's
+  `capabilities.audit` is true: the time, actor (and impersonator),
+  resource, record (linked while it exists), event, origin and changed
+  fields of each entry; a filter bar for every filter of
+  `GET /vector/audit`, kept in the URL query; **Load more** over the
+  cursor; entries that open to their changes; cards on a small screen.
+- `VxAuditChanges`, an entry's changes drawn by each field's own cell
+  (an option by its label, money in its currency, a number in the UI's
+  language; a file or an image as its stored key), shared by the Audit
+  page and a record's audit.
+
+### Changed
+
+- A record's **History** is now its **Audit**, in all 17 languages. It
+  names who made each change, and who impersonated them, by name, and
+  shows each value as the record page shows that field rather than as
+  raw text.
+- A custom page whose menu section has the name of a resource group now
+  joins that group's section, after its resources, instead of repeating
+  the heading in a section of its own.
+
 ## [0.17.1] - 2026-11-29
 
 ### Changed

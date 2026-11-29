@@ -250,8 +250,10 @@ The demo's *Stock overview* page is a fuller one, in `demo/backend/public/vector
 :class: only-dark
 ```
 
-`group` places the page under a menu section (a resource group's name,
-or its own); without one it goes under *Pages*. `title` and `group` may
+`group` places the page under a menu section: a resource group's name
+puts it in that group's section, after its resources, and any other
+name makes a section of its own after the resource groups. Without one
+it goes under *Pages*. `title` and `group` may
 also be functions returning the text, which the admin calls each time it
 shows them, so a translated label follows a change of language without
 a reload:

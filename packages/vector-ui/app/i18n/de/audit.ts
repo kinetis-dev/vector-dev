@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's.
+export default {
+    title: 'Prüfprotokoll',
+    loading: 'Prüfprotokoll wird geladen…',
+    noAccess: 'Ihr Konto darf das Prüfprotokoll nicht ansehen.',
+    empty: 'Keine Einträge im Prüfprotokoll passen zu diesen Filtern.',
+    loadMore: 'Mehr laden',
+    showChanges: 'Änderungen anzeigen',
+    hideChanges: 'Änderungen ausblenden',
+    recordGone: 'Dieser Datensatz existiert nicht mehr.',
+    columns: {
+        time: 'Zeit',
+        actor: 'Akteur',
+        resource: 'Ressource',
+        record: 'Datensatz',
+        event: 'Ereignis',
+        origin: 'Herkunft',
+        fields: 'Geänderte Felder',
+    },
+    filters: {
+        resource: 'Ressource',
+        record: 'Datensatz-ID',
+        recordNeedsResource: 'Wählen Sie genau eine Ressource, um nach Datensatz zu filtern.',
+        event: 'Ereignis',
+        actor: 'Akteur-ID',
+        origin: 'Herkunft',
+        from: 'Von',
+        to: 'Bis',
+        impersonated: 'Nur bei Identitätswechsel',
+        apply: 'Anwenden',
+        clear: 'Zurücksetzen',
+    },
+}

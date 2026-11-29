@@ -5,7 +5,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import VectorLayout from '#vector/app/layouts/vector.vue'
 import CustomPage from '#vector/app/pages/p/[name].vue'
 import { endpoint, standaloneApi } from '../endpoints'
-import { schema } from '../fixtures'
+import { resource, schema } from '../fixtures'
 
 // A custom page's title and menu section given as functions follow a
 // change of language: the menu, the page's heading and its tab title
@@ -67,6 +67,43 @@ describe('custom page labels across a change of language', () => {
         // the control: a string title translated at registration stays in English
         expect(nav()).toContain('Fixed stock')
         expect(nav()).not.toContain('Fester Bestand')
+        wrapper.unmount()
+    })
+})
+
+// A custom page naming the section a resource group already has joins
+// that section: its label shows once, the resources first, then the page.
+describe('a custom page in a resource group\'s section', () => {
+    const cleanups: (() => void)[] = []
+
+    beforeEach(() => {
+        standaloneApi()
+        useVectorAuthStore().adopt('jwt', 3600, { id: 1, name: 'Vector Admin' })
+        useVectorSchema().clear()
+        cleanups.push(endpoint('/vector/schema', { body: schema([resource({ slug: 'products', label: 'Products', group: 'Catalog' })]) }).unregister)
+        cleanups.push(endpoint('/vector/badges', { body: { data: {} } }).unregister)
+        window.Vector!.definePage('stock-overview', { title: 'Stock overview', group: 'Catalog', component: Panel })
+    })
+
+    afterEach(() => {
+        cleanups.splice(0).forEach(unregister => unregister())
+        useVectorAuthStore().clear()
+        useVectorSchema().clear()
+        useVectorExtensions().pages.delete('stock-overview')
+    })
+
+    it('shows the section once, with the resource link before the page link', async () => {
+        const wrapper = await mountSuspended(VectorLayout, { route: '/p/stock-overview', slots: { default: () => h(CustomPage) } })
+        await flushPromises()
+
+        expect(wrapper.findAll('.v-list-subheader').filter(s => s.text() === 'Catalog')).toHaveLength(1)
+
+        // the entries after the section's heading, up to the next heading
+        const entries = wrapper.findAll('[role="navigation"] .v-list-subheader, [role="navigation"] .v-list-item')
+            .map(e => ({ heading: e.classes('v-list-subheader'), text: e.text() }))
+        const start = entries.findIndex(e => e.heading && e.text === 'Catalog')
+        const end = entries.findIndex((e, i) => i > start && e.heading)
+        expect(entries.slice(start + 1, end === -1 ? undefined : end).map(e => e.text)).toEqual(['Products', 'Stock overview'])
         wrapper.unmount()
     })
 })

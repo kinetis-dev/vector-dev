@@ -1,0 +1,33 @@
+// The audit page's strings; a record's own audit is record.ts's. See common.ts for words every area shares.
+export default {
+    title: 'Audit',
+    loading: 'Loading the audit…',
+    noAccess: 'Your account may not view the audit.',
+    empty: 'No audit entries match these filters.',
+    loadMore: 'Load more',
+    showChanges: 'Show the changes',
+    hideChanges: 'Hide the changes',
+    recordGone: 'This record no longer exists.',
+    columns: {
+        time: 'Time',
+        actor: 'Actor',
+        resource: 'Resource',
+        record: 'Record',
+        event: 'Event',
+        origin: 'Origin',
+        fields: 'Changed fields',
+    },
+    filters: {
+        resource: 'Resource',
+        record: 'Record ID',
+        recordNeedsResource: 'Pick exactly one resource to filter by record.',
+        event: 'Event',
+        actor: 'Actor ID',
+        origin: 'Origin',
+        from: 'From',
+        to: 'To',
+        impersonated: 'Impersonated only',
+        apply: 'Apply',
+        clear: 'Clear',
+    },
+}

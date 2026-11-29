@@ -123,6 +123,18 @@ const pageGroups = computed(() => {
     }
     return [...groups.entries()].map(([label, items]) => ({ label, items }))
 })
+
+// One menu section per label: the resource groups in the server's order, each followed by the
+// custom pages that name the same section, then the sections only pages name, so a label shows once.
+const sections = computed(() => {
+    const merged = menu.value.map(group => ({ label: group.label, resources: group.items, pages: [] as { name: string, title: string, icon?: string }[] }))
+    for (const group of pageGroups.value) {
+        const section = merged.find(s => s.label === group.label)
+        if (section) section.pages.push(...group.items)
+        else merged.push({ label: group.label, resources: [], pages: [...group.items] })
+    }
+    return merged
+})
 </script>
 
 <template>
@@ -137,11 +149,11 @@ const pageGroups = computed(() => {
             <v-list nav density="compact" role="navigation" :aria-label="t('shell.nav.main')">
                 <v-list-item :to="appConfig.vector.basePath || '/'" prepend-icon="mdi-view-dashboard-outline" :title="t('shell.nav.dashboard')" exact />
                 <v-list-item v-for="dashboard in (schema?.dashboards ?? []).filter(d => d.name !== 'main')" :key="dashboard.name" :to="`${appConfig.vector.basePath}/d/${dashboard.name}`" :prepend-icon="dashboard.icon ?? 'mdi-view-dashboard-outline'" :title="dashboard.label" />
-                <template v-for="group in menu" :key="group.label">
-                    <v-list-subheader>{{ group.label }}</v-list-subheader>
+                <template v-for="section in sections" :key="section.label">
+                    <v-list-subheader>{{ section.label }}</v-list-subheader>
                     <v-list-item
-                        v-for="resource in group.items"
-                        :key="resource.slug"
+                        v-for="resource in section.resources"
+                        :key="`r-${resource.slug}`"
                         :to="`${appConfig.vector.basePath}/r/${resource.slug}`"
                         :prepend-icon="resource.icon ?? 'mdi-table'"
                         :title="resource.label"
@@ -156,12 +168,9 @@ const pageGroups = computed(() => {
                             >{{ formatNumber(badgeOf(resource.slug)!.count) }}</v-chip>
                         </template>
                     </v-list-item>
-                </template>
-                <template v-for="group in pageGroups" :key="`pages-${group.label}`">
-                    <v-list-subheader>{{ group.label }}</v-list-subheader>
                     <v-list-item
-                        v-for="page in group.items"
-                        :key="page.name"
+                        v-for="page in section.pages"
+                        :key="`p-${page.name}`"
                         :to="`${appConfig.vector.basePath}/p/${page.name}`"
                         :prepend-icon="page.icon ?? 'mdi-file-document-outline'"
                         :title="page.title"
@@ -170,6 +179,7 @@ const pageGroups = computed(() => {
                 <v-divider class="my-2" />
                 <v-list-item v-if="schema?.capabilities.queue" :to="`${appConfig.vector.basePath}/jobs`" prepend-icon="mdi-progress-clock" :title="t('shell.nav.jobs')" />
                 <v-list-item v-if="schema?.capabilities.queues" :to="`${appConfig.vector.basePath}/queues`" prepend-icon="mdi-tray-full" :title="t('queues.title')" data-nav="queues" />
+                <v-list-item v-if="schema?.capabilities.audit" :to="`${appConfig.vector.basePath}/audit`" prepend-icon="mdi-clipboard-text-clock-outline" :title="t('audit.title')" data-nav="audit" />
                 <v-list-item v-if="schema?.settings.length" :to="`${appConfig.vector.basePath}/settings`" prepend-icon="mdi-cog-outline" :title="t('shell.nav.settings')" />
             </v-list>
         </v-navigation-drawer>

@@ -17,6 +17,8 @@ use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
 use Kinetis\Http\Attributes\Body;
 use Kinetis\Vector\Actions\ActionRunner;
+use Kinetis\Vector\Audit\ActorLabels;
+use Kinetis\Vector\Audit\AuditBrowser;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Import\CsvReader;
@@ -66,6 +68,7 @@ final readonly class ResourceController
         private \Kinetis\Vector\Translation\LocaleResolver $locales,
         private \Kinetis\Vector\Translation\Labels $labels,
         private \Kinetis\Vector\Auth\ActorContext $actor,
+        private ActorLabels $actorLabels,
     ) {}
 
     /** @return array<string, mixed> */
@@ -285,14 +288,12 @@ final readonly class ResourceController
         $descriptor = $this->service->resource($resource);
         $this->service->show($descriptor, $id); // exists and is viewable
 
-        $visible = $descriptor->fields();
-
-        // an entry keeps only the fields this user may see
-        return ['data' => array_map(static function (array $entry) use ($visible): array {
-            $entry['changes'] = array_intersect_key($entry['changes'], $visible);
+        // an entry keeps only the fields this user may see, never a password, and names who made it
+        return ['data' => $this->actorLabels->label(array_map(static function (array $entry) use ($descriptor): array {
+            $entry['changes'] = AuditBrowser::changes($descriptor, $entry['changes']);
 
             return $entry;
-        }, $this->audit->trail($descriptor->slug(), $id))];
+        }, $this->audit->trail($descriptor->slug(), $id)))];
     }
 
     /** @return array{data: list<array<string, mixed>>} */
@@ -309,7 +310,7 @@ final readonly class ResourceController
         $descriptor = $this->service->resource($resource);
 
         if (preg_match('/^[1-9]\d{0,17}$/D', $entry) !== 1) {
-            throw new RecordNotFoundException("No history entry {$entry}.");
+            throw new RecordNotFoundException("No audit entry {$entry}.");
         }
 
         $record = $this->writer->revert($descriptor, $id, (int) $entry);

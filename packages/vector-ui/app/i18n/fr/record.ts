@@ -35,14 +35,15 @@ export default {
         started: 'Vous agissez désormais en tant que {title}.',
     },
     audit: {
-        title: 'Historique',
-        byUser: 'par l’utilisateur {actor}',
+        title: 'Audit',
+        byUser: 'par {actor}',
         impersonatedBy: '(par {impersonator}, agissant en son nom)',
+        noChanges: 'Aucune modification de champ enregistrée.',
         empty: 'Aucune modification enregistrée.',
         revert: 'Rétablir',
         revertLabel: 'Rétablir la valeur précédente',
         revertTitle: 'Rétablir la valeur précédente ?',
-        revertText: 'Rétablit la valeur précédente de {fields}. Le rétablissement est également enregistré dans l’historique.',
+        revertText: 'Rétablit la valeur précédente de {fields}. Le rétablissement est également enregistré dans l’audit.',
         reverted: 'Valeur précédente rétablie.',
         via: 'via {origin}',
         origin: {

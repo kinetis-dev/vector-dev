@@ -33,7 +33,9 @@ sign in again.
 
 - **Navigation drawer**: the dashboard, then every resource you may
   list, grouped (for example *Catalog*, *Sales*), then custom pages,
-  **Jobs** and **Settings**. A coloured count beside a resource is a
+  **Jobs**, **Queues**, **Audit** and **Settings**, each where your
+  account may use it. **Audit** lists the changes across every resource
+  you may see ({doc}`audit`). A coloured count beside a resource is a
   *badge*: how many of its records need attention, such as products low
   on stock. Badges refresh every minute and after each navigation.
 - **App bar**: **Search**, the notifications inbox, the light/dark
