@@ -96,7 +96,7 @@ A collection on the record page lists its related records.
 - On a relation the record owns, **New *record*** creates one already
   linked to it.
 
-(history)=
+(record-audit)=
 ## Audit
 
 **Audit** lists every change to the record: who made it, by name, when,
@@ -109,12 +109,12 @@ appears in the audit. Where your account may browse it, the **Audit**
 page in the menu lists the changes across every resource you may see
 ({doc}`audit`).
 
-```{image} _static/screenshots/product-history-light.png
+```{image} _static/screenshots/product-audit-light.png
 :alt: A product's Audit: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by the admin who made it with its time, and Revert on both updates
 :class: only-light
 ```
 
-```{image} _static/screenshots/product-history-dark.png
+```{image} _static/screenshots/product-audit-dark.png
 :alt: A product's Audit: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by the admin who made it with its time, and Revert on both updates
 :class: only-dark
 ```

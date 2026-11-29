@@ -22,12 +22,12 @@ refused one; when an update replaces it, the entry records that earlier
 value as `{"truncated": "too_deep"}`, and the Audit shows that marker in
 its place.
 
-```{image} _static/screenshots/product-history-light.png
+```{image} _static/screenshots/product-audit-light.png
 :alt: A product's Audit: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by the admin who made it with its time, and Revert on both updates
 :class: only-light
 ```
 
-```{image} _static/screenshots/product-history-dark.png
+```{image} _static/screenshots/product-audit-dark.png
 :alt: A product's Audit: an Adjust stock action run, then an update publishing it (Status draft → active, Released at set), then an update of its Price, each by the admin who made it with its time, and Revert on both updates
 :class: only-dark
 ```
@@ -73,6 +73,16 @@ own days, and changes made while impersonating; the filters live in the
 page's URL, so a link or a reload shows the same entries. **Load more**
 reads the next page. On a small screen each entry is a card. Nothing on
 the page reverts: revert stays on the record's own Audit.
+
+```{image} _static/screenshots/audit-page-light.png
+:alt: The Audit page: its filter bar (resource, record, event, actor, origin, from, to, impersonated only), then three entries for product 14 by the admin who made them, the newest an Adjust stock action run, and the update publishing it opened to show Status draft → active and Released at set
+:class: only-light
+```
+
+```{image} _static/screenshots/audit-page-dark.png
+:alt: The Audit page: its filter bar (resource, record, event, actor, origin, from, to, impersonated only), then three entries for product 14 by the admin who made them, the newest an Adjust stock action run, and the update publishing it opened to show Status draft → active and Released at set
+:class: only-dark
+```
 
 ### Who may browse it
 

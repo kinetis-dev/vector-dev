@@ -12,13 +12,13 @@ import { expect, type Api } from './fixtures'
  * `demo:seed --fresh` takes it all away again.
  */
 export async function prepareScreenshotData(api: Api): Promise<void> {
-    await history(api)
+    await audit(api)
     await views(api)
     await jobs(api)
 }
 
 /** The product whose Audit the docs show: SKU-00014, a draft in the seed. */
-export const HISTORY_PRODUCT = 14
+export const AUDIT_PRODUCT = 14
 
 /**
  * The order the AI captures show: ORD-000184, paid and not shipped in
@@ -33,19 +33,19 @@ export const PROMOTED_PRODUCT = 3
 export const DELIVERY_NOTE = 'Leave the parcel with the neighbour at number 12 if nobody is home.'
 
 /** Three changes, oldest first: a price edit, publishing it, and an action run. */
-async function history(api: Api) {
-    const product = await api.show('products', HISTORY_PRODUCT)
+async function audit(api: Api) {
+    const product = await api.show('products', AUDIT_PRODUCT)
     expect(product.sku, 'the seeded catalogue').toBe('SKU-00014')
     const changed = (field: string, audit: Awaited<ReturnType<Api['audit']>>) => audit.some(entry => field in entry.changes)
 
-    if (!changed('priceCents', await api.audit('products', HISTORY_PRODUCT))) {
-        await api.update('products', HISTORY_PRODUCT, { priceCents: 69900 })
+    if (!changed('priceCents', await api.audit('products', AUDIT_PRODUCT))) {
+        await api.update('products', AUDIT_PRODUCT, { priceCents: 69900 })
     }
     if (product.status === 'draft') {
-        await api.update('products', HISTORY_PRODUCT, { status: 'active', releasedAt: '2026-11-02T08:00:00.000Z' })
+        await api.update('products', AUDIT_PRODUCT, { status: 'active', releasedAt: '2026-11-02T08:00:00.000Z' })
     }
-    if (!(await api.audit('products', HISTORY_PRODUCT)).some(entry => entry.event.startsWith('action:'))) {
-        await api.action('products', 'adjust-stock', [HISTORY_PRODUCT], { delta: 24, note: 'Restocked from the November delivery' })
+    if (!(await api.audit('products', AUDIT_PRODUCT)).some(entry => entry.event.startsWith('action:'))) {
+        await api.action('products', 'adjust-stock', [AUDIT_PRODUCT], { delta: 24, note: 'Restocked from the November delivery' })
     }
 }
 
