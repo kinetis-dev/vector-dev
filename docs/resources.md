@@ -162,7 +162,9 @@ included, in the list, the record page and search. An entity holding
 a secret needs its `fields()` declared, with the secret as a
 `Password`, which is only ever typed on a form: the compiler refuses
 one made sortable, filterable, searchable, inline editable or shown
-on the list or the record page.
+on the list or the record page, and one named as the resource's
+`title`, which labels, searches and displays the record wherever it is
+named.
 
 ## Definition methods
 
