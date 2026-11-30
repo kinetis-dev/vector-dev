@@ -348,6 +348,11 @@ final readonly class RecordWriter
             $existing[(string) $this->writer->read($entity, $child->primaryKeyField())] = $entity;
         }
 
+        // more stored than the repeater edits: refused before any of them is loaded as a record
+        if (count($existing) > $repeater['max']) {
+            return [null, [new Violation([$name], 'count_out_of_range', "holds more than {$repeater['max']} rows, the most this repeater edits.", ['min' => $repeater['min'], 'max' => $repeater['max']])]];
+        }
+
         $currentOf = $this->reader->records($child, array_map(strval(...), array_keys($existing)));
         // the children the scope hides: the client never saw them, so leaving them out is no removal
         $hidden = array_values(array_diff_key($existing, $currentOf));

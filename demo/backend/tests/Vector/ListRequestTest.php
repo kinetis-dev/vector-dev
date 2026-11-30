@@ -34,7 +34,10 @@ final class ListRequestTest extends TestCase
         self::assertSame(3, $request->page);
         self::assertSame(100, $request->perPage);
         self::assertSame(7, $this->parse(['page' => 7])->page);
-        self::assertSame(999999999, $this->parse(['page' => '999999999'])->page);
+        self::assertSame(ListRequest::MAX_PAGE, $this->parse(['page' => (string) ListRequest::MAX_PAGE])->page);
+        // a deeper page would have the database walk rows it never returns
+        self::assertSame('page must be at most 10000; a cursor pages further.', $this->refusal(['page' => '10001']));
+        self::assertSame('page must be at most 10000; a cursor pages further.', $this->refusal(['page' => '999999999']));
 
         foreach ([0, -1, '0', '-1', 'x5', '5x', '1.5', '1234567890', ''] as $page) {
             self::assertSame('page must be a positive integer.', $this->refusal(['page' => $page]), var_export($page, true));

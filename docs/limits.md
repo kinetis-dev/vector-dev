@@ -5,7 +5,10 @@
 | Bound | Default |
 |---|---|
 | Records per page (`maxPerPage()`) | 200 |
+| Offset page number (`page`); a `cursor` pages past it | 10 000 |
 | Records in one bulk operation or action (`bulkLimit()`) | 1 000 |
+| Identifiers in a many-to-many value of a write | the target's `bulkLimit()` |
+| Rows a relationship repeater reads and saves | its `max()`; a record holding more is refused |
 | Rows in an inline export (`exportLimit()`) | 10 000 |
 | Rows in a queued export (`exportQueueLimit()`) | 250 000 |
 | Rows and size of an import | 50 000 rows, 8 MB |

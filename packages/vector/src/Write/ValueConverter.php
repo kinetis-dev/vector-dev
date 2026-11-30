@@ -935,6 +935,12 @@ final readonly class ValueConverter
         }
 
         $target = $this->registry->resource($field['relation']['resource']);
+
+        // at most the target's bulk limit, refused before any of them is read
+        if (count($raw) > $target->bulkLimit()) {
+            throw new InputViolation(new Violation([], 'too_many_entries', "may hold at most {$target->bulkLimit()} entries.", ['max' => $target->bulkLimit()]));
+        }
+
         $ids = [];
 
         foreach ($raw as $value) {

@@ -1456,10 +1456,11 @@ final readonly class ResourceService
      * The rows a relationship-mode repeater edits: every child of one
      * record, as the child resource shows a record, in the order its
      * orderBy() property holds (oldest first without one, and among equal
-     * positions). Every one of them, even past the repeater's max(): the
-     * save writes the list it gets back and deletes a child it leaves out,
-     * so a form holding fewer than are stored would delete the rest; with
-     * all of them, max() refuses that save instead.
+     * positions). Every one of them: the save writes the list it gets back
+     * and deletes a child it leaves out, so a form holding fewer than are
+     * stored would delete the rest. A record holding more than the
+     * repeater's max() is refused instead, reading at most max() + 1 keys,
+     * since its save would be refused too.
      *
      * @return list<array<string, mixed>>
      */
@@ -1484,7 +1485,12 @@ final readonly class ResourceService
             $query->orderBy($repeater['orderColumn'], 'ASC');
         }
 
-        $keys = array_column($query->orderBy($child->primaryKeyColumn(), 'ASC')->get(), $child->primaryKeyColumn());
+        $keys = array_column($query->orderBy($child->primaryKeyColumn(), 'ASC')->limit($repeater['max'] + 1)->get(), $child->primaryKeyColumn());
+
+        if (count($keys) > $repeater['max']) {
+            throw new InvalidListRequestException("This record holds more than {$repeater['max']} {$fieldName} rows, the most the repeater edits.");
+        }
+
         $records = $this->records($child, array_map(strval(...), $keys));
 
         return array_values(array_filter(array_map(static fn (mixed $key): ?array => $records[(string) $key] ?? null, $keys)));

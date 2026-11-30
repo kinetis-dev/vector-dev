@@ -232,23 +232,27 @@ final class RepeaterTest extends VectorTestCase
 
     /**
      * A parent holding more children than max() (stored before the limit,
-     * or written around Vector) loads every one into the form, and a save
-     * of that list is refused rather than deleting the ones past max().
+     * or written around Vector) is refused: its rows are not read past
+     * max() + 1, and a save of any list is refused rather than deleting
+     * the ones it leaves out.
      */
-    public function testChildrenPastMaxAreLoadedAndNeverDeleted(): void
+    public function testChildrenPastMaxAreRefusedAndNeverDeleted(): void
     {
         $orders = $this->vector($this->realAdminHeaders())->resource('orders');
         [$p1] = $this->productIds(1);
         $id = $orders->create($this->order(array_fill(0, 50, ['product' => $p1, 'quantity' => 1, 'unitPriceCents' => 1])))->assertCreated()->id();
 
         try {
+            $rows = $this->rows($id);
+            self::assertCount(50, $rows, 'max() rows load');
+
             foreach ([50, 51] as $position) {
                 $this->shop()->table('order_lines')->insert(['order_id' => $id, 'product_id' => $p1, 'quantity' => 2, 'unit_price_cents' => 1, 'position' => $position]);
             }
 
-            $rows = $this->rows($id);
-            self::assertCount(52, $rows, 'the form gets every child, not the first max() of them');
+            $this->client->get("/vector/r/orders/{$id}/lines/rows", headers: $this->realAdminHeaders())->assertStatus(422);
 
+            // the fifty the form held, the two past max() left out
             $orders->update($id, ['lines' => array_map(static fn (array $row): array => ['id' => $row['id'], 'product' => $p1, 'quantity' => $row['quantity'], 'unitPriceCents' => 1], $rows)])
                 ->assertInvalid('lines', 'count_out_of_range');
             self::assertSame(52, $this->shop()->table('order_lines')->where('order_id', '=', $id)->count(), 'no child was deleted');
