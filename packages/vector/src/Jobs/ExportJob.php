@@ -34,9 +34,10 @@ final readonly class ExportJob implements Job
 
     public function handle(JobContext $context, VectorRegistry $registry, ValueConverter $converter): void
     {
-        $descriptor = $registry->resource($this->resource);
+        $title = fn (): string => "Export of {$registry->resource($this->resource)->label()}";
 
-        $context->run($this->jobId, $this->actorId, "Export of {$descriptor->label()}", function () use ($context, $descriptor, $converter): array {
+        $context->run($this->jobId, $this->actorId, $title, function () use ($context, $registry, $converter): array {
+            $descriptor = $registry->resource($this->resource);
             $reader = $context->get(ResourceService::class);
 
             if (!$reader instanceof ResourceService) {

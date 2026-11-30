@@ -63,16 +63,22 @@ vendor/bin/kinetis queue:work --queue=default,vector
 
 A job is pushed for one attempt and claims its row with one conditional
 write before it starts, so a message the backend delivers twice does
-not run twice. A failure is final and shown on the job. A queued action
-must still tolerate a chunk running twice: a chunk's flush and the
-progress written after it are separate statements. Every chunk is told
-its job (`ActionRequest::$jobId`), so an action can key what it keeps
-by job and record, and its `finish()` runs once after the last chunk and
-may leave the job a file ({doc}`actions`).
+not run twice. A failure is final and shown on the job. A job runs at
+most once: a redelivered message finds the row no longer `queued` and
+does nothing, and a job whose worker died is reaped, never re-run. Keep
+a chunk's writes idempotent anyway, keyed by `jobId` and record, since
+the worker can die between a chunk's flush and its progress write.
+Every chunk is told its job (`ActionRequest::$jobId`), and an action's
+`finish()` runs once after the last chunk and may leave the job a file
+({doc}`actions`).
 
 A failure the admin should read (the selection is gone, the action
 declined, a validation refusal) is reported on the row verbatim; any
 other exception is logged, and the row says only that the job failed.
+The resource and the action are looked up after the row is claimed, so
+a job whose resource or action is gone by the time a worker runs it
+(renamed or removed in a deploy) ends failed with that reason rather
+than staying queued.
 
 ## Stalled jobs
 

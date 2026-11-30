@@ -12,6 +12,10 @@ use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
+use Kinetis\Vector\Exception\VectorException;
+use Kinetis\Vector\Jobs\RunActionJob;
+use Kinetis\Vector\Store\JobStore;
+use Kinetis\Queue\QueueInterface;
 
 /** Queued actions, queued exports and imports, run inline through the sync queue, and what they leave behind. */
 final class JobsTest extends VectorTestCase
@@ -21,6 +25,52 @@ final class JobsTest extends VectorTestCase
         parent::registerTestDoubles($app, $config);
         $app->instance(AllowAllPolicy::class, new FrozenArchivedPolicy());
     }
+
+    /**
+     * A job whose resource or action is gone by the time it runs (a deploy
+     * renamed or removed it), or whose actor no longer resolves, ends
+     * failed with the reason, not queued forever.
+     */
+    public function testAJobThatCannotResolveWhatItRunsEndsFailed(): void
+    {
+        $jobs = $this->app->get(JobStore::class);
+        self::assertInstanceOf(JobStore::class, $jobs);
+        $queue = $this->app->get(QueueInterface::class);
+        self::assertInstanceOf(QueueInterface::class, $queue);
+        $admin = (string) (new Query($this->link()))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->value('id');
+        $created = [];
+
+        try {
+            foreach ([
+                ['products', 'no-such-action', $admin, 'Unknown action no-such-action.'],
+                ['no-such-resource', 'reprice-products', $admin, 'No resource is registered as "no-such-resource".'],
+                ['products', 'reprice-products', '990999', 'Actor 990999 cannot run this job: unknown, or no longer admitted to the admin.'],
+            ] as [$resource, $action, $actor, $reason]) {
+                $jobId = $created[] = $jobs->create('action', $resource, $action, $actor);
+
+                try {
+                    $queue->push(new RunActionJob($jobId, $resource, $action, ['ids' => [1]], '{}', $actor));
+                    self::fail("{$resource}/{$action} ran.");
+                } catch (VectorException) {
+                    // the sync queue rethrows the job's failure, as a worker logs it
+                }
+
+                $job = $jobs->find($jobId);
+                self::assertSame(JobStore::FAILED, $job['status'] ?? null, "{$resource}/{$action} as {$actor}");
+                self::assertSame($reason, $job['failure'] ?? null);
+            }
+
+            $inbox = $this->vectorQuery()->table('vector_notifications')->where('owner_id', '=', $admin)->where('link', '=', "/jobs/{$created[0]}")->first();
+            self::assertIsArray($inbox, 'the admin was told');
+            self::assertSame("Job {$created[0]} failed", $inbox['title']);
+        } finally {
+            if ($created !== []) {
+                $this->vectorQuery()->table('vector_notifications')->whereIn('link', array_map(static fn (int $id): string => "/jobs/{$id}", $created))->delete();
+                $this->vectorQuery()->table('vector_jobs')->whereIn('id', $created)->delete();
+            }
+        }
+    }
+
     public function testAQueuedActionRunsInChunksAndReportsIntoItsJobRow(): void
     {
         $link = $this->link();

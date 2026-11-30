@@ -47,9 +47,12 @@ final readonly class ImportJob implements Job
 
     public function handle(JobContext $context, VectorRegistry $registry, RowMapper $mapper): void
     {
-        $descriptor = $registry->resource($this->resource);
-
-        $context->run($this->jobId, $this->actorId, "Import into {$descriptor->label()}", fn (): array => $this->import($context, $descriptor, $mapper));
+        $context->run(
+            $this->jobId,
+            $this->actorId,
+            fn (): string => "Import into {$registry->resource($this->resource)->label()}",
+            fn (): array => $this->import($context, $registry->resource($this->resource), $mapper),
+        );
     }
 
     /**
