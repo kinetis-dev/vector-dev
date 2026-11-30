@@ -71,16 +71,27 @@ final readonly class DemoSeedCommand
     public const int BATCH = 100;
 
     /** The largest --scale: 15,000 products, 40,000 orders and 30,000 tickets. */
-    private const int MAX_SCALE = 100;
+    public const int MAX_SCALE = 100;
 
     private const array CITIES = [['Amsterdam', 'NL'], ['Berlin', 'DE'], ['Lisbon', 'PT'], ['Tel Aviv', 'IL'], ['Vienna', 'AT'], ['Dublin', 'IE'], ['Prague', 'CZ'], ['Oslo', 'NO']];
 
+    /**
+     * $output and $errors are injectable (defaulting to STDOUT and STDERR)
+     * for testability, typed mixed because PHP has no native resource
+     * type: a #[Command] method takes zero parameters or exactly one
+     * CommandArguments.
+     *
+     * @param resource $output
+     * @param resource $errors
+     */
     public function __construct(
         private EntityManager $entities,
         private SupportSeeder $support,
         private VectorStorage $storage,
         private MysqlLink $db,
         private VectorDatabase $vector,
+        private mixed $output = STDOUT,
+        private mixed $errors = STDERR,
     ) {}
 
     /**
@@ -102,7 +113,7 @@ final readonly class DemoSeedCommand
         $scale = self::scale($arguments);
 
         if ($scale === null) {
-            fwrite(STDERR, '--scale takes a whole number from 1 to ' . self::MAX_SCALE . ".\n");
+            fwrite($this->errors, '--scale takes a whole number from 1 to ' . self::MAX_SCALE . ".\n");
 
             return 1;
         }
@@ -126,7 +137,7 @@ final readonly class DemoSeedCommand
                 // a database seeded before the end-to-end suite had an account of its own: add just that
                 $this->entities->persist(self::e2eAccount());
                 $this->entities->flush();
-                echo 'Added the end-to-end suite\'s account, ' . self::E2E_EMAIL . ".\n";
+                fwrite($this->output, 'Added the end-to-end suite\'s account, ' . self::E2E_EMAIL . ".\n");
 
                 return 0;
             }
@@ -138,7 +149,7 @@ final readonly class DemoSeedCommand
                 return $this->seedSupport($scale);
             }
 
-            fwrite(STDERR, "The demo tables already hold data. Run with --fresh to replace it.\n");
+            fwrite($this->errors, "The demo tables already hold data. Run with --fresh to replace it.\n");
 
             return 1;
         }
@@ -309,9 +320,9 @@ final readonly class DemoSeedCommand
             }
         }
 
-        echo "Seeded 3 users, " . count($categoryIds) . " leaf categories, " . count($tagIds) . " tags, {$productCount} products, {$customerCount} customers and {$orderCount} orders.\n";
+        fwrite($this->output, "Seeded 3 users, " . count($categoryIds) . " leaf categories, " . count($tagIds) . " tags, {$productCount} products, {$customerCount} customers and {$orderCount} orders.\n");
         $this->seedSupport($scale);
-        echo "Log in with admin@vector.local / password.\n";
+        fwrite($this->output, "Log in with admin@vector.local / password.\n");
 
         return 0;
     }
@@ -323,7 +334,7 @@ final readonly class DemoSeedCommand
             $this->entities->builder()->table('customers')->select('id', 'email')->orderBy('id', 'ASC')->get(),
         );
         $seeded = $this->support->seed($scale, $customers);
-        echo "Seeded the support desk on PostgreSQL: {$seeded['teams']} teams, {$seeded['agents']} agents, {$seeded['labels']} labels and {$seeded['tickets']} tickets.\n";
+        fwrite($this->output, "Seeded the support desk on PostgreSQL: {$seeded['teams']} teams, {$seeded['agents']} agents, {$seeded['labels']} labels and {$seeded['tickets']} tickets.\n");
 
         return 0;
     }
