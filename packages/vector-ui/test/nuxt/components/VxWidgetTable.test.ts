@@ -59,7 +59,7 @@ describe('VxWidgetTable', () => {
         const wrapper = await mountSuspended(VxWidgetTable, { props: { data } })
 
         await wrapper.findAll('tbody tr')[0]!.trigger('click')
-        await vi.waitFor(() => expect(useVectorNotifications().queue.value.map(n => n.text)).toContain('Navigation aborted.'))
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value.map(n => n.text)).toContain('The server rejected the request.'))
         await flushPromises()
         process.off('unhandledRejection', onNode)
 
