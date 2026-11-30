@@ -212,6 +212,21 @@ describe('useVectorAuthStore', () => {
             refresh.unregister()
         })
 
+        it('keeps the session when the renewal is throttled (429)', async () => {
+            const login = endpoint('/auth/login', { body: pair('jwt-1', 'r-1') }, 'POST')
+            const refresh = endpoint('/auth/refresh', { status: 429, headers: { 'Retry-After': '30' }, body: { error: 'Too many requests.' } }, 'POST')
+            const auth = useVectorAuthStore()
+            await auth.login('admin@vector.local', 'password')
+
+            expect(await auth.refresh()).toBe(false)
+            expect(auth.token).toBe('jwt-1')
+            expect(auth.refreshToken).toBe('r-1')
+            expect(auth.isAuthenticated).toBe(true)
+            expect(sessionStorage.getItem(KEY)).not.toBeNull()
+            login.unregister()
+            refresh.unregister()
+        })
+
         it('keeps the session when the renewal cannot reach the API', async () => {
             const login = endpoint('/auth/login', { body: pair('jwt-1', 'r-1') }, 'POST')
             const auth = useVectorAuthStore()

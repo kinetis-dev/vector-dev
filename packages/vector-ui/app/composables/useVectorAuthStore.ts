@@ -167,10 +167,10 @@ export const useVectorAuthStore = defineStore('vectorAuth', {
 
                     return true
                 } catch (error) {
-                    // a refusal (4xx) ends the session; a network failure or a 5xx keeps it for a later try
+                    // a refusal (4xx) ends the session; a network failure, a 5xx or a 429 (try later) keeps it for the next try
                     const status = (error as { status?: number }).status
 
-                    if (status !== undefined && status >= 400 && status < 500) this.clear()
+                    if (status !== undefined && status >= 400 && status < 500 && status !== 429) this.clear()
 
                     return false
                 } finally {
