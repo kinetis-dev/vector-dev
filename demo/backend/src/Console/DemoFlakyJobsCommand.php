@@ -48,14 +48,21 @@ final readonly class DemoFlakyJobsCommand
     #[Command('demo:queue-flaky', description: 'Queues flaky demo jobs for the queue dashboard (--count=20, --failure=40, --delay=0)')]
     public function run(CommandArguments $arguments): int
     {
+        $refusals = [
+            'count' => '--count takes a whole number from 1 to ' . self::MAX_COUNT . '.',
+            'failure' => '--failure takes a percentage from 0 to 100.',
+            'delay' => '--delay takes seconds from 0 to ' . self::MAX_DELAY . '.',
+        ];
         $count = $this->number($arguments, 'count', 20, 1, self::MAX_COUNT);
         $failure = $this->number($arguments, 'failure', 40, 0, 100);
         $delay = $this->number($arguments, 'delay', 0, 0, self::MAX_DELAY);
 
-        if ($count === null || $failure === null || $delay === null) {
-            fwrite($this->errors, '--count takes a whole number from 1 to ' . self::MAX_COUNT . ', --failure a percentage from 0 to 100, --delay seconds from 0 to ' . self::MAX_DELAY . ".\n");
+        foreach (['count' => $count, 'failure' => $failure, 'delay' => $delay] as $option => $value) {
+            if ($value === null) {
+                fwrite($this->errors, $refusals[$option] . "\n");
 
-            return 1;
+                return 1;
+            }
         }
 
         for ($i = 1; $i <= $count; $i++) {
