@@ -361,8 +361,8 @@ export interface VectorAuditEntry {
     impersonatorName?: string | null
     /** The channel the write came through when it was not the admin's own hand, such as `assistant`; null or absent otherwise. */
     origin?: string | null
-    /** field => `{from, to}`, or field => value on a create */
-    changes: Record<string, { from: unknown, to: unknown }>
+    /** field => `{from, to}`, or field => the bare value on a create */
+    changes: Record<string, unknown>
     createdAt: string
 }
 
@@ -518,7 +518,7 @@ export interface VectorResource {
     group: string | null
     icon: string | null
     meta?: VectorMeta
-    primaryKey: { field: string, column?: string, type: 'int' | 'string' }
+    primaryKey: { field: string, type: 'int' | 'string' }
     titleField: string
     version: string | null
     fields: VectorField[]
@@ -533,16 +533,16 @@ export interface VectorResource {
         summaries: string[]
         exportLimit: number
         bulkLimit: number
-        /** The list's offset pages carry no total: previous and next only. Optional for a descriptor from before it existed. */
-        withoutCount?: boolean
-        /** The list pages by cursor: no sort, grouping, page numbers, total or summaries. Optional for a descriptor from before it existed. */
-        cursorPaging?: boolean
+        /** The list's offset pages carry no total: previous and next only. */
+        withoutCount: boolean
+        /** The list pages by cursor: no sort, grouping, page numbers, total or summaries. */
+        cursorPaging: boolean
     }
     show: { fields: string[] }
     /** Whether a record may be duplicated into a new one's form. */
-    replicable?: boolean
-    /** Sections, tabs and spans; null when the resource declares none. Optional for a descriptor from before layout existed. */
-    layout?: VectorLayout | null
+    replicable: boolean
+    /** Sections, tabs and spans; null when the resource declares none. */
+    layout: VectorLayout | null
     softDelete: { field: string } | null
     /** what a global search result shows besides its title */
     searchResult?: { subtitle: string | null, image: string | null }
@@ -550,11 +550,11 @@ export interface VectorResource {
     globallySearchable?: boolean
     actions: VectorAction[]
     widgets: VectorWidget[]
-    permissions: { viewAny: boolean, create: boolean, update: boolean, delete: boolean, export: boolean, setDefaultView?: boolean }
-    /** The calendar the list offers beside the table; null or absent for none. */
-    calendar?: VectorCalendar | null
-    /** The board the list offers beside the table; null or absent for none. */
-    board?: VectorBoard | null
+    permissions: { viewAny: boolean, create: boolean, update: boolean, delete: boolean, export: boolean, setDefaultView: boolean }
+    /** The calendar the list offers beside the table; null for none. */
+    calendar: VectorCalendar | null
+    /** The board the list offers beside the table; null for none. */
+    board: VectorBoard | null
 }
 
 /** A resource's calendar: the records as events, placed by a date or datetime field. */
@@ -629,12 +629,12 @@ export interface VectorSchema {
     /**
      * `exportFormats`: what the export menu offers, csv always, xlsx where the server can write it (in the queue).
      * `queues`: the queue dashboard is there for this user (a queue configured, the policy lets them view);
-     * `failedJobs`: it shows failed jobs too (kinetis/queue-failed-jobs installed and wired). Absent is false.
-     * `queueMetrics`: it shows the job metrics too (VECTOR_QUEUE_METRICS not turned off). Absent is false.
+     * `failedJobs`: it shows failed jobs too (kinetis/queue-failed-jobs installed and wired).
+     * `queueMetrics`: it shows the job metrics too (VECTOR_QUEUE_METRICS not turned off).
      * `ai`: the AI features kinetis/vector-ai offers this user; absent where it is not installed.
      * Any other key is a package's own, published by its #[ShellContributor] under its name: an object.
      */
-    capabilities: { audit?: boolean, impersonation: boolean, queue: boolean, uploads?: boolean, exportFormats?: VectorExportFormat[], queues?: boolean, failedJobs?: boolean, queueMetrics?: boolean, ai?: AiCapabilities } & { [contributor: string]: unknown }
+    capabilities: { audit: boolean, impersonation: boolean, queue: boolean, uploads: boolean, exportFormats: VectorExportFormat[], queues: boolean, failedJobs: boolean, queueMetrics: boolean, ai?: AiCapabilities } & { [contributor: string]: unknown }
     branding: VectorBranding | null
     /** The language this descriptor is in, and the ones this user may switch to. */
     i18n?: VectorSchemaI18n

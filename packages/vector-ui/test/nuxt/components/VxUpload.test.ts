@@ -3,7 +3,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import VxInputUpload from '#vector/app/components/Vx/Input/Upload.vue'
 import { endpoint, standaloneApi } from '../endpoints'
-import { field, resource, schema } from '../fixtures'
+import { capabilities, field, resource, schema } from '../fixtures'
 
 // A refused upload says why: the first violation of the server's 422,
 // whatever else its `errors` holds. An image field with a crop opens the
@@ -13,7 +13,7 @@ const cleanups: (() => void)[] = []
 
 beforeEach(() => {
     standaloneApi()
-    useState('vector.schema').value = schema([resource()], { capabilities: { impersonation: false, queue: false, uploads: true } })
+    useState('vector.schema').value = schema([resource()], { capabilities: capabilities({ uploads: true }) })
 })
 afterEach(() => {
     cleanups.splice(0).forEach(unregister => unregister())

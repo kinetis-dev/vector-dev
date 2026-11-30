@@ -4,7 +4,7 @@ import { VBtn } from 'vuetify/components'
 import VxResourceAudit from '#vector/app/components/Vx/Resource/Audit.vue'
 import type { VectorAuditEntry } from '#vector/app/types/vector'
 import { endpoint, standaloneApi } from '../endpoints'
-import { field, resource, schema } from '../fixtures'
+import { capabilities, field, resource, schema } from '../fixtures'
 
 // A record's own audit: titled Audit, each entry naming who made it (and
 // who impersonated them) by name, else by id, and its changes drawn as
@@ -53,7 +53,7 @@ describe('VxResourceAudit', () => {
         wrapper.unmount()
     })
     it('links a full trail to every change on the audit page, and a shorter one to nothing', async () => {
-        useVectorSchema().schema.value = schema([tags], { capabilities: { impersonation: false, queue: false, audit: true } })
+        useVectorSchema().schema.value = schema([tags], { capabilities: capabilities({ audit: true }) })
         const answers = [100, 99]
         cleanups.push(endpoint('/vector/r/tags/1/audit', () => ({ body: { data: Array.from({ length: answers.shift()! }, (_, i) => entry(i + 1)) } })).unregister)
 

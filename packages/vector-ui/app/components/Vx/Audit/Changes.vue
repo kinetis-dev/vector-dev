@@ -17,7 +17,7 @@ const fieldOf = (name: string): VectorField | null => props.resource?.fields.fin
 
 /** One value of a field, as the entry recorded it. */
 function value(name: string, side: Side): unknown {
-    const change = (props.entry.changes as Record<string, unknown>)[name]
+    const change = props.entry.changes[name]
     if (side === 'value') return change
     return change && typeof change === 'object' && side in change ? (change as Record<string, unknown>)[side] : null
 }

@@ -83,7 +83,7 @@ describe('stale answers', () => {
         })
         cleanups.push(options.unregister, endpoint('/vector/r/customers/5/tags', { body: { data: [], currentPage: 1, perPage: 10, total: 0, lastPage: 1 } }).unregister)
         useVectorSchema().schema.value = schema([customers, resource()])
-        const tagsField = field({ name: 'tags', type: 'manyToMany', relation: { kind: 'manyToMany', resource: 'tags', titleField: 'name', inverse: null } })
+        const tagsField = field({ name: 'tags', type: 'manyToMany', relation: { kind: 'manyToMany', resource: 'tags', titleField: 'name' } })
         const wrapper = await mountSuspended(VxResourceRelationPanel, { props: { owner: customers, record: { id: 5 }, field: tagsField, canUpdate: true } })
         await flushPromises()
 
@@ -108,7 +108,7 @@ describe('stale answers', () => {
         })
         const shopOptions = endpoint('/vector/r/orders/fields/shop/options', { body: { data: [{ id: 2, label: 'A shop' }] } })
         cleanups.push(ownerOptions.unregister, shopOptions.unregister)
-        const belongsTo = (name: string) => field({ name, type: 'belongsTo', filterable: true, operators: ['eq'], relation: { kind: 'belongsTo', resource: 'customers', titleField: 'name', inverse: null } })
+        const belongsTo = (name: string) => field({ name, type: 'belongsTo', filterable: true, operators: ['eq'], relation: { kind: 'belongsTo', resource: 'customers', titleField: 'name' } })
         const bar = await mountSuspended(VxListFilterBar, { props: { resource: resource({ slug: 'orders', fields: [belongsTo('owner'), belongsTo('shop')] }), modelValue: {} } })
         await flushPromises()
 
