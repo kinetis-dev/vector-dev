@@ -6,6 +6,7 @@ export default {
     signOut: 'Afmelden',
     toggleNavigation: 'Navigatie in-/uitschakelen',
     toggleTheme: 'Thema wisselen',
+    searchShortcut: 'Ctrl+K',
     language: 'Taal: {name}',
     languageFailed: 'De taal kon niet worden opgeslagen: {error}',
     unsupportedDescriptor: 'De API publiceert descriptorversie {version}; deze beheeromgeving leest versie {supported}. {remedy}',

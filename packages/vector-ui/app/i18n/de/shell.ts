@@ -6,6 +6,7 @@ export default {
     signOut: 'Abmelden',
     toggleNavigation: 'Navigation ein-/ausblenden',
     toggleTheme: 'Design wechseln',
+    searchShortcut: 'Strg+K',
     language: 'Sprache: {name}',
     languageFailed: 'Die Sprache konnte nicht gespeichert werden: {error}',
     unsupportedDescriptor: 'Die API veröffentlicht die Deskriptor-Version {version}; dieser Admin liest Version {supported}. {remedy}',

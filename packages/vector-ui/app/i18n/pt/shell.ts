@@ -6,6 +6,7 @@ export default {
     signOut: 'Terminar sessão',
     toggleNavigation: 'Alternar navegação',
     toggleTheme: 'Alternar tema',
+    searchShortcut: 'Ctrl+K',
     language: 'Idioma: {name}',
     languageFailed: 'Não foi possível guardar o idioma: {error}',
     unsupportedDescriptor: 'A API publica a versão {version} do descritor; este painel lê a versão {supported}. {remedy}',

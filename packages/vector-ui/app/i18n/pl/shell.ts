@@ -6,6 +6,7 @@ export default {
     signOut: 'Wyloguj',
     toggleNavigation: 'Przełącz nawigację',
     toggleTheme: 'Przełącz motyw',
+    searchShortcut: 'Ctrl+K',
     language: 'Język: {name}',
     languageFailed: 'Nie udało się zapisać języka: {error}',
     unsupportedDescriptor: 'API publikuje deskryptor w wersji {version}; ten panel odczytuje wersję {supported}. {remedy}',

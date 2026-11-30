@@ -6,6 +6,7 @@ export default {
     signOut: 'تسجيل الخروج',
     toggleNavigation: 'إظهار التنقل أو إخفاؤه',
     toggleTheme: 'تبديل السمة',
+    searchShortcut: 'Ctrl+K',
     language: 'اللغة: {name}',
     languageFailed: 'تعذّر حفظ اللغة: {error}',
     unsupportedDescriptor: 'تنشر الواجهة البرمجية الإصدار {version} من الواصف، وهذه الإدارة تقرأ الإصدار {supported}. {remedy}',

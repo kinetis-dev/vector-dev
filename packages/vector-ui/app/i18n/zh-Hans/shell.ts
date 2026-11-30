@@ -6,6 +6,7 @@ export default {
     signOut: '退出登录',
     toggleNavigation: '切换导航',
     toggleTheme: '切换主题',
+    searchShortcut: 'Ctrl+K',
     language: '语言：{name}',
     languageFailed: '无法保存语言：{error}',
     unsupportedDescriptor: 'API 发布的描述符版本为 {version}，而此管理界面读取版本 {supported}。{remedy}',

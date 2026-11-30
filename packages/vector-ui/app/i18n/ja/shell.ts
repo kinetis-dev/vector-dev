@@ -6,6 +6,7 @@ export default {
     signOut: 'ログアウト',
     toggleNavigation: 'ナビゲーションの切り替え',
     toggleTheme: 'テーマの切り替え',
+    searchShortcut: 'Ctrl+K',
     language: '言語：{name}',
     languageFailed: '言語を保存できませんでした：{error}',
     unsupportedDescriptor: 'API はディスクリプタのバージョン {version} を公開していますが、この管理画面が読めるのはバージョン {supported} です。{remedy}',

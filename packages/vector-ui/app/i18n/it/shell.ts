@@ -6,6 +6,7 @@ export default {
     signOut: 'Esci',
     toggleNavigation: 'Mostra/nascondi navigazione',
     toggleTheme: 'Cambia tema',
+    searchShortcut: 'Ctrl+K',
     language: 'Lingua: {name}',
     languageFailed: 'Impossibile salvare la lingua: {error}',
     unsupportedDescriptor: 'L’API pubblica la versione {version} del descrittore; questo pannello legge la versione {supported}. {remedy}',

@@ -56,12 +56,14 @@ if (import.meta.client) {
 }
 const badgeOf = (slug: string) => (badges.value[slug]?.count ?? 0) > 0 ? badges.value[slug] : undefined
 
+// the palette's shortcut as this keyboard names it: Command on Apple devices, Control elsewhere
+const apple = import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform)
+
 function toggleTheme() {
     theme.toggle()
 }
 
 const runtime = useVectorRuntime()
-auth.restore()
 
 const impersonation = useVectorImpersonation()
 // the sentence around the impersonated user's name, split so the name can stay bold
@@ -103,8 +105,11 @@ async function signOut(reason?: 'idle') {
     }
 
     await auth.logout() // revokes the refresh token where the application issued one
+    // nothing of this account outlives it: the next one to sign in on this tab starts from nothing
     clear()
     useVectorPreferences().clear()
+    useVectorNotificationsInbox().clear()
+    impersonation.impersonator.value = null
     await navigateTo({
         path: `${appConfig.vector.basePath || ''}/login`,
         // back to this page after signing in again, and the reason the session ended
@@ -189,7 +194,7 @@ const sections = computed(() => {
             <v-app-bar-title>{{ branding.title }}</v-app-bar-title>
             <v-spacer />
             <v-btn v-if="appConfig.vector.commandPalette" variant="text" prepend-icon="mdi-magnify" class="d-none d-sm-flex" @click="palette && (palette.open = true)">
-                {{ t('common.search') }} <kbd class="ms-2 text-caption text-medium-emphasis">⌘K</kbd>
+                {{ t('common.search') }} <kbd class="ms-2 text-caption text-medium-emphasis">{{ apple ? '⌘K' : t('shell.searchShortcut') }}</kbd>
             </v-btn>
             <component :is="action" v-for="[name, action] in shellActions" :key="name" :data-shell-action="name" />
             <VxInbox />

@@ -6,6 +6,7 @@ export default {
     signOut: 'התנתקות',
     toggleNavigation: 'הצגה או הסתרה של הניווט',
     toggleTheme: 'החלפת ערכת נושא',
+    searchShortcut: 'Ctrl+K',
     language: 'שפה: {name}',
     languageFailed: 'לא ניתן לשמור את השפה: {error}',
     unsupportedDescriptor: 'ה-API מפרסם את גרסה {version} של המתאר; ממשק הניהול הזה קורא את גרסה {supported}. {remedy}',
