@@ -10,6 +10,13 @@ use Kinetis\QueryBuilder\Query;
 /** The audit trail, impersonation in bearer mode, and the MCP tools over HTTP. */
 final class AuditImpersonationMcpTest extends VectorTestCase
 {
+    protected function tearDown(): void
+    {
+        // the impersonations this class starts and stops are recorded in the audit
+        $this->vectorQuery()->table('vector_audit')->where('resource', '=', \Kinetis\Vector\Http\ImpersonationController::AUDIT_RESOURCE)->delete();
+        parent::tearDown();
+    }
+
     public function testTheAuditTrailRecordsFieldLevelChanges(): void
     {
         $link = $this->link();
@@ -65,9 +72,13 @@ final class AuditImpersonationMcpTest extends VectorTestCase
         self::assertIsArray($back);
         $this->client->get('/vector/schema', headers: ['Authorization' => 'Bearer ' . $back['accessToken']])->assertOk();
 
-        $events = $this->vectorQuery()->table('vector_action_events')->where('action', '=', 'impersonate:start')->orderBy('id', 'DESC')->first();
-        self::assertIsArray($events);
-        self::assertSame((string) $admin['id'], $events['actor_id']);
+        // both ends are in the audit, readable where the audit is browsed: the admin acted, on the editor
+        $page = $this->client->get('/vector/audit', query: ['resource' => 'vector-impersonation'], headers: $adminHeaders)->assertOk()->json();
+        self::assertIsArray($page);
+        $recent = array_slice($page['data'], 0, 2);
+        self::assertSame(['impersonate:stop', 'impersonate:start'], array_column($recent, 'event'));
+        self::assertSame([(string) $editor['id'], (string) $editor['id']], array_column($recent, 'recordId'));
+        self::assertSame([(string) $admin['id'], (string) $admin['id']], array_column($recent, 'actorId'));
 
         // an admin impersonating another admin keeps access, and the impersonator rides on every write
         $second = (int) (new Query($link))->table('users')->insertGetId(['email' => 'second-admin-' . bin2hex(random_bytes(3)) . '@vector.local', 'name' => 'Second Admin', 'password_hash' => 'x', 'is_admin' => 1, 'created_at' => '2026-09-25 00:00:00']);

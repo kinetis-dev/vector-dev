@@ -31,6 +31,13 @@ final class ReviewBoundariesTest extends VectorTestCase
 {
     private ListingPolicy $policy;
 
+    protected function tearDown(): void
+    {
+        // the impersonations this class starts and stops are recorded in the audit
+        $this->vectorQuery()->table('vector_audit')->where('resource', '=', \Kinetis\Vector\Http\ImpersonationController::AUDIT_RESOURCE)->delete();
+        parent::tearDown();
+    }
+
     private ScopedResource $tags;
 
     private ScopedResource $categories;

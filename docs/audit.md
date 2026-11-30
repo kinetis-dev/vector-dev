@@ -154,7 +154,8 @@ answers the page and the MCP tool:
 ### Entries of no resource
 
 Some features record under a name of their own: the queue dashboard as
-`vector-queues` ({doc}`queues`), AI provider keys as
+`vector-queues` ({doc}`queues`), impersonation as
+`vector-impersonation` ([below](#impersonation)), AI provider keys as
 `vector-ai:credentials` ({doc}`ai/setup`). An entry of such a name is
 shown only to a viewer who also passes that feature's own gate, as it
 was recorded, never linked:
@@ -162,6 +163,7 @@ was recorded, never linked:
 | Name | Shown to |
 |---|---|
 | `vector-queues` | Whoever the queue dashboard is there for: a queue configured, and `QueueDashboardPolicyInterface::view()`. |
+| `vector-impersonation` | Whoever may browse the audit. |
 | `vector-ai:credentials` | Whoever may configure AI: `AiAccessInterface::canConfigure()`. |
 
 An entry under any other name that is no resource is never shown. A
@@ -230,7 +232,7 @@ revert answers `422` and writes nothing rather than writing the marker.
 ## Impersonation
 
 An admin can act as another user to see what they see. Vector owns the
-endpoints, the permission check and the logging; your application owns
+endpoints, the permission check and the audit; your application owns
 the credential, through `ImpersonationInterface`:
 
 | Method | Does |
@@ -244,6 +246,12 @@ Register it on the request scope, typically in your authentication
 middleware, which knows the mode. The user object reports who is
 impersonating it through `ImpersonatedUserInterface`, and every audit
 and log row records both.
+
+Each start and stop is an audit entry under `vector-impersonation`:
+event `impersonate:start` or `impersonate:stop`, the admin as the actor
+and the impersonated user as the record. It is written before the
+credential changes, so an impersonation the audit could not record
+does not happen.
 
 The UI never renews an impersonation token, so its lifetime is yours to
 bound. The demo's lasts no longer than the token that started it; in
