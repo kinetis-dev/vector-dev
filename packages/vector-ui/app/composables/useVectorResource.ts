@@ -214,8 +214,9 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         return null
     }
 
-    function audit(id: string | number): Promise<{ data: VectorAuditEntry[] }> {
-        return api<{ data: VectorAuditEntry[] }>(`${base()}/${encodeURIComponent(String(id))}/audit`)
+    /** The record's latest entries, and whether older ones exist (the audit page pages through them). */
+    function audit(id: string | number): Promise<{ data: VectorAuditEntry[], hasMore: boolean }> {
+        return api<{ data: VectorAuditEntry[], hasMore: boolean }>(`${base()}/${encodeURIComponent(String(id))}/audit`)
     }
 
     /** The rows a repeater edits: every child of the record, as the child resource shows one. */

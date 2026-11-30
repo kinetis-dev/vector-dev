@@ -52,10 +52,14 @@ describe('VxResourceAudit', () => {
         expect(wrapper.find('[data-audit-field="name"] [data-audit-side="value"]').text()).toBe('Mugs')
         wrapper.unmount()
     })
-    it('links a full trail to every change on the audit page, and a shorter one to nothing', async () => {
+    it('links a trail with older entries to every change on the audit page, and a whole one to nothing', async () => {
         useVectorSchema().schema.value = schema([tags], { capabilities: capabilities({ audit: true }) })
-        const answers = [100, 99]
-        cleanups.push(endpoint('/vector/r/tags/1/audit', () => ({ body: { data: Array.from({ length: answers.shift()! }, (_, i) => entry(i + 1)) } })).unregister)
+        // the server's word decides, not the count: 100 entries may be the whole trail
+        const answers: [number, boolean][] = [[100, true], [100, false]]
+        cleanups.push(endpoint('/vector/r/tags/1/audit', () => {
+            const [length, hasMore] = answers.shift()!
+            return { body: { data: Array.from({ length }, (_, i) => entry(i + 1)), hasMore } }
+        }).unregister)
 
         try {
             const full = await mountSuspended(VxResourceAudit, { props: { resource: tags, id: 1 } })
@@ -65,7 +69,7 @@ describe('VxResourceAudit', () => {
 
             clearNuxtData()
             const shorter = await mountSuspended(VxResourceAudit, { props: { resource: tags, id: 1 } })
-            await vi.waitFor(() => expect(shorter.findAll('.v-timeline-item')).toHaveLength(99))
+            await vi.waitFor(() => expect(shorter.findAll('.v-timeline-item')).toHaveLength(100))
             expect(shorter.find('[data-audit-every-change]').exists()).toBe(false)
             shorter.unmount()
         } finally {

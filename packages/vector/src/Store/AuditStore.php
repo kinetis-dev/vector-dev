@@ -100,17 +100,22 @@ final readonly class AuditStore
         return json_encode($changes, JSON_THROW_ON_ERROR, $depth);
     }
 
-    /** @return list<AuditRow> newest first */
+    /**
+     * A record's latest $limit entries, newest first, and whether older
+     * ones exist, which the audit page pages through.
+     *
+     * @return array{entries: list<AuditRow>, hasMore: bool}
+     */
     public function trail(string $resource, string $recordId, int $limit = 100): array
     {
         $rows = $this->query()->table('vector_audit')
             ->where('resource', '=', $resource)
             ->where('record_id', '=', $recordId)
             ->orderBy('id', 'DESC')
-            ->limit($limit)
+            ->limit($limit + 1)
             ->get();
 
-        return array_map($this->entry(...), $rows);
+        return ['entries' => array_map($this->entry(...), array_slice($rows, 0, $limit)), 'hasMore' => count($rows) > $limit];
     }
 
     /**

@@ -14,9 +14,8 @@ const { data, status, error, refresh } = await useAsyncData(() => `vector.audit.
 const entries = computed<VectorAuditEntry[]>(() => data.value?.data ?? [])
 const appConfig = useAppConfig()
 const { schema } = useVectorSchema()
-// the record's trail is its latest 100 entries (the server's limit): a full one may have older ones, which the audit page pages through
-const trailLimit = 100
-const everyChange = computed(() => entries.value.length >= trailLimit && schema.value?.capabilities.audit === true
+// the record's trail is its latest entries; the server says when older ones exist, which the audit page pages through
+const everyChange = computed(() => data.value?.hasMore === true && schema.value?.capabilities.audit === true
     ? `${appConfig.vector.basePath}/audit?resource=${encodeURIComponent(props.resource.slug)}&record=${encodeURIComponent(String(props.id))}`
     : null)
 

@@ -35,7 +35,7 @@ application).
 | `POST /vector/r/{resource}/fields/{field}/upload` | Stores one file (multipart `file`, and `record`, the id of the record being edited); answers `{key, name, size, type}`. Needs create permission, or update permission on `record` ({doc}`files`). |
 | `GET /vector/r/{resource}/{id}/files/{field}` | The record's stored file. |
 | `GET /vector/audit` | The audit across resources, cursor-paged, where the application's audit policy lets this user browse it ([below](#the-audit)). |
-| `GET /vector/r/{resource}/{id}/audit` | The record's audit: its newest 100 entries ({doc}`audit`). |
+| `GET /vector/r/{resource}/{id}/audit` | The record's audit: its newest 100 entries, and `hasMore` when older ones exist, which `GET /vector/audit` pages through ({doc}`audit`). |
 | `POST /vector/r/{resource}/{id}/audit/{entry}/revert` | Reverts one update; `409` when a field changed since. |
 | `GET /vector/r/{resource}/widgets/{widget}?range=` | A resource widget's data. |
 | `POST /vector/r/{resource}/import/preview`, `…/import` | CSV import: a preview with a suggested mapping, then the queued import. |

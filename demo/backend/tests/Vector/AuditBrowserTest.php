@@ -53,6 +53,28 @@ final class AuditBrowserTest extends AuditTestCase
         }
     }
 
+    /** A record's own audit answers its latest 100 entries, and says whether older ones exist. */
+    public function testARecordsAuditSaysWhetherOlderEntriesExist(): void
+    {
+        $tag = (string) $this->tags()[2];
+        $trail = fn (): array => $this->client->get("/vector/r/tags/{$tag}/audit", headers: $this->adminHeaders())->assertOk()->json();
+        $stored = $this->vectorQuery()->table('vector_audit')->where('resource', '=', 'tags')->where('record_id', '=', $tag)->count();
+        self::assertLessThanOrEqual(100, $stored);
+
+        if ($stored < 100) {
+            $this->rows(100 - $stored, ['record_id' => $tag]);
+        }
+
+        $full = $trail();
+        self::assertCount(100, $full['data']);
+        self::assertFalse($full['hasMore'], 'exactly 100: nothing older');
+
+        $this->row(['record_id' => $tag]);
+        $more = $trail();
+        self::assertCount(100, $more['data']);
+        self::assertTrue($more['hasMore']);
+    }
+
     public function testPagesAreNewestFirstAndTheCursorGoesOnWhereThePageEnded(): void
     {
         $ids = $this->rows(120);
