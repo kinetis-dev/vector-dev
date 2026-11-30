@@ -240,7 +240,8 @@ final readonly class SchemaController
         $etag = '"' . hash('xxh128', $json . '|' . $this->user->id() . '|' . $locale) . '"';
 
         if (in_array($etag, array_map('trim', explode(',', $request->getHeaderLine('If-None-Match'))), true)) {
-            return PlainTextResponse::create('', 304, ['ETag' => $etag]);
+            // the 304's headers replace the stored answer's: the same caching, never the middleware's no-store
+            return PlainTextResponse::create('', 304, ['ETag' => $etag, 'Cache-Control' => 'private, no-cache']);
         }
 
         return JsonResponse::create($document, 200, ['ETag' => $etag, 'Cache-Control' => 'private, no-cache']);

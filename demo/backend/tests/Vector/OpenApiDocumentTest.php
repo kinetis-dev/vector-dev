@@ -182,7 +182,9 @@ final class OpenApiDocumentTest extends VectorTestCase
 
         $notModified = $this->client->get('/vector/openapi.json', headers: [...$this->adminHeaders(), 'If-None-Match' => "\"stale\", {$etag}"])
             ->assertStatus(304)
-            ->assertHeader('ETag', $etag);
+            ->assertHeader('ETag', $etag)
+            // the headers a cache replaces the stored answer's with: still revalidated, never made no-store
+            ->assertHeader('Cache-Control', 'private, no-cache');
         self::assertSame('', $notModified->body());
 
         $this->client->get('/vector/openapi.json', headers: [...$this->adminHeaders(), 'If-None-Match' => '"stale"'])->assertOk();
