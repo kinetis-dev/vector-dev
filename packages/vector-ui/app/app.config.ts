@@ -7,15 +7,15 @@ export default defineAppConfig({
         // Nuxt's app.baseURL ('/' standalone, '/vector/ui/' hosted).
         basePath: '',
         // Field components a consuming app adds or replaces, keyed by the
-        // descriptor's field type or explicit component name (Phase 2).
+        // descriptor's field type or explicit component name.
         fields: {} as Record<string, string>,
-        // Input components, the same way (Phase 3).
+        // Input components, the same way.
         inputs: {} as Record<string, string>,
-        // The Ctrl/Cmd+K global search palette (Phase 4).
+        // The Ctrl/Cmd+K global search palette.
         commandPalette: true,
-        // Widget renderers by type, the same way (Phase 5).
+        // Widget renderers by type, the same way.
         widgets: {} as Record<string, string>,
-        // The resource whose records are users, for the Impersonate button (Phase 5).
+        // The resource whose records are users, for the Impersonate button.
         usersResource: null as string | null,
         // The UI's language before the descriptor names the user's, when neither the hosted shell nor this browser does.
         locale: 'en',
