@@ -14,10 +14,13 @@ const { confirm } = useConfirm()
 const views = ref<VectorSavedView[]>([])
 const loading = ref(false)
 
+/** Loads the views; a failure is reported and leaves the list usable with none. */
 async function load() {
     loading.value = true
     try {
         views.value = await api.list()
+    } catch (error) {
+        notifications.error(vectorErrorMessage(error))
     } finally {
         loading.value = false
     }
@@ -63,9 +66,14 @@ async function save() {
 async function remove(view: VectorSavedView) {
     if (!await confirm({ title: t('list.views.deleteTitle', { name: view.name }), confirmText: t('common.delete'), destructive: true })) return
 
-    await api.remove(view.id)
-    await load()
+    try {
+        await api.remove(view.id)
+    } catch (error) {
+        notifications.error(vectorErrorMessage(error))
+        return
+    }
 
+    await load()
     if (props.activeId === view.id) emit('apply', null)
 }
 

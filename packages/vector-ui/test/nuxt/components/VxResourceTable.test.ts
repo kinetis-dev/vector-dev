@@ -125,6 +125,37 @@ describe('VxResourceTable, uncounted and by cursor', () => {
         expect(wrapper.text()).toContain('Page 1')
     })
 
+    it('keeps the newer answer when an older page answers after it', async () => {
+        let release!: () => void
+        let answered!: () => void
+        const held = new Promise<void>((resolve) => { release = resolve })
+        const sent = new Promise<void>((resolve) => { answered = resolve })
+        const list = endpoint('/vector/r/tags', async (request) => {
+            const page = Number(query(request).page)
+            if (page === 2) {
+                await held
+                setTimeout(answered)
+            }
+
+            return { body: { data: page === 1 ? rows([1, 2]) : rows([3]), currentPage: page, perPage: 2, total: null, lastPage: null, hasMore: page === 1 } }
+        })
+        const wrapper = await mount({ withoutCount: true }, list)
+
+        await button(wrapper, 'Next page').trigger('click')
+        await vi.waitFor(() => expect(query(list.requests.at(-1)!).page).toBe('2'))
+        await refreshNuxtData('vector.list.tags')
+        await vi.waitFor(() => expect(list.requests).toHaveLength(3))
+        await flushPromises()
+
+        release()
+        await sent
+        await flushPromises()
+        expect(wrapper.text()).toContain('Page 1')
+        expect(wrapper.text()).toContain('Tag 1')
+        expect(wrapper.text()).not.toContain('Tag 3')
+        wrapper.unmount()
+    })
+
     it('selects all matching records of an uncounted list without a number', async () => {
         const list = endpoint('/vector/r/tags', () => ({ body: { data: rows([1, 2]), currentPage: 1, perPage: 2, total: null, lastPage: null, hasMore: true } }))
         const wrapper = await mount({ withoutCount: true }, list)
@@ -424,7 +455,27 @@ describe('VxResourceTable, inline editing', () => {
 
     it('reports a 422 entry naming no changed cell, with its field when it has one', async () => {
         expect(await saveRejected(422, { errors: [{ path: ['changes', 0, 'color'], message: 'is not a colour.' }, { path: ['changes'], message: 'too many.' }] }))
-            .toEqual([['color: is not a colour.', 'error'], ['too many.', 'error']])
+            .toEqual([['Color: is not a colour.', 'error'], ['too many.', 'error']])
+    })
+
+    it('does not send a change that fails its cell\'s own rules', async () => {
+        const base = resource()
+        const inline = resource({ fields: base.fields.map(f => f.name === 'name' ? { ...f, inline: true } : f) })
+        cleanups.push(endpoint('/vector/r/tags', () => ({ body: { data: rows([1, 2]), total: 2, page: 1, perPage: 2 } })).unregister)
+        const changes = endpoint('/vector/r/tags/changes', { body: {} }, 'POST')
+        cleanups.push(changes.unregister)
+        const wrapper = await mountSuspended(VxResourceTable, { props: { resource: { ...inline, table: { ...inline.table, perPage: 2, perPageOptions: [2, 10] } } } })
+        await vi.waitFor(() => expect(wrapper.text()).toContain('Tag 1'))
+        await flushPromises()
+
+        await wrapper.get('button[aria-label="Edit Name"]').trigger('click')
+        await vi.waitFor(() => expect(wrapper.find('.vx-inline-editor input').exists()).toBe(true))
+        await wrapper.get('.vx-inline-editor input').setValue('')
+        await wrapper.findAll('button').find(b => b.text() === 'Save changes')!.trigger('click')
+        await flushPromises()
+
+        await vi.waitFor(() => expect(wrapper.get('.vx-inline-editor .v-messages').text()).not.toBe(''))
+        expect(changes.requests).toHaveLength(0)
     })
 
     it('reports a conflict', async () => {
@@ -433,5 +484,43 @@ describe('VxResourceTable, inline editing', () => {
 
     it('reports any other failure as the server words it', async () => {
         expect(await saveRejected(500, { error: 'Store down.' })).toEqual([['Store down.', 'error']])
+    })
+})
+
+describe('VxResourceTable, decorations that fail', () => {
+    const cleanups: (() => void)[] = []
+
+    beforeEach(() => {
+        standaloneApi()
+        useVectorPreferences().clear()
+        useVectorNotifications().queue.value = []
+    })
+    afterEach(() => cleanups.splice(0).forEach(unregister => unregister()))
+
+    it('shows the list with the descriptor\'s columns when preferences and saved views cannot be read', async () => {
+        cleanups.push(endpoint('/vector/preferences', { status: 500, body: { error: 'Preferences down.' } }).unregister)
+        cleanups.push(endpoint('/vector/views/tags', { status: 500, body: { error: 'Views down.' } }).unregister)
+        cleanups.push(endpoint('/vector/r/tags', () => ({ body: { data: rows([1, 2]), total: 2, page: 1, perPage: 2 } })).unregister)
+
+        const wrapper = await mountSuspended(VxResourceTable, { props: { resource: tags({}) } })
+
+        await vi.waitFor(() => expect(wrapper.text()).toContain('Tag 1'))
+        expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(expect.arrayContaining(['ID', 'Name', 'Color']))
+        const texts = useVectorNotifications().queue.value.map(toast => toast.text)
+        expect(texts).toEqual(expect.arrayContaining(['Preferences down.', 'Views down.']))
+    })
+
+    it('shows a money total without a currency as a plain amount when no currency is known', async () => {
+        const base = resource()
+        const money = resource({ fields: [...base.fields, { ...base.fields[1]!, name: 'price', label: 'Price', type: 'money' as const, summary: 'sum' as const, props: { currencyField: 'currency' } }] })
+        cleanups.push(endpoint('/vector/preferences', { body: { data: {} } }).unregister)
+        cleanups.push(endpoint('/vector/views/tags', { body: { data: [] } }).unregister)
+        cleanups.push(endpoint('/vector/r/tags', () => ({ body: { data: rows([1, 2]).map(r => ({ ...r, price: 1250 })), total: 2, page: 1, perPage: 2, summaries: { price: 2500 } } })).unregister)
+
+        const wrapper = await mountSuspended(VxResourceTable, { props: { resource: { ...money, table: { ...money.table, columns: ['id', 'name', 'price'], summaries: ['price'] } } } })
+
+        await vi.waitFor(() => expect(wrapper.text()).toContain('Sum'))
+        expect(wrapper.text()).toContain('25.00')
+        expect(wrapper.text()).not.toContain('€')
     })
 })
