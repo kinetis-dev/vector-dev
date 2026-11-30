@@ -91,6 +91,19 @@ marks such rows failed with the reason. The row itself stays `running`
 until the reaper closes it, so a job that is in fact still running
 finishes as usual.
 
+## Pruning finished jobs
+
+Every job leaves its row, and an export its file in that row, until
+something deletes it. `kinetis vector:jobs:prune --days=<n>` deletes
+every finished row (done or failed) last updated more than `<n>` days
+ago, a thousand rows a statement, and prints how many it deleted; a
+queued or running row is never deleted. The retention is yours to
+choose, so `--days` has no default; schedule it beside the reaper:
+
+```console
+vendor/bin/kinetis vector:jobs:prune --days=30
+```
+
 ## Excel exports
 
 `format=xlsx` on `GET /vector/r/{resource}/export` writes an Excel

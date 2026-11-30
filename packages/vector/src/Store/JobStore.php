@@ -182,6 +182,26 @@ final readonly class JobStore
             ]);
     }
 
+    /**
+     * Deletes up to $batch finished rows (done or failed) last updated
+     * before $before, oldest first; how many it deleted. A queued or
+     * running row is never deleted.
+     */
+    public function pruneBatch(\DateTimeImmutable $before, int $batch): int
+    {
+        $ids = array_map(
+            static fn (array $row): int => (int) $row['id'],
+            $this->query()->table('vector_jobs')->select('id')
+                ->whereIn('status', [self::DONE, self::FAILED])
+                ->where('updated_at', '<', $before->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u'))
+                ->orderBy('updated_at', 'ASC')
+                ->limit($batch)
+                ->get(),
+        );
+
+        return $ids === [] ? 0 : $this->query()->table('vector_jobs')->whereIn('id', $ids)->delete();
+    }
+
     /** Drops the stored upload once a job consumed it, keeping the row small. */
     public function clearFile(int $id): void
     {
