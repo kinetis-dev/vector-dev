@@ -92,6 +92,7 @@ describe('the assistant', () => {
         assistant.reset()
         assistant.open.value = false
         useState('vector.schema').value = null
+        vi.useRealTimers()
     })
 
     it.each([
@@ -382,13 +383,16 @@ describe('the assistant', () => {
     })
 
     it('says when a spent budget renews, in the filters\' words', async () => {
+        // the clock stands still: the renewal time the answer set is the one this expects
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date('2026-11-30T10:59:30Z'))
         standaloneApi()
         cleanups.push(endpoint('/vector/ai/assistant', { status: 429, headers: { 'Retry-After': '3600' }, body: { error: 'Today\'s AI budget is spent; it renews at midnight UTC.' } }, 'POST').unregister)
         const wrapper = await mount()
 
         await ask(wrapper, 'Which products are low on stock?')
 
-        const renews = new Date(Date.now() + 3600 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        const renews = new Date('2026-11-30T11:59:30Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         expect(wrapper.find('[data-ai-assistant-failure]').text()).toContain(`Today's AI budget is spent; try again after ${renews}.`)
         wrapper.unmount()
     })

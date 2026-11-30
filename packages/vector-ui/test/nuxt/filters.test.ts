@@ -40,6 +40,7 @@ describe('the plain-language filter', () => {
     afterEach(() => {
         cleanups.splice(0).forEach(cleanup => cleanup())
         useState('vector.schema').value = null
+        vi.useRealTimers()
     })
 
     it.each([
@@ -179,6 +180,9 @@ describe('the plain-language filter', () => {
     })
 
     it('says when a spent budget renews', async () => {
+        // the clock stands still: the renewal time the answer set is the one this expects
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date('2026-11-30T10:59:30Z'))
         standaloneApi()
         cleanups.push(endpoint('/vector/ai/filters/orders', { status: 429, headers: { 'Retry-After': '3600' }, body: { error: 'Today\'s AI budget is spent; it renews at midnight UTC.' } }, 'POST').unregister)
         useState('vector.schema').value = descriptor(ON)
@@ -190,7 +194,7 @@ describe('the plain-language filter', () => {
         await vi.waitFor(() => expect(wrapper.find('[data-ai-filters-failure]').exists()).toBe(true))
         await flushPromises()
 
-        const renews = new Date(Date.now() + 3600 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        const renews = new Date('2026-11-30T11:59:30Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         expect(wrapper.find('[data-ai-filters-failure]').text()).toContain(`Today's AI budget is spent; try again after ${renews}.`)
         wrapper.unmount()
     })

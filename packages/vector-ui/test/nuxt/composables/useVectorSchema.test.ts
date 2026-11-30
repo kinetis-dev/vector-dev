@@ -32,16 +32,20 @@ describe('useVectorSchema', () => {
     it('keeps the latest answer when an older request answers after it', async () => {
         // the first request (the language picked first) answers last
         let calls = 0
+        let release!: () => void
+        const held = new Promise<void>((resolve) => { release = resolve })
         cleanup = registerEndpoint('/vector/schema', async () => {
             const call = ++calls
-            if (call === 1) await new Promise(resolve => setTimeout(resolve, 60))
+            if (call === 1) await held
             return { ...descriptor, i18n: { locale: call === 1 ? 'he' : 'en', locales: [] } }
         })
 
         const { schema: loaded, load } = useVectorSchema()
         const first = load(true)
         const second = load(true)
-        await Promise.all([first, second])
+        await second
+        release()
+        await first
 
         expect((await first).i18n?.locale).toBe('he')
         expect(loaded.value?.i18n?.locale).toBe('en')
