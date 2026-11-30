@@ -70,7 +70,7 @@ final class ResourceCompilerTest extends TestCase
     private const array FIXTURES = [CompilerCustomers::class, CompilerOrders::class, CompilerOrderLines::class, CompilerProducts::class, CompilerCategories::class];
 
     /** The shop's entities, every relationship target among them, and the board fixtures at the end of this file. */
-    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class];
+    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class];
 
     public function testEachFieldTypeFiltersWithTheOperatorsOfItsShape(): void
     {
@@ -264,6 +264,23 @@ final class ResourceCompilerTest extends TestCase
         self::assertSame(['fields' => ['quantity', 'unitPriceCents'], 'mode' => 'relationship', 'min' => 0, 'max' => 100, 'sortable' => false, 'orderBy' => null], self::field($orders, 'lines')['repeater'], 'a row writes every field but the parent, the hidden product and the identifier');
         self::assertSame(['currency' => 'currency'], self::field($compiled['compiler-order-lines'], 'order')['relation']['carry'], 'a price in the order\'s currency has the order carry it');
         self::assertSame(['readonly' => true, 'nullable' => true, 'valueType' => 'string'], array_intersect_key(self::field($orders, 'reference'), ['readonly' => 0, 'nullable' => 0, 'valueType' => 0]));
+    }
+
+    /**
+     * An identifier the application assigns, with no default, is
+     * required like any other property: the Id field is never on a
+     * form, so nothing could supply it.
+     */
+    public function testAnAssignedIdentifierWithoutADefaultMakesCreationImpossible(): void
+    {
+        $compiled = $this->compile(new #[Resource(CompilerCoupon::class, slug: 'coupons')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make('code'), Text::make('label')];
+            }
+        });
+
+        self::assertSame(['possible' => false, 'reason' => 'the entity\'s "code" property is required but not administered; declare a field for it or override create()'], $compiled['coupons']['creation']);
     }
 
     /** A resource whose constructor takes dependencies compiles: its definition is read without them. */
@@ -1781,6 +1798,16 @@ final class UntitledOrders extends VectorResource
     {
         return [Id::make(), Number::make('totalCents')];
     }
+}
+
+/** A coupon: its code is the identifier, assigned by the application, with no default. */
+#[Entity(table: 'compiler_coupons')]
+final class CompilerCoupon
+{
+    #[EntityId]
+    public string $code;
+
+    public string $label = '';
 }
 
 /**
