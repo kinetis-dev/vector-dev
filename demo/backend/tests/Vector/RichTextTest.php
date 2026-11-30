@@ -52,6 +52,23 @@ final class RichTextTest extends VectorTestCase
         self::assertStringContainsString('"table", which this field does not allow', implode(' ', array_map(static fn ($v): string => $v->message, $violations)));
     }
 
+    /** Each image key is asked about once, however often the document repeats it. */
+    public function testAnImageKeyIsCheckedOncePerDocument(): void
+    {
+        $image = static fn (string $src): array => ['type' => 'paragraph', 'content' => [['type' => 'image', 'attrs' => ['src' => $src]]]];
+        $json = json_encode(['type' => 'doc', 'content' => [...array_fill(0, 50, $image('uploads/a.png')), $image('uploads/b.png')]], JSON_THROW_ON_ERROR);
+        $asked = [];
+
+        $violations = (new Document())->validate($json, [...Document::DEFAULT_FEATURES, 'image'], imageAllowed: static function (string $src) use (&$asked): bool {
+            $asked[] = $src;
+
+            return true;
+        });
+
+        self::assertSame([], $violations);
+        self::assertSame(['uploads/a.png', 'uploads/b.png'], $asked);
+    }
+
     /** Stored HTML and a document agree on what is empty: an image, a rule or a table is content without text. */
     public function testEmptinessReadsHtmlAsItReadsADocument(): void
     {

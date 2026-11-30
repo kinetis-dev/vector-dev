@@ -102,6 +102,16 @@ final readonly class Document
         [$nodes, $marks] = $this->schema($features);
         $violations = [];
         $count = 0;
+
+        // a document may repeat one image thousands of times: each key is asked about once
+        if ($imageAllowed !== null) {
+            $asked = [];
+            $ask = $imageAllowed;
+            $imageAllowed = static function (string $src) use ($ask, &$asked): bool {
+                return $asked[$src] ??= $ask($src);
+            };
+        }
+
         $this->walk($doc, [], 0, $nodes, $marks, $imageAllowed, $violations, $count);
 
         if ($count > self::MAX_NODES) {
