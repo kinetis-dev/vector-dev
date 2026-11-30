@@ -110,7 +110,7 @@ final class RepeaterTest extends VectorTestCase
             self::assertEquals(['from' => 2, 'to' => 5], $lines->audit($rows[0]['id'])->records()[0]['changes']['quantity']);
             $audit = $this->app->get(AuditStore::class);
             self::assertInstanceOf(AuditStore::class, $audit);
-            self::assertSame('delete', $audit->trail('order-lines', (string) $rows[1]['id'])[0]['event'], 'a deleted line keeps its history');
+            self::assertSame('delete', $audit->trail('order-lines', (string) $rows[1]['id'])['entries'][0]['event'], 'a deleted line keeps its history');
 
             // an update that leaves the lines alone keeps them and the total
             $orders->update($id, ['notes' => 'Leave at the door'])->assertOk()->assertRecord(['totalCents' => 849]);
@@ -313,7 +313,7 @@ final class RepeaterTest extends VectorTestCase
             self::assertSame([[$p2, 7, 0], [$p1, 1, 1]], array_map(fn (array $row): array => [$row['product']['id'], $row['quantity'], (int) $this->line((int) $row['id'])['position']], $this->rows($id)), 'the lines sent are written in their order');
             $audit = $this->app->get(AuditStore::class);
             self::assertInstanceOf(AuditStore::class, $audit);
-            self::assertNotContains('delete', array_column($audit->trail('order-lines', (string) $hidden), 'event'), 'no delete is recorded for it');
+            self::assertNotContains('delete', array_column($audit->trail('order-lines', (string) $hidden)['entries'], 'event'), 'no delete is recorded for it');
 
             // a save that leaves every line out removes the ones it shows, and still not the hidden one
             $orders->update($id, ['lines' => [['product' => $p1, 'quantity' => 3, 'unitPriceCents' => 100]]])->assertOk();
