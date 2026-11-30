@@ -189,8 +189,8 @@ onMounted(() => {
             <fieldset
                 v-for="(row, index) in rows"
                 :key="keys[index]"
-                class="vx-fieldset vx-repeater-row d-flex ga-2 align-start mb-1"
                 :ref="(el: unknown) => setRowElement(el, index)"
+                class="vx-fieldset vx-repeater-row d-flex ga-2 align-start mb-1"
                 :class="{ 'vx-repeater-row--over': drag.target.value === index && drag.dragging.value !== index }"
                 :aria-label="rowLabel(index)"
             >
