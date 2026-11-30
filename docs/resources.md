@@ -204,7 +204,10 @@ inject anything a controller may:
 - `beforeCreate()`, `beforeUpdate()` and `beforeDelete()` run after
   validation and before the flush; `afterCreate()`, `afterUpdate()` and
   `afterDelete()` run after the flush committed. Each receives the
-  entity and a `WriteContext`.
+  entity and a `WriteContext`, whose `input` is what the write was asked
+  after validation: the field values for a create, an update or a list
+  edit; `{ids, fields}` for a bulk update; `{<relation>: [...], operation}`
+  for an attach or a detach; `{ids, operation}` for a delete or a restore.
 
 ## Badges
 
