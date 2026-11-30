@@ -24,6 +24,18 @@ final class RelationOptionsTest extends VectorTestCase
         self::assertSame([['id' => (int) $customer['id'], 'label' => $customer['name'], 'subtitle' => $customer['email']]], $options);
     }
 
+    /** Every chosen record is resolved, up to as many as a many-to-many may hold; more is refused, never cut short. */
+    public function testChosenRecordsAreResolvedWholeOrRefused(): void
+    {
+        $ids = array_map('intval', array_column($this->shop()->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(120)->get(), 'id'));
+        self::assertCount(120, $ids);
+
+        $options = $this->client->get('/vector/r/order-lines/fields/product/options', ['ids' => implode(',', $ids)], $this->adminHeaders())->assertOk()->json()['data'];
+        self::assertCount(120, $options);
+
+        $this->client->get('/vector/r/order-lines/fields/product/options', ['ids' => implode(',', range(1, 1001))], $this->adminHeaders())->assertStatus(422);
+    }
+
     public function testAProductOptionCarriesItsSkuAndItsImageFieldWhenItHasAnImage(): void
     {
         $withImage = $this->shop()->table('products')->select('id', 'sku')->where('image_key', '!=', null)->where('deleted_at', '=', null)->orderBy('id', 'ASC')->first();

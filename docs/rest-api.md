@@ -31,7 +31,7 @@ application).
 | `GET /vector/r/{resource}/{id}/{relation}` | A page of a collection's records. |
 | `GET /vector/r/{resource}/{id}/{field}/rows` | A relationship repeater's current rows, in their order. |
 | `POST /vector/r/{resource}/{id}/{relation}/attach`, `…/detach` | `{"ids": [...]}` on a many-to-many. |
-| `GET /vector/r/{resource}/fields/{field}/options?q=` | Choices for a relation input, each `{id, label}` plus the target's `subtitle` and `image` field when it declares them; `ids=` resolves known ones, `depends[field]=` narrows a dependent choice. |
+| `GET /vector/r/{resource}/fields/{field}/options?q=` | Choices for a relation input, each `{id, label}` plus the target's `subtitle` and `image` field when it declares them; `ids=` resolves known ones, up to the target's `bulkLimit()` (more is a `422`), `depends[field]=` narrows a dependent choice. |
 | `POST /vector/r/{resource}/fields/{field}/upload` | Stores one file (multipart `file`, and `record`, the id of the record being edited); answers `{key, name, size, type}`. Needs create permission, or update permission on `record` ({doc}`files`). |
 | `GET /vector/r/{resource}/{id}/files/{field}` | The record's stored file. |
 | `GET /vector/audit` | The audit across resources, cursor-paged, where the application's audit policy lets this user browse it ([below](#the-audit)). |

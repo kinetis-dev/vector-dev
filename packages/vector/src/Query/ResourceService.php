@@ -1380,7 +1380,11 @@ final class ResourceService
 
         // the target as this user may list it: its scope() applies, and a
         // trashed record is not offered, though one already chosen keeps its label
-        $ids = array_slice($ids, 0, 100);
+        // as many as a many-to-many may hold, the target's bulk limit: more is refused, never cut short
+        if (count($ids) > $target->bulkLimit()) {
+            throw new InvalidListRequestException("At most {$target->bulkLimit()} chosen records are resolved at once, not " . count($ids) . '.');
+        }
+
         $query = $this->baseQuery($target, null)
             ->select(...array_values(array_unique(array_filter([$target->primaryKeyColumn(), $target->titleColumn(), $subtitleColumn, $imageColumn]))))
             ->orderBy($target->titleColumn(), 'ASC')
