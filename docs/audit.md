@@ -37,6 +37,14 @@ its place.
 
 Action runs are also logged, once per run, in `vector_action_events`.
 
+The entry is written after the write commits, in statements of its
+own, since Vector's tables may live on another connection than the
+record's. A failure between the two leaves the write stored without
+its entry, and the request answers `500`: a client that retries a
+create makes a second record. The record is read back before anything
+is logged, so a failed read-back leaves neither the log row nor the
+entry.
+
 A write that came through another channel than the admin's own hand
 carries its **origin**: the AI assistant's approved proposals are
 recorded with `origin` `assistant` ({doc}`ai/assistant`), and the Audit shows them

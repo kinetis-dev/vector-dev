@@ -96,8 +96,9 @@ final readonly class RecordWriter
         $this->finishRepeaters($plans);
 
         $id = $this->writer->read($entity, $resource->primaryKeyField());
-        $this->log($resource, 'create', [$id]);
+        // read back before anything is logged: a failed read leaves neither the log nor the audit entry
         $record = $this->reader->written($resource, (string) $id);
+        $this->log($resource, 'create', [$id]);
         $this->audit->record($resource->slug(), [(string) $id], 'create', self::auditable($resource, $record), (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
 
         return $record;
@@ -229,8 +230,8 @@ final readonly class RecordWriter
         $this->flushWithRows($resource, $plans);
         $instance->afterUpdate($entity, $context);
         $this->finishRepeaters($plans);
-        $this->log($resource, 'update', [$id]);
         $record = $this->reader->written($resource, $id);
+        $this->log($resource, 'update', [$id]);
         $changes = self::diff(self::auditable($resource, $current), self::auditable($resource, $record));
 
         if ($changes !== []) {
@@ -759,8 +760,8 @@ final readonly class RecordWriter
             return 0;
         }
 
-        $this->log($resource, 'update', array_keys($entities));
         $after = $this->reader->records($resource, array_keys($entities), scoped: false);
+        $this->log($resource, 'update', array_keys($entities));
 
         foreach ($before as $id => $current) {
             $changes = self::diff(self::auditable($resource, $current), self::auditable($resource, $after[(string) $id] ?? $current));
@@ -822,8 +823,8 @@ final readonly class RecordWriter
         }
 
         $ids = array_column($prepared, 'id');
-        $this->log($resource, 'update', $ids);
         $after = $this->reader->records($resource, $ids, scoped: false);
+        $this->log($resource, 'update', $ids);
         $records = [];
 
         foreach ($prepared as $item) {
