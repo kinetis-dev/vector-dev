@@ -18,9 +18,8 @@ use PHPUnit\Framework\TestCase;
  * The body checks of POST /vector/ai/assistant and POST
  * /vector/ai/writing/{resource}/{field}, database-free: every violation a
  * body has, by path, code and message, in the order they are raised, and
- * what a valid body is read as. The controllers' input() reads nothing
- * but the request, so it is called on an instance built without its
- * services.
+ * what a valid body is read as, through the controllers' input(),
+ * which reads nothing but the request.
  */
 final class AiRequestBodyTest extends TestCase
 {
@@ -258,26 +257,17 @@ final class AiRequestBodyTest extends TestCase
     /** @return array<array-key, mixed> */
     private static function assistantInput(string $raw): array
     {
-        return self::input(AssistantController::class, $raw);
+        return AssistantController::input(self::request($raw));
     }
 
     /** @return array<array-key, mixed> */
     private static function writingInput(string $raw): array
     {
-        return self::input(WritingController::class, $raw);
+        return WritingController::input(self::request($raw));
     }
 
-    /**
-     * @param class-string $controller
-     * @return array<array-key, mixed>
-     */
-    private static function input(string $controller, string $raw): array
+    private static function request(string $raw): ServerRequest
     {
-        $class = new \ReflectionClass($controller);
-        $request = new ServerRequest('POST', '/vector/ai')->withBody(Stream::create($raw));
-        $input = $class->getMethod('input')->invoke($class->newInstanceWithoutConstructor(), $request);
-        self::assertIsArray($input);
-
-        return $input;
+        return new ServerRequest('POST', '/vector/ai')->withBody(Stream::create($raw));
     }
 }

@@ -60,7 +60,7 @@ final readonly class WritingController
     #[Post('/writing/{resource}/{field}')]
     public function write(string $resource, string $field, ServerRequestInterface $request): ResponseInterface
     {
-        $input = $this->input($request);
+        $input = self::input($request);
         [$visible, $compiled] = $this->guard->field($resource, $field);
         $this->authorizeWrite($visible, $compiled, $input['recordId']);
         $this->guard->sendable($visible, $field);
@@ -104,10 +104,12 @@ final readonly class WritingController
 
     /**
      * The body, each member checked: any violation is a 422 naming it.
+     * Reads the request alone, so its every violation can be checked
+     * without a running endpoint.
      *
      * @return array{operation: WritingOperation, text: string, format: 'plain'|'markdown', targetLocale: ?string, instructions: ?string, recordId: ?string}
      */
-    private function input(ServerRequestInterface $request): array
+    public static function input(ServerRequestInterface $request): array
     {
         $body = self::body($request);
         $operation = is_string($body['operation'] ?? null) ? WritingOperation::tryFrom($body['operation']) : null;

@@ -7,9 +7,8 @@ namespace App\Tests\Vector\Ai;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
-use Kinetis\Vector\Query\ResourceService;
+use Kinetis\Vector\Registry\VectorRegistry;
 
 /**
  * A user who may list orders but not customers asks for orders of a
@@ -26,7 +25,12 @@ final class FiltersLookupAccessTest extends FiltersTestCase
     protected function registerTestDoubles(AppScope $app, Config $config): void
     {
         parent::registerTestDoubles($app, $config);
-        $app->instance(AllowAllPolicy::class, new RelationTargetsUnlistablePolicy());
+        $registry = $app->get(VectorRegistry::class);
+        self::assertInstanceOf(VectorRegistry::class, $registry);
+        $data = $registry->toArray();
+        // the orders' customer relation leads to a resource this user may not list
+        $data['resources']['customers']['policy'] = UnlistablePolicy::class;
+        $app->instance(VectorRegistry::class, VectorRegistry::fromArray($data));
     }
 
     public function testALookupOnATargetTheUserMayNotListIsRepairedNotForbidden(): void
@@ -64,23 +68,12 @@ final class FiltersLookupAccessTest extends FiltersTestCase
     }
 }
 
-/**
- * Lets everyone list every resource, except when the list asked for is a
- * relation's choices: as if the relation's target were a resource this
- * user may not list. The demo's relations all lead to resources under the
- * same allow-all policy, so this is where the two can be told apart.
- */
-final class RelationTargetsUnlistablePolicy extends ResourcePolicy
+/** Lets nobody list the resource it governs. */
+final class UnlistablePolicy extends ResourcePolicy
 {
     #[\Override]
     public function viewAny(CurrentUserInterface $user): bool
     {
-        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
-            if (($frame['class'] ?? null) === ResourceService::class && $frame['function'] === 'options') {
-                return false;
-            }
-        }
-
-        return true;
+        return false;
     }
 }

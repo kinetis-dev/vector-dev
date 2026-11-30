@@ -43,7 +43,8 @@ abstract class AssistantTestCase extends FiltersTestCase
         $request = new ServerRequest('POST', '/vector/ai/assistant', ['Content-Type' => 'application/json', 'Accept' => 'text/event-stream', ...$this->aiHeaders($actor), ...$headers]);
         $request = $request->withBody(Stream::create($raw ?? json_encode($body, JSON_THROW_ON_ERROR)));
 
-        // the test client's own kernel: its TestResponse hides a stream's emitter, which this reads
+        // the test client's own kernel, read through reflection: the framework's TestResponse has no
+        // accessor for a streamed body, so a stream's emitter is reached here until it has one
         $kernel = (new \ReflectionProperty(TestClient::class, 'kernel'))->getValue($this->client);
         self::assertInstanceOf(Kernel::class, $kernel);
         $response = $kernel->handle($request);
