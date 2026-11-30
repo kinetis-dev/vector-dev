@@ -246,6 +246,37 @@ final class ReviewBoundariesTest extends VectorTestCase
         self::assertSame([], $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', 'LIKE', 'cap.%')->get(), 'nothing of a refused request is stored');
     }
 
+    /**
+     * The cap is the store's own, checked in the transaction that writes:
+     * a write past it stores nothing, removals count against it, and a
+     * write that stays within it after them goes through.
+     */
+    public function testThePreferenceStoreHoldsItsOwnCap(): void
+    {
+        $store = $this->app->get(PreferenceStore::class);
+        self::assertInstanceOf(PreferenceStore::class, $store);
+        $keys = static fn (int $from, int $to): array => array_fill_keys(array_map(static fn (int $i): string => "cap.{$i}", range($from, $to)), true);
+
+        try {
+            $store->put('990001', $keys(1, PreferenceStore::MAX_KEYS - 1));
+
+            try {
+                $store->put('990001', $keys(PreferenceStore::MAX_KEYS, PreferenceStore::MAX_KEYS + 1));
+                self::fail('A write past the cap was stored.');
+            } catch (\Kinetis\Validation\Exception\ValidationException $e) {
+                self::assertSame('too_many', $e->violations[0]->code);
+            }
+
+            self::assertCount(PreferenceStore::MAX_KEYS - 1, $store->all('990001'), 'nothing of the refused write is stored');
+
+            // one key removed makes room for two
+            $store->put('990001', ['cap.1' => null, ...$keys(PreferenceStore::MAX_KEYS, PreferenceStore::MAX_KEYS + 1)]);
+            self::assertCount(PreferenceStore::MAX_KEYS, $store->all('990001'));
+        } finally {
+            $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '990001')->delete();
+        }
+    }
+
     /** @return array{tags: list<int>, category: int|null} */
     private function product(int $id): array
     {
