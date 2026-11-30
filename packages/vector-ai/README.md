@@ -72,7 +72,7 @@ Installing this package auto-registers, via `extra.kinetis`:
 
 - **Routes** under `/vector/ai`, in Vector's `vector` middleware group:
   `POST /vector/ai/filters/{resource}`, `POST /vector/ai/assistant`
-  (the Vercel AI SDK data-stream protocol, or JSON),
+  (the UI message stream protocol, or JSON),
   `POST /vector/ai/approvals/{id}/approve` and `/reject`,
   `POST /vector/ai/writing/{resource}/{field}`, and
   `GET /vector/ai/credentials` with `PUT` and
