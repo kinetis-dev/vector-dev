@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Tests\Fixtures\CommandOutput;
+use Kinetis\Config\Config;
 use Kinetis\Console\CommandArguments;
+use Kinetis\Runtime\ProjectRoot;
 use Kinetis\Vector\Console\InstallCommand;
 use Kinetis\Vector\Ui\HostedBundle;
 use Kinetis\Vector\Ui\UiPin;
@@ -24,35 +26,18 @@ final class InstallCommandTest extends TestCase
 {
     private string $root;
 
-    private mixed $binDir;
-
-    private string|false $connection;
-
-    private string|false $uiDir;
-
-    private string|false $vectorConnection;
+    /** @var array<string, string> the configuration the command is given, as the container binds it */
+    private array $env;
 
     protected function setUp(): void
     {
         $this->root = sys_get_temp_dir() . '/vector-install-' . bin2hex(random_bytes(6));
         mkdir($this->root);
-        $this->binDir = $GLOBALS['_composer_bin_dir'] ?? null;
-        $this->connection = getenv('DB_CONNECTION');
-        $GLOBALS['_composer_bin_dir'] = $this->root . '/vendor/bin';
-        putenv('DB_CONNECTION=mysql');
-        $this->uiDir = getenv('VECTOR_UI_DIR');
-        putenv("VECTOR_UI_DIR={$this->root}/ui");
-        $this->vectorConnection = getenv('VECTOR_DB_CONNECTION');
-        putenv('VECTOR_DB_CONNECTION');
+        $this->env = ['DB_CONNECTION' => 'mysql', 'VECTOR_UI_DIR' => "{$this->root}/ui"];
     }
 
     protected function tearDown(): void
     {
-        $GLOBALS['_composer_bin_dir'] = $this->binDir;
-        putenv($this->connection === false ? 'DB_CONNECTION' : 'DB_CONNECTION=' . $this->connection);
-        putenv($this->uiDir === false ? 'VECTOR_UI_DIR' : 'VECTOR_UI_DIR=' . $this->uiDir);
-        putenv($this->vectorConnection === false ? 'VECTOR_DB_CONNECTION' : 'VECTOR_DB_CONNECTION=' . $this->vectorConnection);
-
         self::remove($this->root);
     }
 
@@ -80,7 +65,8 @@ final class InstallCommandTest extends TestCase
     private function install(array $argv = []): array
     {
         $capture = new CommandOutput();
-        $status = new InstallCommand($capture->output)->install(CommandArguments::parse($argv));
+        // the project root and the configuration the container binds, never re-derived from the process
+        $status = new InstallCommand($capture->output, new ProjectRoot($this->root), new Config($this->env))->install(CommandArguments::parse($argv));
 
         return [$status, $capture->stdout(), $capture->stderr()];
     }
@@ -126,7 +112,11 @@ final class InstallCommandTest extends TestCase
     #[DataProvider('refusals')]
     public function testARefusalGoesToStderrAndPublishesNothing(array $argv, ?string $dialect, int $code, string $message): void
     {
-        putenv($dialect === null ? 'DB_CONNECTION' : "DB_CONNECTION={$dialect}");
+        if ($dialect === null) {
+            unset($this->env['DB_CONNECTION']);
+        } else {
+            $this->env['DB_CONNECTION'] = $dialect;
+        }
 
         [$status, $output, $errors] = $this->install($argv);
 

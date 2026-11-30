@@ -6,6 +6,7 @@ namespace App\Tests\Vector;
 
 use App\Tests\Fixtures\CommandOutput;
 use Kinetis\Config\Config;
+use Kinetis\Runtime\ProjectRoot;
 use Kinetis\Console\CommandArguments;
 use Kinetis\Vector\Console\InstallUiCommand;
 use Kinetis\Vector\Ui\HostedBundle;
@@ -237,10 +238,8 @@ final class UiInstallerTest extends TestCase
         $capture = new CommandOutput();
 
         try {
-            $status = new InstallUiCommand($capture->output)->run(
+            $status = new InstallUiCommand($capture->output, new ProjectRoot($this->work), new Config(['VECTOR_UI_DIR' => $elsewhere]))->run(
                 CommandArguments::parse(["--from={$from}"]),
-                new Config(['VECTOR_UI_DIR' => $elsewhere]),
-                $this->work,
                 $this->pin('0.11.0'),
                 false,
             );
@@ -258,15 +257,15 @@ final class UiInstallerTest extends TestCase
         $this->install('0.11.0');
         $source = new FakeTarballSource();
         $capture = new CommandOutput();
-        $command = new InstallUiCommand($capture->output, $source);
+        $command = new InstallUiCommand($capture->output, new ProjectRoot($this->work), new Config([]), $source);
 
-        self::assertSame(0, $command->run(CommandArguments::parse([]), new Config([]), $this->work, $this->pin('0.11.0'), false));
+        self::assertSame(0, $command->run(CommandArguments::parse([]), $this->pin('0.11.0'), false));
         self::assertSame([], $source->calls, 'no network access');
         self::assertStringContainsString('0.11.0 is already installed', $capture->stdout());
         self::assertSame('', $capture->stderr());
 
         // --force goes to the registry, which here has nothing to give
-        self::assertSame(1, $command->run(CommandArguments::parse(['--force']), new Config([]), $this->work, $this->pin('0.11.0'), false));
+        self::assertSame(1, $command->run(CommandArguments::parse(['--force']), $this->pin('0.11.0'), false));
         self::assertSame(['resolve @kinetis/vector-ui@0.11.0'], $source->calls);
     }
 
@@ -276,8 +275,8 @@ final class UiInstallerTest extends TestCase
         file_put_contents($this->target . '/_nuxt/shared.css', 'tampered');
         $source = new FakeTarballSource();
 
-        new InstallUiCommand(new CommandOutput()->output, $source)
-            ->run(CommandArguments::parse([]), new Config([]), $this->work, $this->pin('0.11.0'), false);
+        new InstallUiCommand(new CommandOutput()->output, new ProjectRoot($this->work), new Config([]), $source)
+            ->run(CommandArguments::parse([]), $this->pin('0.11.0'), false);
 
         self::assertSame(['resolve @kinetis/vector-ui@0.11.0'], $source->calls);
     }

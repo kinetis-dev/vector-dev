@@ -41,13 +41,17 @@ final readonly class InstallCommand
     /** The Composer package; the UI is the npm package UiPin::PACKAGE names. */
     public const string COMPOSER_PACKAGE = 'kinetis/vector';
 
-    public function __construct(private Output $output) {}
+    public function __construct(
+        private Output $output,
+        private ProjectRoot $projectRoot,
+        private Config $config,
+    ) {}
 
     #[Command('vector:install', description: "Publishes Vector's migrations. --connection=<name> puts Vector's tables on a named connection.", bootstrap: false)]
     public function install(CommandArguments $arguments): int
     {
-        $root = ProjectRoot::detect(dirname(__DIR__));
-        $config = Config::fromEnvironment();
+        $root = $this->projectRoot->path;
+        $config = $this->config;
 
         try {
             $connection = self::connection($arguments);

@@ -6,6 +6,7 @@ namespace App\Tests\Vector;
 
 use App\Tests\Fixtures\CommandOutput;
 use Kinetis\Config\Config;
+use Kinetis\Runtime\ProjectRoot;
 use Kinetis\Console\CommandArguments;
 use Kinetis\Testing\TestApplication;
 use Kinetis\Vector\Console\InstallUiCommand;
@@ -51,8 +52,8 @@ final class InstallUiCommandTest extends TestCase
      */
     private function command(array $argv, ?UiTarballSource $source = null, array $config = [], bool $devInstall = false): int
     {
-        return new InstallUiCommand($this->capture->output, $source)
-            ->run(CommandArguments::parse($argv), new Config($config), $this->work, $this->work . '/ui.json', $devInstall);
+        return new InstallUiCommand($this->capture->output, new ProjectRoot($this->work), new Config($config), $source)
+            ->run(CommandArguments::parse($argv), $this->work . '/ui.json', $devInstall);
     }
 
     private function stdout(): string
