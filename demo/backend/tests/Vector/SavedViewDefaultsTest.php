@@ -62,6 +62,25 @@ final class SavedViewDefaultsTest extends VectorTestCase
         self::assertSame([false, false], $defaults($second));
     }
 
+    public function testASaveThatFailsKeepsTheDefaultsItWouldHaveMoved(): void
+    {
+        $views = $this->app->get(ViewStore::class);
+        self::assertInstanceOf(ViewStore::class, $views);
+
+        $kept = $views->create(self::RESOURCE, '990001', 'Kept', true, true, [], true);
+        $other = $views->create(self::RESOURCE, '990001', 'Other', true, false, [], false);
+        // the defaults are cleared first; a name the column cannot hold then fails the write itself
+        $tooLong = str_repeat('n', 81);
+
+        self::assertTrue($this->failed(static fn () => $views->create(self::RESOURCE, '990001', $tooLong, true, true, [], true)));
+        self::assertTrue($this->failed(static fn () => $views->update($other, self::RESOURCE, '990001', $tooLong, true, true, [], true)));
+
+        $view = $views->find($kept, '990001');
+        self::assertIsArray($view);
+        self::assertSame([true, true], [$view['isDefault'], $view['resourceDefault']]);
+        self::assertCount(2, $views->forResource(self::RESOURCE, '990001'));
+    }
+
     private function insert(string $owner, bool $isDefault = false, bool $resourceDefault = false): void
     {
         $this->vectorQuery()->table('vector_views')->insert([
@@ -83,6 +102,17 @@ final class SavedViewDefaultsTest extends VectorTestCase
             $insert();
         } catch (QueryException $e) {
             return $e->isUniqueViolation();
+        }
+
+        return false;
+    }
+
+    private function failed(callable $save): bool
+    {
+        try {
+            $save();
+        } catch (QueryException) {
+            return true;
         }
 
         return false;
