@@ -33,8 +33,7 @@ send, the first byte and the last, a stream's included; the byte ceiling
 `VECTOR_AI_MAX_RESPONSE_BYTES`; and at most
 `VECTOR_AI_MAX_OUTPUT_TOKENS` tokens of answer. A plain-language filter,
 asked for while someone waits, gets 30 seconds, or `VECTOR_AI_TIMEOUT`
-when shorter, and is not retried. A Bedrock call keeps its signing
-client's bound.
+when shorter, and is not retried.
 
 ### Assistant call billing
 
