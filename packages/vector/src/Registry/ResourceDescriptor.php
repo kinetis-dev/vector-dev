@@ -70,8 +70,8 @@ final readonly class ResourceDescriptor
             return $this;
         }
 
-        // a computed value computed from a hidden field would show it: it goes too
-        $hidden = $this->withComputedFrom($hidden);
+        // a field computed from, conditional on or depending on a hidden field would show or bypass it: it goes too
+        $hidden = $this->withDependents($hidden);
         // and a hidden flag group's flags with it, `group.key` in a sort or a column list
         $gone = static fn (string $name): bool => in_array(explode('.', $name, 2)[0], $hidden, true);
 
@@ -138,20 +138,52 @@ final readonly class ResourceDescriptor
     }
 
     /**
-     * The hidden fields plus every computed field computed from one of them.
+     * The hidden fields plus every field that reads one of them: computed
+     * from it, shown, required or disabled by a condition on it, or a
+     * belongsTo whose choices depend on it. A condition on a field the
+     * user cannot see would evaluate against nothing: a value dropped,
+     * a required check skipped, a locked field left editable. Repeated
+     * until nothing more goes, as a dependent may itself be read.
      *
      * @param list<string> $hidden
      * @return list<string>
      */
-    private function withComputedFrom(array $hidden): array
+    private function withDependents(array $hidden): array
     {
-        foreach ($this->fields as $name => $field) {
-            if (array_intersect($field['computed']['from'] ?? [], $hidden) !== [] && !in_array($name, $hidden, true)) {
-                $hidden[] = $name;
+        do {
+            $before = count($hidden);
+
+            foreach ($this->fields as $name => $field) {
+                if (!in_array($name, $hidden, true) && array_intersect(self::reads($field), $hidden) !== []) {
+                    $hidden[] = $name;
+                }
+            }
+        } while (count($hidden) > $before);
+
+        return $hidden;
+    }
+
+    /**
+     * The fields $field reads besides its own value.
+     *
+     * @param array<string, mixed> $field
+     * @return list<string>
+     */
+    private static function reads(array $field): array
+    {
+        $reads = $field['computed']['from'] ?? [];
+
+        foreach ($field['conditions'] ?? [] as $conditions) {
+            foreach ($conditions as $condition) {
+                $reads[] = $condition['field'];
             }
         }
 
-        return $hidden;
+        if (isset($field['relation']['dependsOn']['field'])) {
+            $reads[] = $field['relation']['dependsOn']['field'];
+        }
+
+        return $reads;
     }
 
     /**

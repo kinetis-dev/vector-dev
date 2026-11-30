@@ -47,6 +47,25 @@ final class FieldVisibilityTest extends VectorTestCase
         $this->client->post('/vector/r/customers', body: ['name' => 'Nobody'], headers: $this->adminHeaders())->assertStatus(403);
     }
 
+    /**
+     * A field shown, required or disabled by a condition on a hidden field
+     * goes with it: the condition would evaluate against nothing, so a
+     * value would be dropped, a required check skipped, a locked field
+     * left editable.
+     */
+    public function testAFieldConditionalOnAHiddenFieldIsHiddenToo(): void
+    {
+        $this->policy->hidden = ['status'];
+        $schema = $this->client->get('/vector/schema/products', headers: $this->adminHeaders())->assertOk()->json();
+        self::assertIsArray($schema);
+        $names = array_column($schema['fields'], 'name');
+
+        self::assertNotContains('status', $names);
+        self::assertNotContains('releasedAt', $names, 'visible and required when status says so');
+        self::assertNotContains('isFeatured', $names, 'disabled when status says so');
+        self::assertContains('name', $names);
+    }
+
     public function testAHiddenFieldIsNeverReadFilteredSortedOrWritten(): void
     {
         $h = $this->adminHeaders();
@@ -162,9 +181,12 @@ final class RestrictingPolicy extends ResourcePolicy
     /** Lets the test undo its own attach. */
     public bool $allowDetach = false;
 
+    /** @var list<string> the fields this account may not see, on every resource */
+    public array $hidden = ['phone', 'email'];
+
     public function viewField(CurrentUserInterface $user, string $field): bool
     {
-        return !in_array($field, ['phone', 'email'], true);
+        return !in_array($field, $this->hidden, true);
     }
 
     public function detach(CurrentUserInterface $user, array $record, string $relation, array $related): bool
