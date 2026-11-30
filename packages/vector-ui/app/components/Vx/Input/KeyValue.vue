@@ -4,7 +4,7 @@ import { fieldProps, type VectorField } from '#vector/app/types/vector'
 // A key-value field's entries as rows of two text inputs. The rows are the
 // editing state (a row may be half typed) and the model is the object
 // they make: a row without a key is left out, a repeated key's last row wins.
-const props = defineProps<{ field: VectorField, rules?: unknown[], errorMessages: string[], record?: Record<string, unknown>, resource?: string, disabled?: boolean }>()
+const props = defineProps<{ field: VectorField, rules: ((v: unknown) => true | string)[], errorMessages: string[], record?: Record<string, unknown>, resource?: string, disabled?: boolean }>()
 const model = defineModel<Record<string, string> | null>()
 
 const { t } = useVectorT()
@@ -50,31 +50,34 @@ const messages = computed(() => [...(repeated.value.length ? [t('fields.keyValue
 </script>
 
 <template>
-    <fieldset class="vx-fieldset" :aria-label="field.label">
-        <div class="text-body-2 text-medium-emphasis mb-1">{{ field.label }}</div>
-        <fieldset v-for="(row, index) in rows" :key="index" class="vx-fieldset d-flex ga-2 align-start mb-1" :aria-label="t('fields.keyValue.entry', { n: index + 1 })">
-            <v-text-field
-                v-model="row.key"
-                :label="keyLabel"
-                density="compact"
-                hide-details
-                :disabled="disabled"
-                @update:model-value="sync"
-            />
-            <v-text-field
-                v-model="row.value"
-                :label="valueLabel"
-                density="compact"
-                hide-details
-                :disabled="disabled"
-                @update:model-value="sync"
-            />
-            <v-btn icon="mdi-close" variant="text" size="small" class="mt-1" :disabled="disabled" :aria-label="t('fields.keyValue.remove', { n: index + 1 })" @click="remove(index)" />
+    <!-- the input that carries the field's rules into the form's validation; the entries' own messages show below them -->
+    <v-input :model-value="model" :rules="rules" hide-details="auto">
+        <fieldset class="vx-fieldset" :aria-label="field.label">
+            <div class="text-body-2 text-medium-emphasis mb-1">{{ field.label }}</div>
+            <fieldset v-for="(row, index) in rows" :key="index" class="vx-fieldset d-flex ga-2 align-start mb-1" :aria-label="t('fields.keyValue.entry', { n: index + 1 })">
+                <v-text-field
+                    v-model="row.key"
+                    :label="keyLabel"
+                    density="compact"
+                    hide-details
+                    :disabled="disabled"
+                    @update:model-value="sync"
+                />
+                <v-text-field
+                    v-model="row.value"
+                    :label="valueLabel"
+                    density="compact"
+                    hide-details
+                    :disabled="disabled"
+                    @update:model-value="sync"
+                />
+                <v-btn icon="mdi-close" variant="text" size="small" class="mt-1" :disabled="disabled" :aria-label="t('fields.keyValue.remove', { n: index + 1 })" @click="remove(index)" />
+            </fieldset>
+            <v-btn variant="text" size="small" prepend-icon="mdi-plus" :disabled="disabled || rows.length >= max" @click="add">{{ t('fields.keyValue.add') }}</v-btn>
+            <div v-for="message in messages" :key="message" class="text-error text-caption" role="alert">{{ message }}</div>
+            <div v-if="field.help" class="text-caption text-medium-emphasis">{{ field.help }}</div>
         </fieldset>
-        <v-btn variant="text" size="small" prepend-icon="mdi-plus" :disabled="disabled || rows.length >= max" @click="add">{{ t('fields.keyValue.add') }}</v-btn>
-        <div v-for="message in messages" :key="message" class="text-error text-caption" role="alert">{{ message }}</div>
-        <div v-if="field.help" class="text-caption text-medium-emphasis">{{ field.help }}</div>
-    </fieldset>
+    </v-input>
 </template>
 
 <style scoped>

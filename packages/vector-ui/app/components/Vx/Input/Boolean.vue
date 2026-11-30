@@ -6,5 +6,5 @@ const model = defineModel<boolean | null>()
 </script>
 
 <template>
-    <v-switch v-model="model" :label="field.label" :error-messages="errorMessages" :hint="field.help ?? undefined" :persistent-hint="!!field.help" color="primary" inset />
+    <v-switch v-model="model" :label="field.label" :rules="rules" :error-messages="errorMessages" :hint="field.help ?? undefined" :persistent-hint="!!field.help" color="primary" inset />
 </template>
