@@ -327,8 +327,11 @@ them gone.
 ## Seed data
 
 `demo:seed` fills the demo tables. `--fresh` empties them first,
-restarting the shop's identifiers at 1 and clearing Vector's audit trail
-and action log; `--scale=N` multiplies the row counts, from 1 to 100
+restarting the shop's and the support desk's identifiers at 1, deleting
+the stored product images, and clearing what Vector recorded: the audit
+trail, the action log, saved views, jobs and their notifications, AI
+approvals, rewrites and usage, and the queue metrics. Vector's settings,
+preferences and stored AI keys stay. `--scale=N` multiplies the row counts, from 1 to 100
 (a larger value is refused, with exit code 1, before anything is
 emptied). Product images are stored in Vector's storage as an upload
 would store them, so run the seed as `www-data`, the user the

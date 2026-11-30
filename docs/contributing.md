@@ -139,7 +139,9 @@ propose changes* on through the same API, and puts the AI settings back
 after it.
 
 Each of these is made only when it is missing, so a second run adds
-nothing; `demo:seed --fresh` removes them again. Run the capture after
+nothing; `demo:seed --fresh` removes them again, since it empties
+Vector's audit trail, saved views, jobs and notifications (see
+{doc}`demo`'s Seed data for everything it empties). Run the capture after
 the flaky jobs have failed, so the *Failed jobs* tab has rows.
 
 The tickets calendar needs no data of its own: the seed dates its

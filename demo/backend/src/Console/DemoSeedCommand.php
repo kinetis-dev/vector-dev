@@ -56,6 +56,17 @@ final readonly class DemoSeedCommand
     /** A colour per top-level category, for the product images. */
     private const array PALETTE = ['Audio' => [21, 101, 192], 'Computing' => [46, 125, 50], 'Home' => [180, 83, 9]];
 
+    /**
+     * Vector's tables `--fresh` empties: the audit trail, the action log,
+     * saved views, jobs and their notifications, AI approvals, rewrites
+     * and usage, and the queue metrics. Settings, preferences and stored
+     * AI keys are configuration, and stay.
+     */
+    private const array RECORDED = [
+        'vector_audit', 'vector_action_events', 'vector_views', 'vector_jobs', 'vector_notifications',
+        'vector_ai_approvals', 'vector_ai_rewrites', 'vector_ai_usage', 'vector_queue_metrics',
+    ];
+
     /** The rows written at a time: after each batch the entity manager lets go of what it holds, so memory stays flat. */
     public const int BATCH = 100;
 
@@ -100,9 +111,9 @@ final readonly class DemoSeedCommand
             $this->truncate();
             $this->support->truncate();
 
-            // the audit trail and action log describe records that are gone, and ids start from 1 again:
-            // cleared where Vector's tables live, and in the MySQL copy the test suite also runs against
-            foreach (['vector_audit', 'vector_action_events'] as $table) {
+            // what the admin recorded about records that are gone, whose ids the new ones take: cleared
+            // where Vector's tables live, and in the MySQL copy the test suite also runs against
+            foreach (self::RECORDED as $table) {
                 $this->vector->query()->table($table)->whereRaw('1 = 1')->delete();
                 (new \Kinetis\QueryBuilder\Query($this->db))->table($table)->whereRaw('1 = 1')->delete();
             }
