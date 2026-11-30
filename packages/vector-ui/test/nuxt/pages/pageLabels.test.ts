@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
+import App from '#vector/app/app.vue'
 import VectorLayout from '#vector/app/layouts/vector.vue'
 import CustomPage from '#vector/app/pages/p/[name].vue'
 import { endpoint, standaloneApi } from '../endpoints'
@@ -41,6 +42,19 @@ describe('custom page labels across a change of language', () => {
         useVectorAuthStore().clear()
         useVectorExtensions().pages.delete('live-stock')
         useVectorExtensions().pages.delete('fixed-stock')
+    })
+
+    it('sets the page\'s language and direction with the language', async () => {
+        // the application root owns them
+        const app = await mountSuspended(App)
+        useVectorLocale().apply('he')
+        await vi.waitFor(() => expect(document.documentElement.dir).toBe('rtl'))
+        expect(document.documentElement.lang).toBe('he')
+
+        useVectorLocale().apply('en')
+        await vi.waitFor(() => expect(document.documentElement.dir).toBe('ltr'))
+        expect(document.documentElement.lang).toBe('en')
+        app.unmount()
     })
 
     it('re-reads function labels in the new language, grouped by the section text in it', async () => {

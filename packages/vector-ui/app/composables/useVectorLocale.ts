@@ -1,5 +1,5 @@
 import type { VectorLocale, VectorSchemaI18n } from '#vector/app/types/vector'
-import { isRtl, knownVuetifyLocale, textDirection } from '#vector/app/i18n'
+import { knownVuetifyLocale, textDirection } from '#vector/app/i18n'
 
 // The latest language the user picked: an earlier pick still in flight
 // must not apply its answer over it. The UI runs in the browser only, one
@@ -28,10 +28,8 @@ export function useVectorLocale() {
             vuetify.locale.current.value = knownVuetifyLocale(code, vuetify.locale.messages.value)
         }
 
+        // the page's lang and dir follow through app.vue's head
         if (import.meta.client) {
-            const known = locales.value.find(l => l.code === code)
-            document.documentElement.lang = code
-            document.documentElement.dir = known ? known.dir : textDirection(code)
             try {
                 window.localStorage.setItem('vector.locale', code)
             } catch {
@@ -62,7 +60,7 @@ export function useVectorLocale() {
         if (choice === latestChoice) adopt(schema.i18n)
     }
 
-    const direction = computed<'ltr' | 'rtl'>(() => locales.value.find(l => l.code === current.value)?.dir ?? (isRtl(current.value) ? 'rtl' : 'ltr'))
+    const direction = computed<'ltr' | 'rtl'>(() => locales.value.find(l => l.code === current.value)?.dir ?? textDirection(current.value))
 
     return { current, locales, direction, apply, adopt, choose }
 }
