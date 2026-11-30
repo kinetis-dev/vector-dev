@@ -234,6 +234,16 @@ final class ReviewBoundariesTest extends VectorTestCase
         $this->client->get("/vector/r/products/widgets/{$widget}", query: ['range' => 'anything-' . bin2hex(random_bytes(2))], headers: $this->adminHeaders())->assertStatus(422);
     }
 
+    /** A resource the account may not list is refused as every other refusal is: a 403 with its reason. */
+    public function testTheSchemaOfAResourceTheAccountMayNotListIsRefused(): void
+    {
+        $this->policy->listable = false;
+
+        $this->client->get('/vector/schema/tags', headers: $this->adminHeaders())
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'This account may not view this resource.');
+    }
+
     public function testAnAccountHoldsABoundedNumberOfPreferences(): void
     {
         $many = [];

@@ -56,7 +56,7 @@ final readonly class ActionRunner
      */
     public function run(ResourceDescriptor $resource, string $name, array $body): ActionResponse
     {
-        $compiled = $this->admitted($resource, $name);
+        [$compiled] = $this->admitted($resource, $name);
         $rawFields = $body['fields'] ?? [];
 
         if (!is_array($rawFields)) {
@@ -96,13 +96,7 @@ final readonly class ActionRunner
      */
     public function runNow(ResourceDescriptor $resource, string $name, array $ids, array $rawFields, ?int $jobId = null): ActionResponse
     {
-        $compiled = $this->admitted($resource, $name);
-        $instance = $this->scope->get($compiled['class']);
-
-        if (!$instance instanceof VectorAction) {
-            throw new \LogicException("{$compiled['class']} is not a VectorAction.");
-        }
-
+        [$compiled, $instance] = $this->admitted($resource, $name);
         $values = $this->input->validate(self::fieldsOf($compiled), $rawFields);
         $records = [];
         $entities = [];
@@ -164,13 +158,7 @@ final readonly class ActionRunner
      */
     public function finish(ResourceDescriptor $resource, string $name, array $rawFields, int $jobId): ?ActionResponse
     {
-        $compiled = $this->admitted($resource, $name);
-        $instance = $this->scope->get($compiled['class']);
-
-        if (!$instance instanceof VectorAction) {
-            throw new \LogicException("{$compiled['class']} is not a VectorAction.");
-        }
-
+        [$compiled, $instance] = $this->admitted($resource, $name);
         $values = $this->input->validate(self::fieldsOf($compiled), $rawFields);
 
         return $instance->finish(new ActionRequest($resource, $this->user, $this->managers->managerFor($resource->entityClass()), [], [], $values, $jobId));
@@ -190,9 +178,9 @@ final readonly class ActionRunner
 
     /**
      * The action, checked for existence, the policy and the actor's own
-     * visibility; the instance is not built here.
+     * visibility, with the instance the request container built for it.
      *
-     * @return array<string, mixed>
+     * @return array{0: array<string, mixed>, 1: VectorAction}
      */
     private function admitted(ResourceDescriptor $resource, string $name): array
     {
@@ -211,7 +199,7 @@ final readonly class ActionRunner
             throw new ForbiddenOperationException("The action \"{$name}\" is not available to this account.");
         }
 
-        return $compiled;
+        return [$compiled, $instance];
     }
 
     /**

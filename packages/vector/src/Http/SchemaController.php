@@ -108,8 +108,7 @@ final readonly class SchemaController
                 ...$this->queueDashboard(),
                 // XLSX is written in the queue worker only
                 'exportFormats' => array_values(array_filter($this->defaults->exportFormats, fn (string $format): bool => $format === 'csv' || $this->vectorQueue()->available())),
-                'uploads' => $this->scope->get(\Kinetis\Vector\Files\VectorStorage::class) instanceof \Kinetis\Vector\Files\VectorStorage
-                    && $this->scope->get(\Kinetis\Vector\Files\VectorStorage::class)->available(),
+                'uploads' => ($storage = $this->scope->get(\Kinetis\Vector\Files\VectorStorage::class)) instanceof \Kinetis\Vector\Files\VectorStorage && $storage->available(),
                 // what each installed #[ShellContributor] offers this user, under its own name
                 ...$this->contributed($registry->contributors()),
             ],
@@ -132,7 +131,7 @@ final readonly class SchemaController
         $permissions = $this->service->permissions($descriptor);
 
         if ($permissions['viewAny'] !== true) {
-            return JsonResponse::create(['error' => 'This account may not view this resource.'], 403);
+            throw new \Kinetis\Vector\Exception\ForbiddenOperationException('This account may not view this resource.');
         }
 
         $locale = $this->locales->resolve((string) $this->user->id())['locale'];

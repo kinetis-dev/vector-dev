@@ -44,6 +44,8 @@ final readonly class DashboardController
         foreach ($dashboard['widgets'] as $candidate) {
             if ($candidate['name'] === $widget) {
                 $compiled = $candidate;
+
+                break;
             }
         }
 
