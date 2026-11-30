@@ -97,7 +97,7 @@ final class ListCommandTest extends TestCase
             Resources:
             Slug   Label  Group  Entity                               Resource                                     Connection
             -----  -----  -----  -----------------------------------  -------------------------------------------  ----------
-            notes  Notes  —      App\Tests\Fixtures\ListCommand\Note  App\Tests\Fixtures\ListCommand\NoteResource  default
+            notes  Notes  -      App\Tests\Fixtures\ListCommand\Note  App\Tests\Fixtures\ListCommand\NoteResource  default
 
             Settings groups:
             Name       Label            Class

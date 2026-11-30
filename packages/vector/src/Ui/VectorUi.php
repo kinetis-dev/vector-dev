@@ -56,7 +56,7 @@ final readonly class VectorUi
      * until `vector:install-ui` installs one. $pinFile is the UI pin,
      * this package's own unless a test names another.
      *
-     * `VECTOR_SHELL_HEAD` is appended verbatim before `</head>` — the
+     * `VECTOR_SHELL_HEAD` is appended verbatim before `</head>`: the
      * deployer's script or link tags, which carry their own nonce
      * through the `{nonce}` placeholder. `VECTOR_SHELL_CSP` is the
      * policy the shell page itself answers with, `{nonce}` replaced per

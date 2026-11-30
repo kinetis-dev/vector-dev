@@ -8,8 +8,8 @@ namespace Kinetis\Vector\Ui;
  * Swaps a staged hosted bundle into the served directory while workers
  * keep serving from it.
  *
- * The stage is verified whole first — HostedBundle::verify(), and exactly
- * the files its manifest lists — so a refusal writes nothing into the
+ * The stage is verified whole first (HostedBundle::verify(), and exactly
+ * the files its manifest lists), so a refusal writes nothing into the
  * target. Then every file is copied beside its destination and renamed
  * over it, one atomic rename each: the assets first, then index.html,
  * then vector-bundle.json, so a shell never names an asset that is not

@@ -133,10 +133,10 @@ final readonly class ListCommand
         $this->printTable(['Name', 'Label', 'Class'], $rows);
     }
 
-    /** A compiled string, or `—` for an empty or absent one. */
+    /** A compiled string, or `-` for an empty or absent one. */
     private static function text(mixed $value): string
     {
-        return is_string($value) && $value !== '' ? $value : '—';
+        return is_string($value) && $value !== '' ? $value : '-';
     }
 
     /**
@@ -183,8 +183,8 @@ final readonly class ListCommand
     }
 
     /**
-     * Pads by self::width(), so the multibyte `—` placeholder keeps every
-     * later column aligned.
+     * Pads by self::width(), so a multibyte label keeps every later column
+     * aligned.
      *
      * @param list<string> $columns
      * @param array<int, int> $widths

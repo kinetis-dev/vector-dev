@@ -95,19 +95,12 @@ final readonly class QueueDashboard
         // failed-jobs route resolves it, and only once failedJobsAvailable() said kinetis/queue-failed-jobs is wired.
         //
         // A kinetis/persistence link is safe for concurrent statements from several Fibers in one worker,
-        // whichever driver it is. ConnectionFactory::fromConfig() (kinetis/database-bridge v1.4.2
-        // src/ConnectionFactory.php:103) takes DB_DRIVER, `auto` when unset, and SqlConnectionFactory::create()
-        // (kinetis/persistence v1.4.5 src/SqlConnectionFactory.php:56, :127-136) makes `auto` the native async
-        // pool under FrankenPHP or RoadRunner and PDO everywhere else, PHP-FPM and a CLI `queue:work`, as in the
-        // demo. Both are safe:
-        // - the native clients are pools with one statement in flight per connection, "and callers beyond it
-        //   wait for a connection like any pool" (src/Driver/MysqliAsyncClient.php:46-49,
-        //   src/Driver/PgsqlAsyncClient.php:50-52), and "a second Fiber running its own queries is served on
-        //   its own connection and must keep working" (src/Driver/FiberTransactions.php:14-17);
-        // - PDO is "one lazily-opened PDO connection doing native-speed blocking work", where concurrent work
-        //   still produces correct results and "the queries simply run sequentially"
-        //   (src/Driver/PdoMysqlClient.php:25-28): a blocking statement never suspends its Fiber, so no
-        //   other Fiber can interleave a statement on that connection.
+        // whichever driver it is. DB_DRIVER defaults to `auto`, which is the native async pool under FrankenPHP
+        // or RoadRunner and PDO everywhere else (PHP-FPM and a CLI `queue:work`, as in the demo). Both are safe:
+        // - the native clients are pools with one statement in flight per connection, and callers beyond it
+        //   wait for a connection like any pool, so a second Fiber is served on its own connection;
+        // - PDO is one lazily-opened connection doing blocking work: a blocking statement never suspends its
+        //   Fiber, so no other Fiber can interleave a statement on that connection.
         // The browser begins no transaction on it.
         $app->bind(FailedJobsLink::class, static function (AppScope $app) use ($config): FailedJobsLink {
             $link = ConnectionFactory::fromConfig($config, FailedJobsLink::connectionName($config));
