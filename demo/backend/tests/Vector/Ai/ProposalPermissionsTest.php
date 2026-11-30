@@ -12,9 +12,6 @@ use Kinetis\Vector\Auth\ResourcePolicy;
 use Kinetis\VectorAi\Approvals\ApprovalStatus;
 use Kinetis\VectorAi\Approvals\ApprovalStore;
 use Kinetis\VectorAi\Assistant\ProposingTool;
-use NeuronAI\Chat\Messages\ToolResultMessage;
-use NeuronAI\Testing\RequestRecord;
-use NeuronAI\Tools\ToolOutput;
 
 /**
  * A change Vector's own permissions would refuse this user is refused
@@ -163,26 +160,6 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
         }
 
         self::assertTrue(ApprovalStore::storable(['values' => $value]));
-    }
-
-    /** @return list<string> the error texts of the tool results a recorded call carried */
-    private static function toolErrors(RequestRecord $call): array
-    {
-        $errors = [];
-
-        foreach ($call->messages as $message) {
-            if ($message instanceof ToolResultMessage) {
-                foreach ($message->getToolCalls() as $tool) {
-                    $result = $tool->getResult();
-
-                    if ($result instanceof ToolOutput && $result->isError()) {
-                        $errors[] = $result->getText();
-                    }
-                }
-            }
-        }
-
-        return $errors;
     }
 }
 

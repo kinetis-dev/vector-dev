@@ -103,8 +103,6 @@ final class ProposeRewritesTest extends WritingTestCase
             $this->shop()->table('orders')->where('id', '=', $id)->update(['notes' => $notes]);
         }
 
-        $this->vectorQuery()->table('vector_audit')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
-        $this->vectorQuery()->table('vector_action_events')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
         $this->vectorQuery()->table('vector_notifications')->where('owner_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
         $jobs = $this->vectorQuery()->table('vector_jobs')->select('id')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->get();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $jobs);
@@ -470,7 +468,7 @@ final class ProposeRewritesTest extends WritingTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '01', 'impersonator_id' => null, 'feature' => 'writing', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 999, 'output_tokens' => 0, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
 
         $job = $this->runAction('tidy-order-notes', $ids)->assertJsonPath('data.status', 'done')->json();
@@ -493,7 +491,7 @@ final class ProposeRewritesTest extends WritingTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '01', 'impersonator_id' => null, 'feature' => 'filters', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 1000 - $left, 'output_tokens' => 0, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
 
         $job = $this->runAction('tidy-order-notes', $ids)->assertJsonPath('data.status', 'done')->json();

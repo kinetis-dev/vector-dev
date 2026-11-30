@@ -6,8 +6,6 @@ namespace App\Tests\Vector\Ai;
 
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\VectorAi\Filters\FilterTranslator;
 use Kinetis\VectorAi\Testing\ScriptedCalls;
 use Kinetis\VectorAi\Testing\ScriptedReplies;
@@ -125,13 +123,5 @@ abstract class FiltersTestCase extends AiTestCase
     protected function settings(array $values): void
     {
         $this->client->request('PUT', '/vector/settings/ai', body: $values, headers: $this->adminHeaders())->assertOk();
-    }
-
-    protected function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

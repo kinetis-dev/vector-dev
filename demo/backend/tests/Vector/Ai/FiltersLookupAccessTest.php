@@ -49,7 +49,7 @@ final class FiltersLookupAccessTest extends FiltersTestCase
         $last = end($messages);
         self::assertNotFalse($last);
         self::assertSame(self::repair(self::REFUSAL), (string) $last->getContent(), 'the refusal names the field, never the target');
-        self::assertSame(2, $this->usageRows(4));
+        self::assertCount(2, $this->usageRows(4));
     }
 
     public function testALookupRefusedTwiceIsTheAdmins422(): void
@@ -60,12 +60,7 @@ final class FiltersLookupAccessTest extends FiltersTestCase
         $this->ask('orders', 'orders of acme', actor: 5)->assertStatus(422)->assertJsonPath('error', self::REFUSAL);
 
         self::assertCount(2, $this->calls());
-        self::assertSame(2, $this->usageRows(5), 'one row per call, the refused ones too');
-    }
-
-    private function usageRows(int $actor): int
-    {
-        return $this->vectorQuery()->table('vector_ai_usage')->where('actor_id', '=', self::ACTOR_PREFIX . str_pad((string) $actor, 2, '0', STR_PAD_LEFT))->count();
+        self::assertCount(2, $this->usageRows(5), 'one row per call, the refused ones too');
     }
 }
 

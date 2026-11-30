@@ -14,7 +14,6 @@ use Kinetis\VectorAi\Assistant\Assistant;
 use Kinetis\VectorAi\Assistant\ProposingTool;
 use Kinetis\VectorAi\Governance\ModelBoundary;
 use Kinetis\VectorAi\Http\ApprovalController;
-use NeuronAI\Chat\Messages\ToolResultMessage;
 
 /**
  * The assistant proposes a write, which changes nothing until the admin
@@ -536,26 +535,6 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
     private static function roles(\NeuronAI\Testing\RequestRecord $call): array
     {
         return array_values(array_map(static fn (\NeuronAI\Chat\Messages\Message $m): string => $m->getRole(), $call->messages));
-    }
-
-    /** @return list<string> the error texts of the tool results a recorded call carried */
-    private static function toolErrors(\NeuronAI\Testing\RequestRecord $call): array
-    {
-        $errors = [];
-
-        foreach ($call->messages as $message) {
-            if ($message instanceof ToolResultMessage) {
-                foreach ($message->getToolCalls() as $tool) {
-                    $result = $tool->getResult();
-
-                    if ($result instanceof \NeuronAI\Tools\ToolOutput && $result->isError()) {
-                        $errors[] = $result->getText();
-                    }
-                }
-            }
-        }
-
-        return $errors;
     }
 
     /**

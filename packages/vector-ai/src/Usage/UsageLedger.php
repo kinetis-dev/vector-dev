@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kinetis\VectorAi\Usage;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\VectorAi\Feature;
@@ -15,7 +14,7 @@ use Kinetis\VectorAi\Feature;
  * for which feature, on which provider and model, the tokens in and out,
  * how long, how many tool calls and how it ended) on Vector's own
  * connection. remaining() is what the daily budget leaves a person
- * today (UTC). Every number is the caller's, per call, never a counter
+ * today (UTC, by UsageClock). Every number is the caller's, per call, never a counter
  * kept in the worker, Neuron's UsageMeter keeps one in a static and is
  * not used: the tokens a call's answer reported, or, for an assistant
  * call that ended without them, AssistantLedger's estimate, its outcome
@@ -25,7 +24,7 @@ final readonly class UsageLedger
 {
     private const string TABLE = 'vector_ai_usage';
 
-    public function __construct(private VectorDatabase $db) {}
+    public function __construct(private VectorDatabase $db, private UsageClock $clock) {}
 
     public function record(
         string $actorId,
@@ -50,14 +49,14 @@ final readonly class UsageLedger
             'duration_ms' => max(0, $durationMs),
             'tool_calls' => max(0, $toolCalls),
             'outcome' => mb_substr($outcome, 0, 40),
-            'created_at' => self::format(new DateTimeImmutable('now', new DateTimeZone('UTC'))),
+            'created_at' => self::format($this->clock->now()),
         ]);
     }
 
     /** The tokens $actorId spent today (UTC), input and output together. */
     public function spentToday(string $actorId): int
     {
-        $since = self::format(new DateTimeImmutable('today', new DateTimeZone('UTC')));
+        $since = self::format($this->clock->now()->setTime(0, 0));
         // one aggregate over today's rows: input and output together
         $row = $this->query()
             ->selectRaw('COALESCE(SUM(input_tokens + output_tokens), 0) AS spent')

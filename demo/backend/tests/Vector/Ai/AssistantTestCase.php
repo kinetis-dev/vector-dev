@@ -158,10 +158,4 @@ abstract class AssistantTestCase extends FiltersTestCase
     {
         return [...array_map(static fn (array $calls): array => ['toolCalls' => $calls], $rounds), ['text' => $answer]];
     }
-
-    /** @return list<array<string, mixed>> this actor's usage rows, oldest first */
-    protected function usageRows(int $actor): array
-    {
-        return $this->vectorQuery()->table('vector_ai_usage')->where('actor_id', '=', self::ACTOR_PREFIX . str_pad((string) $actor, 2, '0', STR_PAD_LEFT))->orderBy('id', 'ASC')->get();
-    }
 }
