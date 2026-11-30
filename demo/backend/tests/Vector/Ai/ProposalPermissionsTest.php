@@ -20,7 +20,8 @@ use NeuronAI\Tools\ToolOutput;
  * A change Vector's own permissions would refuse this user is refused
  * when it is proposed, not shown as a card the approval would only fail:
  * the resources without a policy of their own (products among them) here
- * let nobody create, update or force-delete, and let everyone delete. Nothing is stored
+ * let nobody create, update, force-delete or run an action, and let
+ * everyone delete. Nothing is stored
  * for a refused proposal; the one this user may make still is.
  */
 final class ProposalPermissionsTest extends ApprovalsTestCase
@@ -49,6 +50,24 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
 
         self::assertSame([], $run['approvals']);
         self::assertSame([], $this->rows());
+        self::assertSame([ProposingTool::NOT_PERMITTED], self::toolErrors($this->calls()[1]));
+    }
+
+    public function testAnActionThisUserMayNotRunIsRefused(): void
+    {
+        $run = $this->propose(['resource' => 'products', 'action' => 'publish-products', 'ids' => [(string) $this->product]], 'vector_run_action');
+
+        self::assertSame(200, $run['status']);
+        self::assertSame([], $run['approvals']);
+        self::assertSame([], $this->rows());
+        self::assertSame([ProposingTool::NOT_PERMITTED], self::toolErrors($this->calls()[1]));
+    }
+
+    public function testAnActionTheResourceDoesNotHaveIsRefused(): void
+    {
+        $run = $this->propose(['resource' => 'products', 'action' => 'no-such-action', 'ids' => [(string) $this->product]], 'vector_run_action');
+
+        self::assertSame([], $run['approvals']);
         self::assertSame([ProposingTool::NOT_PERMITTED], self::toolErrors($this->calls()[1]));
     }
 
@@ -167,9 +186,15 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
     }
 }
 
-/** Lets everyone read and delete, and nobody create, update or force-delete. */
+/** Lets everyone read and delete, and nobody create, update, force-delete or run an action. */
 final class NoWritesButDeletesPolicy extends ResourcePolicy
 {
+    #[\Override]
+    public function runAction(CurrentUserInterface $user, string $action): bool
+    {
+        return false;
+    }
+
     #[\Override]
     public function forceDelete(CurrentUserInterface $user, array $record): bool
     {
