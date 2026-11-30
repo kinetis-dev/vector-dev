@@ -94,17 +94,21 @@ final class PruneApprovalsCommandTest extends AiTestCase
         $done = $jobs->create('action', 'orders', 'tidy-order-notes', self::ACTOR_PREFIX . '01');
         $jobs->start($done);
         $jobs->finish($done, ['affected' => 1], 1, "id,notes\r\n3,Saved.\r\n", 'orders-notes-proposals.csv', 'text/csv; charset=utf-8');
+        $gone = $done + 1_000_000;
 
         try {
             $rewrites->propose($failed, '1', 'A proposal of a run that failed.', false);
             $rewrites->leaveOut($failed, '2', RewriteStore::SKIPPED, 'empty');
             $rewrites->propose($running, '1', 'A proposal of a run still going.', false);
             $rewrites->propose($done, '3', 'Saved.', false);
+            // a job whose row is gone altogether
+            $rewrites->propose($gone, '4', 'A proposal of a job that no longer exists.', false);
 
             [$status, $stdout] = $this->prune([]);
 
             self::assertSame(0, $status);
-            self::assertStringEndsWith("Deleted 3 rewrite proposal row(s) of jobs that ended.\n", $stdout);
+            self::assertStringEndsWith("Deleted 4 rewrite proposal row(s) of jobs that ended.\n", $stdout);
+            self::assertSame([], $rewrites->proposals($gone));
             self::assertSame([], $rewrites->proposals($failed));
             self::assertSame([], $rewrites->proposals($done));
             self::assertSame([['key' => '1', 'text' => 'A proposal of a run still going.', 'truncated' => false]], $rewrites->proposals($running));
@@ -112,6 +116,7 @@ final class PruneApprovalsCommandTest extends AiTestCase
             $rewrites->forget($failed);
             $rewrites->forget($running);
             $rewrites->forget($done);
+            $rewrites->forget($gone);
             $this->vectorQuery()->table('vector_jobs')->whereIn('id', [$failed, $running, $done])->delete();
         }
     }

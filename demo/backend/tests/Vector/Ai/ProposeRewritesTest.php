@@ -141,7 +141,7 @@ final class ProposeRewritesTest extends WritingTestCase
         self::assertSame($this->notesNow($ids), array_map(static fn (int $id): string => self::note($id), array_combine($ids, $ids)));
         $rows = fn (): int => $this->vectorQuery()->table(RewriteStore::TABLE)->where('job_id', '=', (int) $job['data']['id'])->count();
         self::assertSame(300, $rows());
-        self::assertGreaterThanOrEqual(300, $this->rewrites()->deleteEnded($this->jobStore()));
+        self::assertGreaterThanOrEqual(300, $this->rewrites()->deleteEnded());
         self::assertSame(0, $rows());
 
         $csv = $this->download((int) $job['data']['id']);

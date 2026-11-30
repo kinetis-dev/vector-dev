@@ -153,23 +153,14 @@ final readonly class RewriteStore
 
     /**
      * Deletes the rows of every job no longer queued or running, done,
-     * its CSV saved on the job, or failed or reaped as stalled; how many
-     * rows.
+     * its CSV saved on the job, failed or reaped as stalled, or gone from
+     * Vector's `vector_jobs` altogether, in one statement; how many rows.
      */
-    public function deleteEnded(JobStore $jobs): int
+    public function deleteEnded(): int
     {
-        $ids = array_map(static fn (array $r): int => (int) $r['job_id'], $this->query()->select('job_id')->distinct()->get());
-        $deleted = 0;
+        $live = $this->db->query()->table('vector_jobs')->select('id')->whereIn('status', [JobStore::QUEUED, JobStore::RUNNING]);
 
-        foreach ($ids as $jobId) {
-            $status = $jobs->find($jobId)['status'] ?? null;
-
-            if ($status !== JobStore::QUEUED && $status !== JobStore::RUNNING) {
-                $deleted += $this->forget($jobId);
-            }
-        }
-
-        return $deleted;
+        return $this->query()->whereNotIn('job_id', $live)->delete();
     }
 
     private function insert(int $jobId, string $recordKey, string $status, ?string $reason, ?string $text, bool $truncated): void
