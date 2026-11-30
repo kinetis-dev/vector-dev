@@ -48,21 +48,20 @@ final readonly class DemoFlakyJobsCommand
     #[Command('demo:queue-flaky', description: 'Queues flaky demo jobs for the queue dashboard (--count=20, --failure=40, --delay=0)')]
     public function run(CommandArguments $arguments): int
     {
-        $refusals = [
-            'count' => '--count takes a whole number from 1 to ' . self::MAX_COUNT . '.',
-            'failure' => '--failure takes a percentage from 0 to 100.',
-            'delay' => '--delay takes seconds from 0 to ' . self::MAX_DELAY . '.',
-        ];
         $count = $this->number($arguments, 'count', 20, 1, self::MAX_COUNT);
         $failure = $this->number($arguments, 'failure', 40, 0, 100);
         $delay = $this->number($arguments, 'delay', 0, 0, self::MAX_DELAY);
 
-        foreach (['count' => $count, 'failure' => $failure, 'delay' => $delay] as $option => $value) {
-            if ($value === null) {
-                fwrite($this->errors, $refusals[$option] . "\n");
+        if ($count === null) {
+            return $this->refuse('--count takes a whole number from 1 to ' . self::MAX_COUNT . '.');
+        }
 
-                return 1;
-            }
+        if ($failure === null) {
+            return $this->refuse('--failure takes a percentage from 0 to 100.');
+        }
+
+        if ($delay === null) {
+            return $this->refuse('--delay takes seconds from 0 to ' . self::MAX_DELAY . '.');
         }
 
         for ($i = 1; $i <= $count; $i++) {
@@ -73,6 +72,14 @@ final readonly class DemoFlakyJobsCommand
         fwrite($this->output, "Queued {$count} flaky job(s) on \"" . self::QUEUE . "\"{$when}, each failing {$failure}% of its attempts, up to " . self::MAX_ATTEMPTS . " attempts.\n");
 
         return 0;
+    }
+
+    /** Names the option refused, and queues nothing. */
+    private function refuse(string $message): int
+    {
+        fwrite($this->errors, $message . "\n");
+
+        return 1;
     }
 
     private function number(CommandArguments $arguments, string $name, int $default, int $min, int $max): ?int
