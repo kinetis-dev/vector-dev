@@ -121,6 +121,20 @@ describe('the rich-text input', () => {
         expect(emitted(wrapper)).toBeNull()
     })
 
+    it('shows a value set from outside after an edit that left the document empty', async () => {
+        const wrapper = await mountSuspended(VxInputRichText, { props: { field: description, rules: [], errorMessages: [], modelValue: null, resource: 'products', 'onUpdate:modelValue': (v: unknown) => wrapper.setProps({ modelValue: v as string | null }) } })
+        await flushPromises()
+        const editor = () => wrapper.findComponent(EditorContent).props('editor') as Editor
+        await vi.waitFor(() => expect(editor()).toBeTruthy())
+
+        // a space: the document is still empty, and so the model stays null
+        editor().commands.insertContent(' ')
+        await flushPromises()
+        await wrapper.setProps({ modelValue: JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Reset' }] }] }) })
+        await flushPromises()
+
+        expect(editor().getText()).toBe('Reset')
+    })
     it('keeps the focus in the editor when a toolbar button is pressed', async () => {
         const { wrapper } = await mountRichText()
         const bold = wrapper.find('[role="toolbar"] button[aria-label="Bold"]')
@@ -264,6 +278,22 @@ describe('the Markdown input', () => {
         await wrapper.find('textarea').setValue('**now bold**')
 
         expect(emitted(wrapper)).toBe('**now bold**')
+    })
+
+    it('shows a value set from outside after an edit that left the source as it was', async () => {
+        const reply = field({ name: 'body', type: 'markdown', markdown: { toolbar: ['bold'] } })
+        const wrapper = await mountSuspended(VxInputMarkdown, { props: { field: reply, rules: [], errorMessages: [], modelValue: 'plain', 'onUpdate:modelValue': (v: unknown) => wrapper.setProps({ modelValue: v as string | null }) } })
+        await flushPromises()
+        const editor = () => wrapper.findComponent(EditorContent).props('editor') as Editor
+        await vi.waitFor(() => expect(editor()?.getText()).toBe('plain'))
+
+        // trailing whitespace: the trimmed source, and so the model, stays as it was
+        editor().commands.insertContentAt(editor().state.doc.content.size - 1, ' ')
+        await flushPromises()
+        await wrapper.setProps({ modelValue: 'reset' })
+        await flushPromises()
+
+        expect(editor().getText()).toBe('reset')
     })
 
     it('keeps the focus in the editor when a toolbar button is pressed', async () => {
