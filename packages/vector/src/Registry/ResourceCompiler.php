@@ -1698,6 +1698,10 @@ final class ResourceCompiler
             throw ResourceCompileException::field($class, $name, 'is a currency field, which stores its code in a string property');
         }
 
+        if ($codes === []) {
+            throw ResourceCompileException::field($class, $name, 'is a currency field that allows no currency');
+        }
+
         if (($unknown = array_diff($codes, Currency::ISO_4217)) !== []) {
             throw ResourceCompileException::field($class, $name, 'allows "' . implode('", "', $unknown) . '", which ISO 4217 does not name');
         }

@@ -135,6 +135,14 @@ final class RegistryRefusalsTest extends TestCase
         };
 
         self::assertSame(self::fieldRefusal($currency, 'totalCents', 'is a currency field, which stores its code in a string property'), self::refusal(static fn () => self::compile($currency)));
+
+        $none = new #[Resource(Order::class, slug: 'no-currency-orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Currency::make('currency')->allowed([])];
+            }
+        };
+        self::assertSame(self::fieldRefusal($none, 'currency', 'is a currency field that allows no currency'), self::refusal(static fn () => self::compile($none)));
         self::assertSame(self::fieldRefusal($password, 'isAdmin', 'is a hashed password, which stores its hash in a string property'), self::refusal(static fn () => self::compile($password)));
     }
 
