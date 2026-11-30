@@ -6,6 +6,7 @@ namespace Kinetis\Vector\Registry;
 
 use BackedEnum;
 use Kinetis\Orm\Metadata\MetadataRegistry;
+use Kinetis\Validation\Constraint;
 use Kinetis\Vector\Actions\VectorAction;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
@@ -304,6 +305,21 @@ final class ResourceCompiler
     }
 
     /**
+     * Every rule names a framework constraint: any other class would be
+     * stored and never enforced.
+     *
+     * @param list<array{constraint: string, args: list<mixed>}> $rules
+     */
+    private static function checkRules(string $owner, string $name, array $rules): void
+    {
+        foreach ($rules as $rule) {
+            if (!is_a($rule['constraint'], Constraint::class, true)) {
+                throw ResourceCompileException::field($owner, $name, "has the rule {$rule['constraint']}, which is not a " . Constraint::class);
+            }
+        }
+    }
+
+    /**
      * Compiles a field that maps no entity property (an action's or a
      * settings group's input) inferring the value type from the field
      * type. A belongsTo resolves to a registered resource's slug. A
@@ -321,6 +337,8 @@ final class ResourceCompiler
         if (in_array($type, ['hasOne', 'hasMany', 'manyToMany', 'id', 'repeater', 'dateRange'], true)) {
             throw ResourceCompileException::field($owner, $field->name(), "is a {$type} field, which an action or settings group cannot ask for");
         }
+
+        self::checkRules($owner, $field->name(), $array['rules']);
 
         $required = array_any($array['rules'], static fn (array $rule): bool => str_ends_with($rule['constraint'], '\\NotBlank'));
         // a flag group is always the object of every key, false where none is ticked, never null
@@ -1131,6 +1149,7 @@ final class ResourceCompiler
             }
 
             $array = $this->mapField($class, $entity, $field, $properties, $inverses, $joins);
+            self::checkRules($class, $name, $array['rules']);
             self::checkCapabilities($class, $name, $array);
             $array['operators'] = self::operatorsFor($array);
 
@@ -1600,6 +1619,34 @@ final class ResourceCompiler
     }
 
     /**
+     * A password is only ever typed on a form: sorting, filtering,
+     * searching, editing in the list or showing its column would
+     * read the stored value (a hash, when hashed) back to the admin.
+     *
+     * @param array<string, mixed> $field
+     */
+    private static function checkPassword(string $class, string $name, array $field): void
+    {
+        foreach (['sortable', 'filterable', 'searchable', 'inline'] as $capability) {
+            if ($field[$capability] === true) {
+                throw ResourceCompileException::field($class, $name, "is a password and cannot be {$capability}");
+            }
+        }
+
+        /** @var list<string> $views */
+        $views = $field['views'];
+        $shown = array_values(array_intersect($views, ['index', 'show']));
+
+        if ($shown !== []) {
+            throw ResourceCompileException::field($class, $name, 'is a password and cannot be shown on ' . implode(' or ', $shown));
+        }
+
+        if (isset($field['props']['hasher'])) {
+            self::checkHasher($class, $name, $field);
+        }
+    }
+
+    /**
      * What a field type requires of one field it does not compile.
      *
      * @param array<string, mixed> $field
@@ -1611,8 +1658,8 @@ final class ResourceCompiler
             self::checkCurrency($class, $name, $field);
         }
 
-        if ($field['type'] === 'password' && isset($field['props']['hasher'])) {
-            self::checkHasher($class, $name, $field);
+        if ($field['type'] === 'password') {
+            self::checkPassword($class, $name, $field);
         }
 
         if ($field['type'] === 'keyValue' || $field['type'] === 'json') {

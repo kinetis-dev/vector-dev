@@ -138,6 +138,65 @@ final class RegistryRefusalsTest extends TestCase
         self::assertSame(self::fieldRefusal($password, 'isAdmin', 'is a hashed password, which stores its hash in a string property'), self::refusal(static fn () => self::compile($password)));
     }
 
+    public function testARuleNamesAFrameworkConstraint(): void
+    {
+        $resource = new #[Resource(Tag::class, slug: 'rule-tags')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name')->rule(\stdClass::class)];
+            }
+        };
+
+        self::assertSame(self::fieldRefusal($resource, 'name', 'has the rule stdClass, which is not a Kinetis\Validation\Constraint'), self::refusal(static fn () => self::compile($resource)));
+    }
+
+    /** A password field never reads its column back: not sorted, filtered, searched, edited in the list or shown. */
+    public function testAPasswordIsNeverReadBack(): void
+    {
+        $refused = [
+            'is a password and cannot be sortable' => new #[Resource(User::class, slug: 'sortable-password-users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->sortable()];
+                }
+            },
+            'is a password and cannot be filterable' => new #[Resource(User::class, slug: 'filterable-password-users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->filterable()];
+                }
+            },
+            'is a password and cannot be searchable' => new #[Resource(User::class, slug: 'searchable-password-users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->searchable()];
+                }
+            },
+            'is a password and cannot be inline' => new #[Resource(User::class, slug: 'inline-password-users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->inlineEditable()];
+                }
+            },
+            'is a password and cannot be shown on index' => new #[Resource(User::class, slug: 'index-password-users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnIndex()];
+                }
+            },
+            'is a password and cannot be shown on show' => new #[Resource(User::class, slug: 'show-password-users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnShow()];
+                }
+            },
+        ];
+
+        foreach ($refused as $reason => $resource) {
+            self::assertSame(self::fieldRefusal($resource, 'passwordHash', $reason), self::refusal(static fn () => self::compile($resource)));
+        }
+    }
+
     public function testAMoneyFieldsCurrencyIsAColumnOrStartsWithABelongsTo(): void
     {
         $dotted = new #[Resource(Order::class, slug: 'dotted-currency-orders')] class extends VectorResource {

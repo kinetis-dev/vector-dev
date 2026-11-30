@@ -220,11 +220,8 @@ final readonly class ValueConverter
         }
 
         foreach ($field['rules'] as $rule) {
+            /** @var class-string<Constraint> $class compiled: ResourceCompiler::checkRules() */
             $class = $rule['constraint'];
-
-            if (!is_a($class, Constraint::class, true)) {
-                continue;
-            }
 
             // NotBlank is the "required" rule: a number or a boolean that arrived is present
             if (is_string($class) && str_ends_with($class, '\\NotBlank') && (is_int($raw) || is_float($raw) || is_bool($raw))) {
