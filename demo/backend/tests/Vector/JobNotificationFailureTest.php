@@ -92,8 +92,9 @@ final class JobNotificationFailureTest extends VectorTestCase
         try {
             self::assertSame("The body failed \xFF.", $caught?->getMessage(), 'the job\'s own failure was rethrown');
             self::assertSame(JobStore::FAILED, $jobs->find($jobId)['status'] ?? null);
-            self::assertCount(1, $this->log->errors);
-            self::assertStringContainsString('its notification failed', $this->log->errors[0]);
+            $errors = $this->log->at('error');
+            self::assertCount(1, $errors);
+            self::assertStringContainsString('its notification failed', $errors[0]['message']);
         } finally {
             $this->vectorQuery()->table('vector_jobs')->where('id', '=', $jobId)->delete();
         }
