@@ -10,8 +10,9 @@ use DateTimeZone;
 
 /**
  * The current time in UTC, for the time a usage row is stamped with and
- * the midnight UsageLedger counts today's spend from. The system clock
- * unless a test binds one of its own.
+ * the midnight UsageLedger counts today's spend from.
+ * {@see \Kinetis\VectorAi\PackageBootstrap::register()} binds the system
+ * clock; a test binds one of its own.
  */
 final readonly class UsageClock
 {
