@@ -16,9 +16,8 @@ use Kinetis\QueryBuilder\Query;
  * what changed, `{field: {from, to}}` on an update, every value on a
  * create (each value as the record serialized it, a JSON object a
  * stdClass when read back), and who did it, impersonator included, and
- * the channel it came through (ActorContext::$origin) when that was not
- * the admin's own hand. A null origin is not written, so an installation that has not
- * yet added the `origin` column keeps recording its own writes.
+ * the channel it came through (ActorContext::$origin), null for the
+ * admin's own hand.
  *
  * The changes nest as deep as a JSON column of Vector's connection
  * stores (VectorDatabase::jsonDepth()), which is JsonDepth::AUDIT_LEVELS
@@ -62,7 +61,8 @@ final readonly class AuditStore
                 'event' => $event,
                 'changes' => $encoded,
                 'created_at' => $now,
-            ] + ($origin === null ? [] : ['origin' => $origin]);
+                'origin' => $origin,
+            ];
         }
 
         if ($rows !== []) {
@@ -217,7 +217,7 @@ final readonly class AuditStore
             'actorId' => (string) $row['actor_id'],
             'impersonatorId' => $row['impersonator_id'] === null ? null : (string) $row['impersonator_id'],
             // absent where the column has not been added yet
-            'origin' => isset($row['origin']) ? (string) $row['origin'] : null,
+            'origin' => $row['origin'] === null ? null : (string) $row['origin'],
             'changes' => $changes,
             'createdAt' => (new DateTimeImmutable((string) $row['created_at'], new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.v\Z'),
         ];

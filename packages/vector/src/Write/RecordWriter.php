@@ -1545,6 +1545,7 @@ final readonly class RecordWriter
             'action' => $action,
             'record_ids' => json_encode(array_map(strval(...), $ids), JSON_THROW_ON_ERROR),
             'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
-        ] + ($this->actor->origin === null ? [] : ['origin' => $this->actor->origin]));
+            'origin' => $this->actor->origin,
+        ]);
     }
 }
