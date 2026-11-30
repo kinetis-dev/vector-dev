@@ -20,10 +20,13 @@ use Kinetis\Queue\QueueInterface;
 /** Queued actions, queued exports and imports, run inline through the sync queue, and what they leave behind. */
 final class JobsTest extends VectorTestCase
 {
+    private FrozenArchivedPolicy $policy;
+
     protected function registerTestDoubles(AppScope $app, Config $config): void
     {
         parent::registerTestDoubles($app, $config);
-        $app->instance(AllowAllPolicy::class, new FrozenArchivedPolicy());
+        $this->policy = new FrozenArchivedPolicy();
+        $app->instance(AllowAllPolicy::class, $this->policy);
     }
 
     /**
@@ -68,6 +71,37 @@ final class JobsTest extends VectorTestCase
                 $this->vectorQuery()->table('vector_notifications')->whereIn('link', array_map(static fn (int $id): string => "/jobs/{$id}", $created))->delete();
                 $this->vectorQuery()->table('vector_jobs')->whereIn('id', $created)->delete();
             }
+        }
+    }
+
+    /** A create-only import reports its progress every hundred rows, as an update does. */
+    public function testACreateImportReportsItsProgressEveryHundredRows(): void
+    {
+        $link = $this->link();
+        $categoryId = (int) (new Query($link))->table('categories')->select('id')->orderBy('id', 'ASC')->value('id');
+        $stamp = bin2hex(random_bytes(3));
+        $headers = 'sku,name,slug,status,category,priceCents,currency,stock,weightKg,isFeatured';
+        $csv = "{$headers}\r\n";
+
+        for ($i = 1; $i <= 250; $i++) {
+            $csv .= "BULK-{$stamp}-{$i},Bulk {$i},bulk-{$stamp}-{$i},draft,{$categoryId},1500,EUR,3,0.4,false\r\n";
+        }
+
+        $seen = [];
+        // what the job's row says each time a row is about to be created
+        $this->policy->onCreate = function () use (&$seen): void {
+            $seen[] = (int) $this->vectorQuery()->table('vector_jobs')->where('kind', '=', 'import')->orderBy('id', 'DESC')->value('processed');
+        };
+
+        try {
+            $job = $this->import($csv, array_combine($fields = explode(',', $headers), $fields), 'create', '');
+            $this->assertResult(['created' => 250, 'updated' => 0, 'failed' => 0], $job);
+            $job->assertJsonPath('data.processed', 250)->assertJsonPath('data.total', 250);
+            self::assertContains(100, $seen, 'the 101st row saw the progress of the first hundred');
+            self::assertContains(200, $seen);
+        } finally {
+            $this->policy->onCreate = null;
+            (new Query($link))->table('products')->where('sku', 'LIKE', "BULK-{$stamp}-%")->delete();
         }
     }
 
@@ -437,6 +471,18 @@ final class JobsTest extends VectorTestCase
 /** The default policy, except that an archived product is not updated (nothing else in these tests updates one). */
 final class FrozenArchivedPolicy extends ResourcePolicy
 {
+    /** @var (\Closure(): void)|null called on every create the policy is asked about */
+    public ?\Closure $onCreate = null;
+
+    public function create(CurrentUserInterface $user): bool|AuthorizationResponse
+    {
+        if ($this->onCreate !== null) {
+            ($this->onCreate)();
+        }
+
+        return true;
+    }
+
     public function update(CurrentUserInterface $user, array $record): bool|AuthorizationResponse
     {
         return ($record['status'] ?? null) === 'archived' && array_key_exists('sku', $record) ? AuthorizationResponse::deny('Archived products are frozen.') : true;
