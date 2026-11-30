@@ -130,20 +130,20 @@ async function onHandleKey(event: KeyboardEvent, index: number) {
     handles.value[to]?.focus()
 }
 
-const dragging = ref<number | null>(null)
-const over = ref<number | null>(null)
-
-function onDragStart(event: DragEvent, index: number) {
-    dragging.value = index
-    event.dataTransfer?.setData('text/plain', String(index))
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+// A handle drags its row by pointer, the board's way (a touch after a long press); the arrow keys above move it at once.
+const rowElements = ref<HTMLElement[]>([])
+const setRowElement = (el: unknown, index: number) => {
+    if (el instanceof HTMLElement) rowElements.value[index] = el
 }
-
-function onDrop(index: number) {
-    if (dragging.value !== null) move(dragging.value, index)
-    dragging.value = null
-    over.value = null
-}
+const drag = useVectorDrag<number, number>({
+    enabled: () => sortable.value,
+    hitTest(x, y) {
+        const under = document.elementFromPoint(x, y)
+        const index = under ? rowElements.value.findIndex(row => row.contains(under)) : -1
+        return index === -1 ? null : index
+    },
+    drop: (from, to) => move(from, to),
+})
 
 // A relationship row's inputs read the record they belong to through the
 // relation back to it: a line priced in `order.currency` sees the order
@@ -190,11 +190,9 @@ onMounted(() => {
                 v-for="(row, index) in rows"
                 :key="keys[index]"
                 class="vx-fieldset vx-repeater-row d-flex ga-2 align-start mb-1"
-                :class="{ 'vx-repeater-row--over': over === index && dragging !== index }"
+                :ref="(el: unknown) => setRowElement(el, index)"
+                :class="{ 'vx-repeater-row--over': drag.target.value === index && drag.dragging.value !== index }"
                 :aria-label="rowLabel(index)"
-                @dragover.prevent="over = index"
-                @dragleave="over = over === index ? null : over"
-                @drop.prevent="onDrop(index)"
             >
                 <v-btn
                     v-if="sortable"
@@ -203,10 +201,8 @@ onMounted(() => {
                     variant="text"
                     size="small"
                     class="mt-2 vx-repeater-handle"
-                    draggable="true"
                     :aria-label="t('fields.rows.drag', { n: index + 1 })"
-                    @dragstart="onDragStart($event, index)"
-                    @dragend="dragging = null; over = null"
+                    @pointerdown="drag.press($event, index, rowElements[index]!)"
                     @keydown="onHandleKey($event, index)"
                 />
                 <div class="flex-grow-1">

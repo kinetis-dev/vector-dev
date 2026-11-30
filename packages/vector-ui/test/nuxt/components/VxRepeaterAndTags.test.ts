@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import VxResourceForm from '#vector/app/components/Vx/Resource/Form.vue'
@@ -102,10 +103,17 @@ describe('a JSON repeater in a form', () => {
         const form = await mountForm({ resource: products, operation: 'update', record })
         const rows = () => form.findAll('fieldset.vx-repeater-row')
 
-        // drag the third row onto the first
-        await rows()[2]!.find('.vx-repeater-handle').trigger('dragstart', { dataTransfer: { setData: () => undefined, effectAllowed: '' } })
-        await rows()[0]!.trigger('dragover')
-        await rows()[0]!.trigger('drop')
+        // drag the third row's handle onto the first row, by pointer: the shared drag, whose ghost the release removes
+        const first = rows()[0]!.element as HTMLElement
+        const under = vi.spyOn(document, 'elementFromPoint').mockReturnValue(first)
+        await rows()[2]!.find('.vx-repeater-handle').trigger('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 10, clientY: 200 })
+        window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 10, clientY: 20 }))
+        await nextTick()
+        expect(rows()[0]!.classes()).toContain('vx-repeater-row--over')
+        window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 10, clientY: 20 }))
+        await nextTick()
+        under.mockRestore()
+        expect(document.querySelector('.vx-drag-ghost')).toBeNull()
         expect(rowValues(form).map(r => r[0])).toEqual(['Battery', 'Warranty', 'Made in'])
         expect(form.text()).toContain('Row 3 moved to position 1')
 
