@@ -200,6 +200,12 @@ final class RegistryRefusalsTest extends TestCase
                     return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnShow()];
                 }
             },
+            'is a password and cannot be the title' => new #[Resource(User::class, slug: 'titled-password-users', title: 'passwordHash')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)];
+                }
+            },
         ];
 
         foreach ($refused as $reason => $resource) {

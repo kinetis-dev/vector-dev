@@ -1022,6 +1022,11 @@ final class ResourceCompiler
             throw ResourceCompileException::resource($class, "title field \"{$title}\" maps no column");
         }
 
+        // a title is labelled, searched and shown wherever the record is named: a password would be read back
+        if ($compiledFields[$title]['type'] === 'password') {
+            throw ResourceCompileException::field($class, $title, 'is a password and cannot be the title');
+        }
+
         $defaultSort = self::defaultSort($instance, $compiledFields, $idField, $class);
         $indexFields = self::inView($compiledFields, Field::VIEW_INDEX);
         $showFields = self::inView($compiledFields, Field::VIEW_SHOW);
