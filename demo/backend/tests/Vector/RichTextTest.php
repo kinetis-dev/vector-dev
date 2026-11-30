@@ -52,6 +52,22 @@ final class RichTextTest extends VectorTestCase
         self::assertStringContainsString('"table", which this field does not allow', implode(' ', array_map(static fn ($v): string => $v->message, $violations)));
     }
 
+    /** Stored HTML and a document agree on what is empty: an image, a rule or a table is content without text. */
+    public function testEmptinessReadsHtmlAsItReadsADocument(): void
+    {
+        $document = new Document();
+
+        foreach (['', '<p></p>', '<p> <br> </p>'] as $html) {
+            self::assertTrue($document->isEmpty($html), $html);
+        }
+
+        foreach (['<p>Text</p>', '<p><img src="key"></p>', '<hr>', '<table><tr><td></td></tr></table>'] as $html) {
+            self::assertFalse($document->isEmpty($html), $html);
+        }
+
+        self::assertFalse($document->isEmpty('{"type":"doc","content":[{"type":"image","attrs":{"src":"key"}}]}'));
+    }
+
     public function testTheRootMustBeADocumentOfValidJson(): void
     {
         $document = new Document();

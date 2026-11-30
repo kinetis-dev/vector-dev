@@ -223,7 +223,8 @@ final readonly class Document
         $doc = json_decode($json, true);
 
         if (!is_array($doc)) {
-            return trim(strip_tags($json)) === ''; // stored HTML
+            // stored HTML: an image, a rule or a table is content without text, as in a document
+            return trim(strip_tags($json, ['img', 'hr', 'table'])) === '';
         }
 
         $empty = static function (mixed $node) use (&$empty): bool {
