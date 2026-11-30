@@ -724,16 +724,15 @@ final readonly class RecordWriter
         $valuesOf = [];
 
         // validated per record: a field's conditions read that record's own values
-        foreach ($ids as $id) {
-            $current = $this->reader->show($resource, $id);
+        foreach ($this->reader->showMany($resource, $ids) as $i => $current) {
             $this->gate->authorize($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->update($u, $current));
-            $values = $this->input->validate($resource, $payload, true, $current);
-            $with = array_keys(array_filter($values, static fn (mixed $v, string $name) => ($resource->field($name)['type'] ?? null) === 'manyToMany', ARRAY_FILTER_USE_BOTH));
-            $entity = $this->load($resource, $id, $with);
-            $this->authorizeMembership($resource, $entity, $current, $values);
-            $before[$id] = $current;
+            $before[$ids[$i]] = $current;
+            $valuesOf[$ids[$i]] = $this->input->validate($resource, $payload, true, $current);
+        }
+
+        foreach ($this->loadMany($resource, $ids, self::manyToManyIn($resource, $payload)) as $id => $entity) {
+            $this->authorizeMembership($resource, $entity, $before[$id], $valuesOf[$id]);
             $entities[$id] = $entity;
-            $valuesOf[$id] = $values;
         }
 
         foreach ($entities as $id => $entity) {
@@ -795,8 +794,12 @@ final readonly class RecordWriter
         $violations = [];
         $prepared = [];
 
+        $ids = array_map(static fn (array $change): string => (string) $change['id'], $changes);
+        $currents = $this->reader->showMany($resource, $ids);
+        $entities = $this->loadMany($resource, array_values(array_unique($ids)), self::manyToManyIn($resource, array_merge(...array_column($changes, 'values'))));
+
         foreach ($changes as $index => $change) {
-            [$item, $found] = $this->prepareChange($resource, $policy, $index, $change);
+            [$item, $found] = $this->prepareChange($resource, $policy, $index, $change, $currents[$index], $entities[$ids[$index]]);
             array_push($violations, ...$found);
 
             if ($item !== null) {
@@ -838,17 +841,17 @@ final readonly class RecordWriter
     }
 
     /**
-     * One change of a changeset: authorized, validated, loaded, checked
-     * against the version it was read at, its membership changes
-     * authorized.
+     * One change of a changeset, its record read and its entity loaded
+     * with the others: authorized, validated, checked against the
+     * version it was read at, its membership changes authorized.
      *
      * @param array{id: int|string, version?: int|string|null, values: array<string, mixed>} $change
+     * @param array<string, mixed> $current
      * @return array{0: array{id: string, entity: object, values: array<string, mixed>, before: array<string, mixed>, context: WriteContext}|null, 1: list<Violation>} what the change writes, or its violations under `changes/{index}`
      */
-    private function prepareChange(ResourceDescriptor $resource, \Kinetis\Vector\Auth\ResourcePolicyInterface $policy, int $index, array $change): array
+    private function prepareChange(ResourceDescriptor $resource, \Kinetis\Vector\Auth\ResourcePolicyInterface $policy, int $index, array $change, array $current, object $entity): array
     {
         $id = (string) $change['id'];
-        $current = $this->reader->show($resource, $id);
         $this->gate->authorize($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->update($u, $current));
 
         try {
@@ -857,8 +860,6 @@ final readonly class RecordWriter
             return [null, array_map(static fn (Violation $v): Violation => $v->under('changes', $index), $e->violations)];
         }
 
-        $with = array_keys(array_filter($values, static fn (mixed $v, string $name) => ($resource->field($name)['type'] ?? null) === 'manyToMany', ARRAY_FILTER_USE_BOTH));
-        $entity = $this->load($resource, $id, $with);
         $version = $change['version'] ?? null;
 
         if ($resource->versionField() !== null && $version !== null && (string) $this->writer->read($entity, $resource->versionField()) !== (string) $version) {
@@ -1048,10 +1049,9 @@ final readonly class RecordWriter
      */
     private function batchTargets(ResourceDescriptor $resource, array $ids, string $operation, \Closure $decide, bool $removes): array
     {
-        $entities = [];
+        $targets = [];
 
-        foreach ($ids as $id) {
-            $current = $this->reader->show($resource, $id);
+        foreach ($this->reader->showMany($resource, $ids) as $i => $current) {
             $this->gate->authorize($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $decide($u, $current));
 
             if ($operation === 'restore' && ($current['_trashed'] ?? false) !== true) {
@@ -1062,10 +1062,10 @@ final readonly class RecordWriter
                 continue; // already in the trash
             }
 
-            $entities[$id] = $this->load($resource, $id, $removes ? $resource->ownedRelations() : []);
+            $targets[] = $ids[$i];
         }
 
-        return $entities;
+        return $this->loadMany($resource, $targets, $removes ? $resource->ownedRelations() : []);
     }
 
     /**
@@ -1384,12 +1384,26 @@ final readonly class RecordWriter
     }
 
     /**
-     * The entities a list of identifiers names, loaded for an action.
+     * The manyToMany fields $values names: the collections a write of
+     * them loads with the entity.
+     *
+     * @param array<string, mixed> $values
+     * @return list<string>
+     */
+    private static function manyToManyIn(ResourceDescriptor $resource, array $values): array
+    {
+        return array_values(array_filter(array_keys($values), static fn (string $name): bool => ($resource->field($name)['type'] ?? null) === 'manyToMany'));
+    }
+
+    /**
+     * The entities a list of identifiers names, in one query, with
+     * $with loaded alongside; one missing answers not found.
      *
      * @param list<string> $ids
+     * @param list<string> $with
      * @return array<string, object>
      */
-    public function loadMany(ResourceDescriptor $resource, array $ids): array
+    public function loadMany(ResourceDescriptor $resource, array $ids, array $with = []): array
     {
         if ($ids === []) {
             return [];
@@ -1397,7 +1411,14 @@ final readonly class RecordWriter
 
         $loaded = [];
 
-        foreach ($this->manager($resource)->repository($resource->entityClass())->query()->whereIn($resource->primaryKeyField(), $resource->primaryKeyType() === 'int' ? array_map(intval(...), $ids) : $ids)->get() as $entity) {
+        $query = $this->manager($resource)->repository($resource->entityClass())->query()
+            ->whereIn($resource->primaryKeyField(), $resource->primaryKeyType() === 'int' ? array_map(intval(...), $ids) : $ids);
+
+        if ($with !== []) {
+            $query->with(...$with);
+        }
+
+        foreach ($query->get() as $entity) {
             $loaded[(string) $this->writer->read($entity, $resource->primaryKeyField())] = $entity;
         }
 
