@@ -412,6 +412,32 @@ describe('the Queues page', () => {
         wrapper.unmount()
     })
 
+    it('runs one action at a time: a second click while one runs asks nothing and sends nothing', async () => {
+        let release = () => {}
+        const held = new Promise<void>((resolve) => { release = resolve })
+        const prune = endpoint('/vector/queues/failed/prune', async () => {
+            await held
+            return { body: { data: { deleted: 1, olderThanSeconds: 30 * 86400 } } }
+        }, 'POST')
+        cleanups.push(prune.unregister, release)
+        const { wrapper } = await page(true, permissions(), true, failedPage([job(ids(1)[0]!)]))
+
+        await openFailed(wrapper)
+        await wrapper.find('[data-action="prune"]').trigger('click')
+        await flushPromises()
+        useConfirm().settle(true)
+        await vi.waitFor(() => expect(prune.requests).toHaveLength(1))
+
+        await wrapper.find('[data-action="prune"]').trigger('click')
+        await flushPromises()
+        expect(useConfirm().pending.value).toBeNull()
+
+        release()
+        await vi.waitFor(() => expect(toasts()).toHaveLength(1))
+        expect(prune.requests).toHaveLength(1)
+        wrapper.unmount()
+    })
+
     it('selects at most 50 jobs for one retry', async () => {
         const all = ids(51)
         const retry = endpoint('/vector/queues/failed/retry', { body: { data: [] } }, 'POST')
