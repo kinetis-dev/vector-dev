@@ -16,9 +16,9 @@ The package needs `ext-sodium`.
    vendor/bin/kinetis migrate
    ```
 
-   `vector-ai:install` publishes four migrations, `vector_ai_credentials`,
-   `vector_ai_usage`, `vector_ai_approvals` and `vector_ai_rewrites`, to
-   `migrations/`, or to `migrations/<name>/` with `--connection=<name>`,
+   `vector-ai:install` publishes the migrations of four tables,
+   `vector_ai_credentials`, `vector_ai_usage`, `vector_ai_approvals` and
+   `vector_ai_rewrites`, to `migrations/`, or to `migrations/<name>/` with `--connection=<name>`,
    like `vector:install`. Put them on Vector's own connection
    (`VECTOR_DB_CONNECTION`); the command warns when they differ.
 

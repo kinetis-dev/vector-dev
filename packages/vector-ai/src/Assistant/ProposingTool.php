@@ -59,7 +59,6 @@ final class ProposingTool extends Tool
         private readonly ApprovalStore $store,
         private readonly Proposals $proposals,
         private readonly ActorContext $actor,
-        private readonly string $conversationId,
         private readonly int $approvalMinutes,
     ) {
         $this->name = $definition->name;
@@ -137,7 +136,6 @@ final class ProposingTool extends Tool
         $approval = $this->store->propose(
             $this->actor->actorId(),
             $this->actor->impersonatorId,
-            $this->conversationId,
             $this->name,
             $arguments,
             $this->approvalMinutes,

@@ -34,7 +34,6 @@ final readonly class Approval
         public string $id,
         public string $actorId,
         public ?string $impersonatorId,
-        public string $conversationId,
         public string $tool,
         public array $arguments,
         public ApprovalStatus $status,

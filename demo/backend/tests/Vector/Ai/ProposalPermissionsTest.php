@@ -124,7 +124,7 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
         $this->expectException(\InvalidArgumentException::class);
 
         try {
-            $store->propose(self::ACTOR_PREFIX . '01', null, 'c_deep', 'vector_update', ['values' => $value], 15);
+            $store->propose(self::ACTOR_PREFIX . '01', null, 'vector_update', ['values' => $value], 15);
         } finally {
             self::assertSame([], $this->rows());
         }
@@ -141,7 +141,7 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
 
         $store = $this->app->get(ApprovalStore::class);
         self::assertInstanceOf(ApprovalStore::class, $store);
-        $approval = $store->propose(self::ACTOR_PREFIX . '01', null, 'c_deep_result', 'vector_update', ['resource' => 'products', 'id' => (string) $this->product, 'values' => ['stock' => 1]], 15);
+        $approval = $store->propose(self::ACTOR_PREFIX . '01', null, 'vector_update', ['resource' => 'products', 'id' => (string) $this->product, 'values' => ['stock' => 1]], 15);
         self::assertTrue($store->decide($approval->id, ApprovalStatus::Executing));
 
         $stored = $store->settle($approval->id, ApprovalStatus::Executed, ['id' => $this->product, 'meta' => $value]);

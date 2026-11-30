@@ -269,7 +269,7 @@ final readonly class Assistant
                 $definition = $this->registry->findTool($name);
 
                 if ($definition !== null) {
-                    $tools[] = new ProposingTool($definition, $this->boundary, $budget, $this->approvals, $proposals, $this->actor, $conversationId, $minutes);
+                    $tools[] = new ProposingTool($definition, $this->boundary, $budget, $this->approvals, $proposals, $this->actor, $minutes);
                 }
             }
         }

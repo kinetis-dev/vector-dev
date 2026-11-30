@@ -62,7 +62,7 @@ final readonly class ApprovalStore
      * @param array<string, mixed> $arguments
      * @throws \InvalidArgumentException when $arguments are not storable(): nesting deeper than MAX_DEPTH
      */
-    public function propose(string $actorId, ?string $impersonatorId, string $conversationId, string $tool, array $arguments, int $minutes): Approval
+    public function propose(string $actorId, ?string $impersonatorId, string $tool, array $arguments, int $minutes): Approval
     {
         if (!self::storable($arguments)) {
             throw new \InvalidArgumentException('The arguments nest deeper than ' . self::MAX_DEPTH . ' levels: a stored proposal could not be read back.');
@@ -74,7 +74,6 @@ final readonly class ApprovalStore
             ApprovalId::generate(),
             $actorId,
             $impersonatorId,
-            $conversationId,
             $tool,
             $arguments,
             ApprovalStatus::Pending,
@@ -87,10 +86,8 @@ final readonly class ApprovalStore
             'id' => $approval->id,
             'actor_id' => $actorId,
             'impersonator_id' => $impersonatorId,
-            'conversation_id' => $conversationId,
             'tool' => $tool,
             'arguments' => $encoded,
-            'arguments_hash' => hash('sha256', $encoded),
             'status' => ApprovalStatus::Pending->value,
             'created_at' => self::format($approval->createdAt),
             'expires_at' => self::format($approval->expiresAt),
@@ -240,7 +237,6 @@ final readonly class ApprovalStore
             (string) $row['id'],
             (string) $row['actor_id'],
             $row['impersonator_id'] === null ? null : (string) $row['impersonator_id'],
-            (string) $row['conversation_id'],
             (string) $row['tool'],
             is_array($arguments) ? $arguments : [],
             ApprovalStatus::from((string) $row['status']),
