@@ -357,7 +357,9 @@ final class ListRequestTest extends TestCase
         self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => '2026-03-01,2026-03-04']));
         self::assertSame([['released_at', 'between', ['2026-03-01 10:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => '2026-03-01T10:00:00,2026-03-04']));
         self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 12:00:00.000000']]], $this->instants(['between' => '2026-03-01,2026-03-04T12:00:00']));
-        self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 00:00:00.000000']]], $this->instants(['between' => ['2026-03-01', '2026-03-04']]), 'bounds given as a list are taken as they are');
+        // bounds given as a list, as a JSON selection sends them, read the same: the whole last day is in
+        self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => ['2026-03-01', '2026-03-04']]));
+        self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 12:00:00.000000']]], $this->instants(['between' => ['2026-03-01', '2026-03-04T12:00:00']]));
 
         // a day against a column that is not an instant is a plain value
         self::assertSame([['column' => 'name', 'op' => 'eq', 'value' => '2026-03-04']], $this->parse(['filter' => ['name' => '2026-03-04']])->filters);

@@ -517,7 +517,10 @@ final readonly class ListRequest
             throw new InvalidListRequestException("filter[{$name}][between] takes exactly two values.");
         }
 
-        if ($timestamp && is_array($value) === false && self::isDay(explode(',', $value)[1] ?? '') && $bounds[1] instanceof DateTimeImmutable) {
+        // the upper text as sent, whether the query string's `a,b` or a JSON selection's list: a day reaches its end
+        $upper = is_array($value) ? (array_values($value)[1] ?? null) : explode(',', $value)[1] ?? null;
+
+        if ($timestamp && self::isDay($upper) && $bounds[1] instanceof DateTimeImmutable) {
             $bounds[1] = self::dayEnd($bounds[1]);
         }
 
