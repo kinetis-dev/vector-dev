@@ -47,15 +47,19 @@ final class SavedViewDefaultsTest extends VectorTestCase
         $first = $views->create(self::RESOURCE, '990001', 'First', true, true, [], true);
         $second = $views->create(self::RESOURCE, '990001', 'Second', true, true, [], true);
 
-        self::assertFalse($views->find($first, '990001')['isDefault'] ?? null);
-        self::assertFalse($views->find($first, '990001')['resourceDefault'] ?? null);
-        self::assertTrue($views->find($second, '990001')['isDefault'] ?? null);
-        self::assertTrue($views->find($second, '990001')['resourceDefault'] ?? null);
+        $defaults = static function (int $id) use ($views): array {
+            $view = $views->find($id, '990001');
+            self::assertIsArray($view);
+
+            return [$view['isDefault'], $view['resourceDefault']];
+        };
+
+        self::assertSame([false, false], $defaults($first));
+        self::assertSame([true, true], $defaults($second));
 
         $views->update($first, self::RESOURCE, '990001', 'First', true, true, [], true);
-        self::assertTrue($views->find($first, '990001')['isDefault'] ?? null);
-        self::assertFalse($views->find($second, '990001')['isDefault'] ?? null);
-        self::assertFalse($views->find($second, '990001')['resourceDefault'] ?? null);
+        self::assertSame([true, true], $defaults($first));
+        self::assertSame([false, false], $defaults($second));
     }
 
     private function insert(string $owner, bool $isDefault = false, bool $resourceDefault = false): void

@@ -224,7 +224,7 @@ final readonly class ValueConverter
             $class = $rule['constraint'];
 
             // NotBlank is the "required" rule: a number or a boolean that arrived is present
-            if (is_string($class) && str_ends_with($class, '\\NotBlank') && (is_int($raw) || is_float($raw) || is_bool($raw))) {
+            if (str_ends_with($class, '\\NotBlank') && (is_int($raw) || is_float($raw) || is_bool($raw))) {
                 continue;
             }
 
@@ -232,7 +232,7 @@ final readonly class ValueConverter
             // an empty one, {} included, is refused with the very violation NotBlank gives a blank string
             $checked = $raw;
 
-            if (is_string($class) && str_ends_with($class, '\\NotBlank') && (is_array($raw) || $raw instanceof \stdClass)) {
+            if (str_ends_with($class, '\\NotBlank') && (is_array($raw) || $raw instanceof \stdClass)) {
                 if ((array) $raw !== []) {
                     continue;
                 }
