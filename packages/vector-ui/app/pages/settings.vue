@@ -23,7 +23,8 @@ const loaded: Record<string, string> = {}
 const tab = ref<string | null>(null)
 const values = reactive<Record<string, Record<string, unknown>>>({})
 const serverErrors = reactive<Record<string, Record<string, string[]>>>({})
-const formError = ref<string | null>(null)
+/** Each group's own form-wide error, shown on its own tab. */
+const formErrors = reactive<Record<string, string | null>>({})
 const saving = ref(false)
 
 watch(groups, (list) => {
@@ -43,7 +44,7 @@ async function save(group: VectorSettingsGroup, event: SubmitEventPromise) {
     if (!valid) return
 
     saving.value = true
-    formError.value = null
+    formErrors[group.name] = null
     const errors = serverErrors[group.name]!
     for (const key of Object.keys(errors)) delete errors[key]
 
@@ -54,7 +55,7 @@ async function save(group: VectorSettingsGroup, event: SubmitEventPromise) {
         await refresh()
         await loadSchema(true) // branding rides with the descriptor
     } catch (error) {
-        formError.value = applyViolations(error, values[group.name]!, errors)
+        formErrors[group.name] = applyViolations(error, values[group.name]!, errors)
     } finally {
         saving.value = false
     }
@@ -91,7 +92,7 @@ function withLanguageNames(group: VectorSettingsGroup, inLanguage: string): Vect
                 <v-tabs-window-item v-for="group in groups" :key="group.name" :value="group.name">
                     <v-form validate-on="blur lazy" @submit.prevent="(e: SubmitEventPromise) => save(group, e)">
                         <v-card-text>
-                            <v-alert v-if="formError && tab === group.name" type="error" variant="tonal" class="mb-4" :text="formError" />
+                            <v-alert v-if="formErrors[group.name]" type="error" variant="tonal" class="mb-4" :text="formErrors[group.name]!" />
                             <VxFieldsForm v-if="values[group.name]" :fields="group.fields" :values="values[group.name]!" :server-errors="serverErrors[group.name] ?? {}" @clear="(name: string) => delete serverErrors[group.name]![name]" />
                         </v-card-text>
                         <v-card-actions>

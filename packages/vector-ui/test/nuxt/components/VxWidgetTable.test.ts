@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import { VBtn } from 'vuetify/components'
 import VxWidgetTable from '#vector/app/components/Vx/Widget/Table.vue'
 import type { VectorWidgetData } from '#vector/app/types/vector'
 
@@ -57,11 +59,21 @@ describe('VxWidgetTable', () => {
         const wrapper = await mountSuspended(VxWidgetTable, { props: { data } })
 
         await wrapper.findAll('tbody tr')[0]!.trigger('click')
-        await new Promise(resolve => setTimeout(resolve, 20))
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value.map(n => n.text)).toContain('Navigation aborted.'))
+        await flushPromises()
         process.off('unhandledRejection', onNode)
 
         expect(unhandled).toEqual([])
-        expect(useVectorNotifications().queue.value.map(n => n.text)).toContain('Navigation aborted.')
+    })
+
+    it('offers "see all" for a path of the admin only', async () => {
+        const inside = await mountSuspended(VxWidgetTable, { props: { data: { ...data, link: '/r/orders' } } })
+        expect(inside.getComponent(VBtn).props('to')).toBe('/r/orders')
+
+        for (const link of ['//evil.example', 'https://evil.example', 'javascript:alert(1)']) {
+            const outside = await mountSuspended(VxWidgetTable, { props: { data: { ...data, link } } })
+            expect(outside.findComponent(VBtn).exists()).toBe(false)
+        }
     })
 
     it('names each column header as a column header', async () => {

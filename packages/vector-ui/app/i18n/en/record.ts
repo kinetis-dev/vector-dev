@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(as impersonated by {impersonator})',
         noChanges: 'No field changes recorded.',
         empty: 'No recorded changes.',
+        everyChange: 'See every change on the Audit page',
         revert: 'Revert',
         revertLabel: 'Revert this change',
         revertTitle: 'Revert this change?',

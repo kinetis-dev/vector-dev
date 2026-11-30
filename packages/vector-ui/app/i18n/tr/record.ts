@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(kimliğine bürünen: {impersonator})',
         noChanges: 'Kayıtlı alan değişikliği yok.',
         empty: 'Kayıtlı değişiklik yok.',
+        everyChange: 'Tüm değişiklikleri Denetim sayfasında görün',
         revert: 'Geri al',
         revertLabel: 'Bu değişikliği geri al',
         revertTitle: 'Bu değişiklik geri alınsın mı?',

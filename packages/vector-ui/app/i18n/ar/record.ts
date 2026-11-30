@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(نيابةً عنه: {impersonator})',
         noChanges: 'لا توجد تغييرات مسجّلة في الحقول.',
         empty: 'لا توجد تغييرات مسجّلة.',
+        everyChange: 'عرض كل التغييرات في صفحة التدقيق',
         revert: 'إرجاع',
         revertLabel: 'إرجاع هذا التغيير',
         revertTitle: 'إرجاع هذا التغيير؟',

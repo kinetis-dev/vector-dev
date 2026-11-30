@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(impersonato da {impersonator})',
         noChanges: 'Nessuna modifica dei campi registrata.',
         empty: 'Nessuna modifica registrata.',
+        everyChange: 'Vedi tutte le modifiche nella pagina Audit',
         revert: 'Ripristina',
         revertLabel: 'Ripristina il valore precedente',
         revertTitle: 'Ripristinare il valore precedente?',

@@ -42,7 +42,7 @@ async function open(row: Record<string, unknown>) {
                 <tr v-if="rows.length === 0"><td :colspan="(data.columns ?? []).length" class="text-medium-emphasis">{{ t('dashboard.table.empty') }}</td></tr>
             </tbody>
         </v-table>
-        <div v-if="data.link" class="text-end mt-2">
+        <div v-if="data.link && isAdminPath(data.link)" class="text-end mt-2">
             <v-btn size="small" variant="text" :to="`${appConfig.vector.basePath}${data.link}`" append-icon="mdi-arrow-right">{{ t('dashboard.table.seeAll') }}</v-btn>
         </div>
     </div>

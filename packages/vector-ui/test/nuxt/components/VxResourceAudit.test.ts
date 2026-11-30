@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { VBtn } from 'vuetify/components'
 import VxResourceAudit from '#vector/app/components/Vx/Resource/Audit.vue'
 import type { VectorAuditEntry } from '#vector/app/types/vector'
 import { endpoint, standaloneApi } from '../endpoints'
-import { field, resource } from '../fixtures'
+import { field, resource, schema } from '../fixtures'
 
 // A record's own audit: titled Audit, each entry naming who made it (and
 // who impersonated them) by name, else by id, and its changes drawn as
@@ -50,5 +51,25 @@ describe('VxResourceAudit', () => {
         await vi.waitFor(() => expect(wrapper.find('[data-audit-field="status"] [data-audit-side="to"]').text()).toBe('Hidden'))
         expect(wrapper.find('[data-audit-field="name"] [data-audit-side="value"]').text()).toBe('Mugs')
         wrapper.unmount()
+    })
+    it('links a full trail to every change on the audit page, and a shorter one to nothing', async () => {
+        useVectorSchema().schema.value = schema([tags], { capabilities: { impersonation: false, queue: false, audit: true } })
+        const answers = [100, 99]
+        cleanups.push(endpoint('/vector/r/tags/1/audit', () => ({ body: { data: Array.from({ length: answers.shift()! }, (_, i) => entry(i + 1)) } })).unregister)
+
+        try {
+            const full = await mountSuspended(VxResourceAudit, { props: { resource: tags, id: 1 } })
+            await vi.waitFor(() => expect(full.find('[data-audit-every-change]').exists()).toBe(true))
+            expect(full.findAllComponents(VBtn).find(b => b.attributes('data-audit-every-change') !== undefined)!.props('to')).toBe('/audit?resource=tags&record=1')
+            full.unmount()
+
+            clearNuxtData()
+            const shorter = await mountSuspended(VxResourceAudit, { props: { resource: tags, id: 1 } })
+            await vi.waitFor(() => expect(shorter.findAll('.v-timeline-item')).toHaveLength(99))
+            expect(shorter.find('[data-audit-every-change]').exists()).toBe(false)
+            shorter.unmount()
+        } finally {
+            useVectorSchema().clear()
+        }
     })
 })
