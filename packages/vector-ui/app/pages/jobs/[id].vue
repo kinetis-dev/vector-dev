@@ -7,6 +7,15 @@ const route = useRoute()
 const appConfig = useAppConfig()
 const jobs = useVectorJobs()
 const { t } = useVectorT()
+const notifications = useVectorNotifications()
+
+async function download(job: VectorJob) {
+    try {
+        await jobs.download(job)
+    } catch (error) {
+        notifications.error(vectorErrorMessage(error))
+    }
+}
 const id = Number(route.params.id)
 const job = ref<VectorJob | null>(null)
 const error = ref<string | null>(null)
@@ -44,7 +53,7 @@ const percent = computed(() => (job.value?.total ? Math.min(100, (job.value.proc
                 </template>
             </v-card-text>
             <v-card-actions v-if="job.hasFile && job.status === 'done'">
-                <v-btn color="primary" prepend-icon="mdi-download-outline" @click="jobs.download(job)">{{ t('jobs.detail.download', { file: job.fileName ?? t('jobs.detail.file') }) }}</v-btn>
+                <v-btn color="primary" prepend-icon="mdi-download-outline" @click="download(job)">{{ t('jobs.detail.download', { file: job.fileName ?? t('jobs.detail.file') }) }}</v-btn>
             </v-card-actions>
         </v-card>
         <v-skeleton-loader v-else type="article" />

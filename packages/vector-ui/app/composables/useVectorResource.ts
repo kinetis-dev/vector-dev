@@ -114,10 +114,6 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         await api(`${base()}/${encodeURIComponent(String(id))}`, { method: 'DELETE' })
     }
 
-    function removeMany(ids: (string | number)[]): Promise<{ deleted: number }> {
-        return api<{ deleted: number }>(`${base()}/batch`, { method: 'POST', body: { action: 'delete', ids } })
-    }
-
     function batch(action: 'delete' | 'restore' | 'forceDelete' | 'update', selection: VectorSelection, fields?: Record<string, unknown>): Promise<{ affected: number }> {
         return api<{ affected: number }>(`${base()}/batch`, { method: 'POST', body: { action, ...selection, ...(fields ? { fields } : {}) } })
     }
@@ -203,8 +199,7 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         return JSON.parse(await (response._data as Blob).text()) as VectorActionResponse
     }
 
-    /** Downloads the CSV, or answers the job the server queued for a large one. */
-    /** A CSV above the inline limit, and every XLSX, comes back as a queued job instead of a file. */
+    /** Downloads the export, or answers the job the server queued instead, as it does for a CSV above the inline limit and for every XLSX. */
     async function exportFile(options: VectorListOptions = {}, format: VectorExportFormat = 'csv'): Promise<{ jobId: number } | null> {
         const response = await asFile(() => api.raw(`${base()}/export`, { query: { ...listQuery({ ...options, page: undefined, perPage: undefined }), format }, responseType: 'blob' }))
 
@@ -218,8 +213,6 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
 
         return null
     }
-
-    const exportCsv = (options: VectorListOptions = {}) => exportFile(options, 'csv')
 
     function audit(id: string | number): Promise<{ data: VectorAuditEntry[] }> {
         return api<{ data: VectorAuditEntry[] }>(`${base()}/${encodeURIComponent(String(id))}/audit`)
@@ -266,7 +259,7 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         })
     }
 
-    return { list, listByCursor, related, show, create, update, remove, removeMany, batch, changes, attach, detach, upload, fileBlob, downloadFile, forceRemove, restore, runAction, exportCsv, exportFile, audit, revert, rows, widget, importPreview, importCsv, options }
+    return { list, listByCursor, related, show, create, update, remove, batch, changes, attach, detach, upload, fileBlob, downloadFile, forceRemove, restore, runAction, exportFile, audit, revert, rows, widget, importPreview, importCsv, options }
 }
 
 /**
@@ -279,37 +272,19 @@ export async function asFile<T>(request: () => Promise<T>): Promise<T> {
     try {
         return await request()
     } catch (error) {
-        const failure = error as { data?: unknown } | null
+        const failure = error as { data?: unknown, response?: { _data?: unknown } } | null
 
-        if (failure?.data instanceof Blob) {
+        if (failure?.data instanceof Blob && failure.response) {
             const text = await failure.data.text()
 
+            // the error's `data` is a getter over the response's body, so the parsed body goes there
             try {
-                failure.data = JSON.parse(text)
+                failure.response._data = JSON.parse(text)
             } catch {
-                failure.data = { error: text }
+                failure.response._data = { error: text }
             }
         }
 
         throw error
     }
-}
-
-function filenameOf(disposition: string | null): string | undefined {
-    const match = disposition?.match(/filename="([^"]+)"/)
-
-    return match?.[1]
-}
-
-function saveBlob(blob: Blob, filename: string) {
-    if (!import.meta.client) return
-
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

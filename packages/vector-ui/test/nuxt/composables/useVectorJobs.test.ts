@@ -48,3 +48,22 @@ describe('useVectorJobs().watch', () => {
         expect(get.requests).toHaveLength(1)
     })
 })
+
+describe('useVectorJobs().download', () => {
+    it('names the file as the server does, its UTF-8 name included', async () => {
+        const file = endpoint('/vector/jobs/7/download', { body: 'a,b', headers: { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="___.csv"; filename*=UTF-8\'\'%D7%93%D7%95%D7%97.csv' } })
+        cleanup = file.unregister
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {})
+        const objectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file')
+
+        try {
+            await useVectorJobs().download({ ...job('done'), hasFile: true, fileName: 'tags.csv' })
+
+            expect(click).toHaveBeenCalledTimes(1)
+            expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('דוח.csv')
+        } finally {
+            click.mockRestore()
+            objectUrl.mockRestore()
+        }
+    })
+})

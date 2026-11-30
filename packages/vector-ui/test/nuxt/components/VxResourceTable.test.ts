@@ -143,9 +143,10 @@ describe('VxResourceTable, uncounted and by cursor', () => {
 
         await button(wrapper, 'Next page').trigger('click')
         await vi.waitFor(() => expect(query(list.requests.at(-1)!).page).toBe('2'))
+        // the refresh asks for the page shown, the first, and has its answer once it settles
         await refreshNuxtData('vector.list.tags')
-        await vi.waitFor(() => expect(list.requests).toHaveLength(3))
         await flushPromises()
+        expect(wrapper.text()).toContain('Tag 1')
 
         release()
         await sent

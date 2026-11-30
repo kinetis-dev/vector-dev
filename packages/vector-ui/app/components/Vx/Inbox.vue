@@ -22,6 +22,14 @@ async function go(id: number, link: string | null) {
         useVectorNotifications().error(vectorErrorMessage(error))
     }
 }
+
+async function markAllRead() {
+    try {
+        await inbox.markAllRead()
+    } catch (error) {
+        useVectorNotifications().error(vectorErrorMessage(error))
+    }
+}
 </script>
 
 <template>
@@ -37,7 +45,7 @@ async function go(id: number, link: string | null) {
             <v-card-title class="d-flex align-center text-subtitle-1">
                 {{ t('shell.inbox.title') }}
                 <v-spacer />
-                <v-btn v-if="inbox.unread.value" size="small" variant="text" @click="inbox.markAllRead()">{{ t('shell.inbox.markAllRead') }}</v-btn>
+                <v-btn v-if="inbox.unread.value" size="small" variant="text" @click="markAllRead">{{ t('shell.inbox.markAllRead') }}</v-btn>
             </v-card-title>
             <v-divider />
             <v-list density="compact" max-height="420" style="overflow-y: auto">
