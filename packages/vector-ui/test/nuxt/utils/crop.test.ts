@@ -41,42 +41,42 @@ describe('crop geometry', () => {
 
     it('resizes a free box from a corner, keeping the opposite corner and the image edges', () => {
         const box = { x: 100, y: 100, width: 200, height: 100 }
-        expect(resizeBox(box, 'se', 50, 30, 800, 600, null, 10)).toEqual({ x: 100, y: 100, width: 250, height: 130 })
-        expect(resizeBox(box, 'nw', -50, 20, 800, 600, null, 10)).toEqual({ x: 50, y: 120, width: 250, height: 80 })
+        expect(resizeBox(box, 'se', 50, 30, { imageWidth: 800, imageHeight: 600, ratio: null, minSize: 10 })).toEqual({ x: 100, y: 100, width: 250, height: 130 })
+        expect(resizeBox(box, 'nw', -50, 20, { imageWidth: 800, imageHeight: 600, ratio: null, minSize: 10 })).toEqual({ x: 50, y: 120, width: 250, height: 80 })
         // dragged past the image: stopped at its edges
-        expect(resizeBox(box, 'se', 9000, 9000, 800, 600, null, 10)).toEqual({ x: 100, y: 100, width: 700, height: 500 })
-        expect(resizeBox(box, 'nw', -9000, -9000, 800, 600, null, 10)).toEqual({ x: 0, y: 0, width: 300, height: 200 })
+        expect(resizeBox(box, 'se', 9000, 9000, { imageWidth: 800, imageHeight: 600, ratio: null, minSize: 10 })).toEqual({ x: 100, y: 100, width: 700, height: 500 })
+        expect(resizeBox(box, 'nw', -9000, -9000, { imageWidth: 800, imageHeight: 600, ratio: null, minSize: 10 })).toEqual({ x: 0, y: 0, width: 300, height: 200 })
         // dragged past the opposite corner: stopped at the smallest size
-        expect(resizeBox(box, 'ne', -500, 500, 800, 600, null, 10)).toEqual({ x: 100, y: 190, width: 10, height: 10 })
+        expect(resizeBox(box, 'ne', -500, 500, { imageWidth: 800, imageHeight: 600, ratio: null, minSize: 10 })).toEqual({ x: 100, y: 190, width: 10, height: 10 })
     })
 
     it('keeps the ratio while resizing, following the side the pointer moved further', () => {
         const box = { x: 100, y: 100, width: 200, height: 200 }
-        expect(resizeBox(box, 'se', 100, 10, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 300, height: 300 })
-        expect(resizeBox(box, 'se', 10, 100, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 300, height: 300 })
-        expect(resizeBox(box, 'nw', 50, 50, 800, 600, 1, 10)).toEqual({ x: 150, y: 150, width: 150, height: 150 })
+        expect(resizeBox(box, 'se', 100, 10, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 100, y: 100, width: 300, height: 300 })
+        expect(resizeBox(box, 'se', 10, 100, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 100, y: 100, width: 300, height: 300 })
+        expect(resizeBox(box, 'nw', 50, 50, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 150, y: 150, width: 150, height: 150 })
 
         // the image's bottom edge bounds a square grown from (100, 100)
-        expect(resizeBox(box, 'se', 9000, 0, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 500, height: 500 })
+        expect(resizeBox(box, 'se', 9000, 0, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 100, y: 100, width: 500, height: 500 })
 
         // a drag along one axis shrinks or grows the box, from any corner
-        expect(resizeBox(box, 'se', -50, 0, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 150, height: 150 })
-        expect(resizeBox(box, 'se', 0, -50, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 150, height: 150 })
-        expect(resizeBox(box, 'se', 50, 0, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 250, height: 250 })
-        expect(resizeBox(box, 'se', 0, 50, 800, 600, 1, 10)).toEqual({ x: 100, y: 100, width: 250, height: 250 })
-        expect(resizeBox(box, 'nw', 0, 50, 800, 600, 1, 10)).toEqual({ x: 150, y: 150, width: 150, height: 150 })
+        expect(resizeBox(box, 'se', -50, 0, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 100, y: 100, width: 150, height: 150 })
+        expect(resizeBox(box, 'se', 0, -50, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 100, y: 100, width: 150, height: 150 })
+        expect(resizeBox(box, 'se', 50, 0, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 100, y: 100, width: 250, height: 250 })
+        expect(resizeBox(box, 'se', 0, 50, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 100, y: 100, width: 250, height: 250 })
+        expect(resizeBox(box, 'nw', 0, 50, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 150, y: 150, width: 150, height: 150 })
         // a 2:1 box weighs the vertical movement by the ratio
-        expect(resizeBox({ x: 100, y: 100, width: 200, height: 100 }, 'se', -30, 20, 800, 600, 2, 10)).toEqual({ x: 100, y: 100, width: 240, height: 120 })
+        expect(resizeBox({ x: 100, y: 100, width: 200, height: 100 }, 'se', -30, 20, { imageWidth: 800, imageHeight: 600, ratio: 2, minSize: 10 })).toEqual({ x: 100, y: 100, width: 240, height: 120 })
 
         // near the image's edges each corner grows only as far as the image allows
-        expect(resizeBox({ x: 20, y: 20, width: 200, height: 200 }, 'nw', -100, 0, 800, 600, 1, 10)).toEqual({ x: 0, y: 0, width: 220, height: 220 })
-        expect(resizeBox({ x: 580, y: 20, width: 200, height: 200 }, 'ne', 100, 0, 800, 600, 1, 10)).toEqual({ x: 580, y: 0, width: 220, height: 220 })
-        expect(resizeBox({ x: 20, y: 380, width: 200, height: 200 }, 'sw', 0, 100, 800, 600, 1, 10)).toEqual({ x: 0, y: 380, width: 220, height: 220 })
+        expect(resizeBox({ x: 20, y: 20, width: 200, height: 200 }, 'nw', -100, 0, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 0, y: 0, width: 220, height: 220 })
+        expect(resizeBox({ x: 580, y: 20, width: 200, height: 200 }, 'ne', 100, 0, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 580, y: 0, width: 220, height: 220 })
+        expect(resizeBox({ x: 20, y: 380, width: 200, height: 200 }, 'sw', 0, 100, { imageWidth: 800, imageHeight: 600, ratio: 1, minSize: 10 })).toEqual({ x: 0, y: 380, width: 220, height: 220 })
 
-        const wide = resizeBox({ x: 0, y: 0, width: 160, height: 90 }, 'se', 9000, 9000, 800, 600, 16 / 9, 10)
+        const wide = resizeBox({ x: 0, y: 0, width: 160, height: 90 }, 'se', 9000, 9000, { imageWidth: 800, imageHeight: 600, ratio: 16 / 9, minSize: 10 })
         expect(wide.width).toBe(800)
         expect(wide.width / wide.height).toBeCloseTo(16 / 9)
-        const small = resizeBox({ x: 0, y: 0, width: 160, height: 90 }, 'se', -9000, -9000, 800, 600, 16 / 9, 10)
+        const small = resizeBox({ x: 0, y: 0, width: 160, height: 90 }, 'se', -9000, -9000, { imageWidth: 800, imageHeight: 600, ratio: 16 / 9, minSize: 10 })
         expect(small.height).toBeCloseTo(10)
         expect(small.width / small.height).toBeCloseTo(16 / 9)
     })

@@ -72,7 +72,7 @@ function move(event: PointerEvent) {
     const dy = (event.clientY - drag.y) * drag.scale
     box.value = drag.mode === 'move'
         ? moveBox(drag.from, dx, dy, w, h)
-        : resizeBox(drag.from, drag.mode, dx, dy, w, h, ratio.value, MIN_SIZE * drag.scale)
+        : resizeBox(drag.from, drag.mode, dx, dy, { imageWidth: w, imageHeight: h, ratio: ratio.value, minSize: MIN_SIZE * drag.scale })
 }
 
 function end() {
@@ -133,6 +133,11 @@ async function apply() {
                 <div v-if="src && box" class="d-flex justify-center">
                     <div ref="stage" class="vx-cropper">
                         <img :src="src" :alt="t('fields.upload.preview', { label })" class="vx-cropper__image" draggable="false">
+                        <!--
+                            A focusable group on purpose: the box is a drag handle that moves with the
+                            pointer and with the arrow keys (nudge), holding the corner handles. No
+                            native element is both, so it takes tabindex, a role and a label itself.
+                        -->
                         <div
                             class="vx-cropper__box"
                             :style="boxStyle"

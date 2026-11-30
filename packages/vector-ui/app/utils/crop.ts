@@ -57,13 +57,21 @@ export function moveBox(box: CropBox, dx: number, dy: number, imageWidth: number
     return { ...box, x: clamp(box.x + dx, 0, imageWidth - box.width), y: clamp(box.y + dy, 0, imageHeight - box.height) }
 }
 
+/** What a resize keeps to: the image's size, the box's ratio (null for free), and the smallest side. */
+export interface ResizeLimits {
+    imageWidth: number
+    imageHeight: number
+    ratio: number | null
+    minSize: number
+}
+
 /**
  * The box with one corner dragged by (dx, dy) while the opposite corner
  * stays put. It keeps the ratio when one is set (following whichever
  * side the pointer moved further), stays inside the image, and no side
  * shrinks below minSize.
  */
-export function resizeBox(box: CropBox, corner: CropCorner, dx: number, dy: number, imageWidth: number, imageHeight: number, ratio: number | null, minSize: number): CropBox {
+export function resizeBox(box: CropBox, corner: CropCorner, dx: number, dy: number, { imageWidth, imageHeight, ratio, minSize }: ResizeLimits): CropBox {
     const east = corner === 'ne' || corner === 'se'
     const south = corner === 'sw' || corner === 'se'
     const anchorX = east ? box.x : box.x + box.width
