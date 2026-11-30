@@ -197,6 +197,35 @@ describe('useVectorAuthStore', () => {
             refresh.unregister()
         })
 
+        it('keeps the session when the renewal answers with a server error', async () => {
+            const login = endpoint('/auth/login', { body: pair('jwt-1', 'r-1') }, 'POST')
+            const refresh = endpoint('/auth/refresh', { status: 500, body: { error: 'Server error.' } }, 'POST')
+            const auth = useVectorAuthStore()
+            await auth.login('admin@vector.local', 'password')
+
+            expect(await auth.refresh()).toBe(false)
+            expect(auth.token).toBe('jwt-1')
+            expect(auth.refreshToken).toBe('r-1')
+            expect(auth.isAuthenticated).toBe(true)
+            expect(sessionStorage.getItem(KEY)).not.toBeNull()
+            login.unregister()
+            refresh.unregister()
+        })
+
+        it('keeps the session when the renewal cannot reach the API', async () => {
+            const login = endpoint('/auth/login', { body: pair('jwt-1', 'r-1') }, 'POST')
+            const auth = useVectorAuthStore()
+            await auth.login('admin@vector.local', 'password')
+            // a port nothing listens on: the renewal fails before any answer
+            useRuntimeConfig().public.vector.apiBase = 'http://127.0.0.1:1'
+
+            expect(await auth.refresh()).toBe(false)
+            expect(auth.token).toBe('jwt-1')
+            expect(auth.refreshToken).toBe('r-1')
+            expect(auth.isAuthenticated).toBe(true)
+            login.unregister()
+        })
+
         it('never renews an impersonation: the refresh token is the signed-in user\'s', async () => {
             const login = endpoint('/auth/login', { body: pair('jwt-1', 'r-1') }, 'POST')
             const auth = useVectorAuthStore()
