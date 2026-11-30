@@ -27,8 +27,8 @@ use Kinetis\Vector\Ui\VectorUi;
  *
  * The migrations are copied, each under the timestamp its stub carries,
  * into the partition
- * kinetis/migrations runs on that connection — `migrations/` for the
- * default one, `migrations/<name>/` for a named one — in the dialect the
+ * kinetis/migrations runs on that connection (`migrations/` for the
+ * default one, `migrations/<name>/` for a named one) in the dialect the
  * connection's `DB_CONNECTION` or `DB_<NAME>_CONNECTION` key names:
  * `mysql` or `pgsql`. Nothing is overwritten; run `kinetis migrate`
  * afterwards. A named connection also needs `VECTOR_DB_CONNECTION=<name>`
@@ -249,11 +249,9 @@ final readonly class InstallCommand
 
     /**
      * The release an installed version names, without its leading "v",
-     * or null for a dev install — a path repository or a branch.
-     *
-     * @internal public so tests can cover the mapping; install() is the command
+     * or null for a dev install (a path repository or a branch).
      */
-    public static function release(?string $prettyVersion): ?string
+    private static function release(?string $prettyVersion): ?string
     {
         if ($prettyVersion === null || str_contains($prettyVersion, 'dev')) {
             return null;
@@ -263,8 +261,8 @@ final readonly class InstallCommand
     }
 
     /**
-     * Whether kinetis/vector is a dev install — a path repository, a
-     * branch, or not installed through Composer — on which a dev build
+     * Whether kinetis/vector is a dev install (a path repository, a
+     * branch, or not installed through Composer), on which a dev build
      * of the UI (`dev-<sha>`) is accepted in place of the pinned release.
      */
     public static function devInstall(): bool

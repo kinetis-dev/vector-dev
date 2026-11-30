@@ -228,10 +228,13 @@ final class InstallCommandTest extends TestCase
         yield 'not installed through Composer' => [null, null];
     }
 
-    /** A null release is a dev install, on which a dev build of the UI is accepted. */
+    /**
+     * A null release is a dev install, on which a dev build of the UI is accepted. The
+     * installed version comes from Composer's own metadata, so the mapping is read directly.
+     */
     #[DataProvider('installedVersions')]
     public function testTheInstalledVersionNamesTheReleaseOrADevInstall(?string $prettyVersion, ?string $release): void
     {
-        self::assertSame($release, InstallCommand::release($prettyVersion));
+        self::assertSame($release, new \ReflectionMethod(InstallCommand::class, 'release')->invoke(null, $prettyVersion));
     }
 }

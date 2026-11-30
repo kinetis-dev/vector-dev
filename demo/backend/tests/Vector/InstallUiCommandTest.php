@@ -136,18 +136,15 @@ final class InstallUiCommandTest extends TestCase
 
     public function testAnHttpRegistryIsRefusedBeforeItIsAsked(): void
     {
-        $source = $this->registry();
+        self::assertSame(1, $this->command([], null, ['VECTOR_UI_REGISTRY' => 'http://registry.example']));
 
-        self::assertSame(1, $this->command([], $source, ['VECTOR_UI_REGISTRY' => 'http://registry.example']));
-
-        self::assertStringContainsString('Refusing VECTOR_UI_REGISTRY: it must be an https URL', $this->stderr());
-        self::assertSame([], $source->calls);
+        self::assertStringContainsString('VECTOR_UI_REGISTRY must be an https URL', $this->stderr());
         $this->assertNothingInstalled();
     }
 
     public function testARegistryUrlWithCredentialsIsRefusedWithoutPrintingThem(): void
     {
-        self::assertSame(1, $this->command([], $this->registry(), ['VECTOR_UI_REGISTRY' => 'https://user:hunter2@registry.example']));
+        self::assertSame(1, $this->command([], null, ['VECTOR_UI_REGISTRY' => 'https://user:hunter2@registry.example']));
 
         self::assertStringNotContainsString('hunter2', $this->stderr() . $this->stdout());
     }

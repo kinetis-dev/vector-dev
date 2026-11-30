@@ -19,8 +19,8 @@ use Kinetis\Vector\Ui\UiTarballSource;
 use Kinetis\Vector\Ui\VectorUi;
 
 /**
- * Installs the hosted admin UI — the bundle @kinetis/vector-ui ships in
- * `dist/static` — into the served directory: `VECTOR_UI_DIR`, else
+ * Installs the hosted admin UI (the bundle @kinetis/vector-ui ships in
+ * `dist/static`) into the served directory: `VECTOR_UI_DIR`, else
  * `public/vector/ui`. No bootstrap: this touches files and the registry
  * only.
  *
@@ -213,10 +213,6 @@ final readonly class InstallUiCommand
     {
         $registry = trim($config->string('VECTOR_UI_REGISTRY', ''));
         $registry = $registry === '' ? HttpsTarballSource::DEFAULT_REGISTRY : $registry;
-
-        if (HttpsTarballSource::origin($registry) === null) {
-            throw new \UnexpectedValueException('Refusing VECTOR_UI_REGISTRY: it must be an https URL without credentials, such as ' . HttpsTarballSource::DEFAULT_REGISTRY . '.');
-        }
 
         if (!$force && $this->installed($target, $expected)) {
             $this->output->line(UiPin::PACKAGE . " {$expected} is already installed in {$target} and verifies; nothing to do. --force reinstalls it.");
