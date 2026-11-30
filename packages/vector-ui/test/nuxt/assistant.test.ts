@@ -318,6 +318,41 @@ describe('the assistant', () => {
         wrapper.unmount()
     })
 
+    it('stops a turn still streaming when it forgets, so the next user can send at once', async () => {
+        standaloneApi()
+        let release = () => {}
+        const held = new Promise<void>((resolve) => { release = resolve })
+        let calls = 0
+        const turn = endpoint('/vector/ai/assistant', async () => {
+            if (++calls === 1) await held
+            return STREAMED
+        }, 'POST')
+        cleanups.push(turn.unregister, release)
+        const wrapper = await mount()
+        const assistant = useVectorAssistant()
+
+        await wrapper.find('[data-ai-assistant-toggle]').trigger('click')
+        await wrapper.find<HTMLTextAreaElement>('[data-ai-assistant-input] textarea').setValue('First question')
+        await wrapper.find('[data-ai-assistant-send]').trigger('click')
+        await vi.waitFor(() => expect(turn.requests).toHaveLength(1))
+        expect(assistant.busy.value).toBe(true)
+
+        assistant.forget()
+        expect(assistant.busy.value).toBe(false)
+
+        await ask(wrapper, 'Second question')
+        expect(turn.requests).toHaveLength(2)
+        expect((turn.requests[1]!.body as { messages: unknown[] }).messages).toEqual([{ role: 'user', content: 'Second question' }])
+        expect(assistant.turns.value).toHaveLength(2)
+
+        // the first answer, arriving late, changes nothing
+        release()
+        await flushPromises()
+        expect(assistant.turns.value).toHaveLength(2)
+        expect(assistant.busy.value).toBe(false)
+        wrapper.unmount()
+    })
+
     it('forgets the conversation when another user is signed in, and on sign-out', async () => {
         standaloneApi()
         const turn = endpoint('/vector/ai/assistant', STREAMED, 'POST')

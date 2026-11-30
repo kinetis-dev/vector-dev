@@ -133,6 +133,10 @@ function remember(reads: RunReads, callId: string, output: unknown) {
     }
 }
 
+// The turn streaming now, for forget() to stop. The UI runs in the browser
+// only (ssr: false), one app per page, so one per module is one per session.
+let running: AbortController | null = null
+
 /**
  * The assistant's conversation: the browser's own, replayed to POST
  * /vector/ai/assistant on every turn (the user's and the assistant's text
@@ -197,17 +201,19 @@ export function useVectorAssistant() {
         // the reactive copy in the list, so every change shows as it streams
         const reply = turns.value[turns.value.length - 1]!
         const reads: RunReads = { calls: new Map(), records: new Map() }
+        const controller = new AbortController()
+        running = controller
         busy.value = true
 
         try {
-            const stream = await api<ReadableStream<Uint8Array>>('/vector/ai/assistant', { method: 'POST', body, responseType: 'stream', headers: { Accept: 'text/event-stream' } })
+            const stream = await api<ReadableStream<Uint8Array>>('/vector/ai/assistant', { method: 'POST', body, responseType: 'stream', headers: { Accept: 'text/event-stream' }, signal: controller.signal })
             await readDataStream(stream, frame => apply(reply, frame, reads))
             if (reply.content === '' && reply.approvals.length === 0 && reply.failed === null) reply.failed = t('ai.assistant.failed')
         } catch (error) {
             if (aiStatusOf(error) === 501) {
                 // the runtime cannot stream: the same turn, answered whole
                 try {
-                    const answer = await api<WholeAnswer>('/vector/ai/assistant', { method: 'POST', body, headers: { Accept: 'application/json' } })
+                    const answer = await api<WholeAnswer>('/vector/ai/assistant', { method: 'POST', body, headers: { Accept: 'application/json' }, signal: controller.signal })
                     reply.content = answer.text
                     reply.tools = toolCallsOf(answer.toolCalls)
                     reply.approvals = (answer.approvals ?? []).map(approvalOf).filter(frame => frame !== null).map(frame => card(frame, null))
@@ -219,7 +225,11 @@ export function useVectorAssistant() {
             }
         } finally {
             reply.streaming = false
-            busy.value = false
+            // a run forget() stopped leaves busy to whatever runs now
+            if (running === controller) {
+                running = null
+                busy.value = false
+            }
         }
     }
 
@@ -313,9 +323,12 @@ export function useVectorAssistant() {
      * Forgets the conversation and closes the drawer, even mid-answer:
      * someone else, or nobody, is signed in now, and nothing of the last
      * person's conversation may be shown or sent again. A turn still
-     * streaming finishes into a reply no longer shown.
+     * streaming is stopped, so the next user can send at once.
      */
     function forget() {
+        running?.abort()
+        running = null
+        busy.value = false
         turns.value = []
         draft.value = ''
         refused.value = null
