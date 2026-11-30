@@ -48,9 +48,11 @@ const page = ref(1)
 const perPage = ref(10)
 const sortBy = ref<{ key: string, order: 'asc' | 'desc' }[]>([])
 const loading = ref(false)
+let requestId = 0
 
 /** Loads $target, the page shown now by default; the page number moves only once that page has arrived. */
 async function load(target: number = page.value) {
+    const id = ++requestId
     loading.value = true
 
     try {
@@ -58,14 +60,16 @@ async function load(target: number = page.value) {
             page: target, perPage: perPage.value,
             sort: sortBy.value.map(s => ({ field: s.key, order: s.order })),
         })
+        // a newer load answers for the panel
+        if (id !== requestId) return
         page.value = target
         items.value = result.data
         total.value = result.total
         hasMore.value = result.hasMore ?? false
     } catch (error) {
-        notifications.error(vectorErrorMessage(error))
+        if (id === requestId) notifications.error(vectorErrorMessage(error))
     } finally {
-        loading.value = false
+        if (id === requestId) loading.value = false
     }
 }
 
@@ -83,15 +87,19 @@ const choice = ref<(number | string)[]>([])
 const options = ref<VectorRelationValue[]>([])
 const searching = ref(false)
 const saving = ref(false)
+let searchId = 0
 
 const search = useDebounceFn(async (term: string) => {
+    const id = ++searchId
     searching.value = true
     try {
-        options.value = (await client.options(props.field.name, term ?? '')).data
+        const found = (await client.options(props.field.name, term ?? '')).data
+        // a newer search answers for the options
+        if (id === searchId) options.value = found
     } catch (error) {
-        notifications.error(vectorErrorMessage(error))
+        if (id === searchId) notifications.error(vectorErrorMessage(error))
     } finally {
-        searching.value = false
+        if (id === searchId) searching.value = false
     }
 }, 250)
 

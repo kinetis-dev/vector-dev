@@ -73,9 +73,21 @@ const picked = computed(() => {
     return list.value ? parts : (parts[0] ?? null)
 })
 
+const notifications = useVectorNotifications()
+let searchId = 0
+
 const searchRelation = useDebounceFn(async (q: string) => {
     if (!field.value) return
-    relationOptions.value = (await client.options(field.value.name, q)).data
+    const id = ++searchId
+    const name = field.value.name
+
+    try {
+        const found = (await client.options(name, q)).data
+        // a newer search, or another field, answers for the options
+        if (id === searchId && field.value?.name === name) relationOptions.value = found
+    } catch (error) {
+        if (id === searchId) notifications.error(vectorErrorMessage(error))
+    }
 }, 250)
 
 watch(relationSearch, q => searchRelation(q ?? ''))
