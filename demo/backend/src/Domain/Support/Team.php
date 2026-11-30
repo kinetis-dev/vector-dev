@@ -54,6 +54,11 @@ final class Team
         $this->updatedAt = $now;
     }
 
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+
     public function name(): string
     {
         return $this->name;

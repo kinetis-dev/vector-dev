@@ -328,13 +328,16 @@ them gone.
 
 `demo:seed` fills the demo tables. `--fresh` empties them first,
 restarting the shop's identifiers at 1 and clearing Vector's audit trail
-and action log; `--scale=N` multiplies the row counts. Product images
-are stored in Vector's storage as an upload would store them, so run the
-seed as `www-data`, the user the application runs as. At large scales
-the seed needs more than the CLI's 128 MiB:
+and action log; `--scale=N` multiplies the row counts, from 1 to 100
+(a larger value is refused, with exit code 1, before anything is
+emptied). Product images are stored in Vector's storage as an upload
+would store them, so run the seed as `www-data`, the user the
+application runs as. The seed writes its rows 100 at a time and lets go
+of each batch, so its memory stays flat at any scale and the CLI's
+128 MiB is enough:
 
 ```console
-docker compose exec --user www-data app php -d memory_limit=1G vendor/bin/kinetis demo:seed --fresh --scale=20
+docker compose exec --user www-data app vendor/bin/kinetis demo:seed --fresh --scale=20
 ```
 
 The test suite expects the stock data set. Put it back with
