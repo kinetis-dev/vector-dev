@@ -49,7 +49,7 @@ describe('the shell', () => {
         wrapper.unmount()
     })
 
-    it('names the search shortcut Ctrl+K off Apple devices, and ⌘K on them', async () => {
+    it('names the search shortcut Ctrl+K on platforms without a Command key, and ⌘K on those with one', async () => {
         for (const [platform, hint] of [['Win32', 'Ctrl+K'], ['MacIntel', '⌘K']]) {
             vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform!)
             const wrapper = await mountSuspended(VectorLayout, { route: '/', slots: { default: () => h('p', 'Home') } })

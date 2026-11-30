@@ -56,8 +56,8 @@ if (import.meta.client) {
 }
 const badgeOf = (slug: string) => (badges.value[slug]?.count ?? 0) > 0 ? badges.value[slug] : undefined
 
-// the palette's shortcut as this keyboard names it: Command on Apple devices, Control elsewhere
-const apple = import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform)
+// the palette's shortcut as this keyboard names it: on a keyboard with a Command key, that key; Control elsewhere
+const commandKey = import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform)
 
 function toggleTheme() {
     theme.toggle()
@@ -194,7 +194,7 @@ const sections = computed(() => {
             <v-app-bar-title>{{ branding.title }}</v-app-bar-title>
             <v-spacer />
             <v-btn v-if="appConfig.vector.commandPalette" variant="text" prepend-icon="mdi-magnify" class="d-none d-sm-flex" @click="palette && (palette.open = true)">
-                {{ t('common.search') }} <kbd class="ms-2 text-caption text-medium-emphasis">{{ apple ? '⌘K' : t('shell.searchShortcut') }}</kbd>
+                {{ t('common.search') }} <kbd class="ms-2 text-caption text-medium-emphasis">{{ commandKey ? '⌘K' : t('shell.searchShortcut') }}</kbd>
             </v-btn>
             <component :is="action" v-for="[name, action] in shellActions" :key="name" :data-shell-action="name" />
             <VxInbox />
