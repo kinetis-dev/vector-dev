@@ -1391,10 +1391,20 @@ final readonly class RecordWriter
      */
     public function loadMany(ResourceDescriptor $resource, array $ids): array
     {
+        if ($ids === []) {
+            return [];
+        }
+
+        $loaded = [];
+
+        foreach ($this->manager($resource)->repository($resource->entityClass())->query()->whereIn($resource->primaryKeyField(), $resource->primaryKeyType() === 'int' ? array_map(intval(...), $ids) : $ids)->get() as $entity) {
+            $loaded[(string) $this->writer->read($entity, $resource->primaryKeyField())] = $entity;
+        }
+
         $entities = [];
 
         foreach ($ids as $id) {
-            $entities[$id] = $this->load($resource, $id, []);
+            $entities[$id] = $loaded[$resource->primaryKeyType() === 'int' ? (string) (int) $id : $id] ?? throw RecordNotFoundException::of($resource->slug(), $id);
         }
 
         return $entities;

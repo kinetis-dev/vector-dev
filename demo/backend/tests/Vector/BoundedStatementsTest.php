@@ -9,26 +9,22 @@ use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\Vector\Store\JobStore;
 
 /**
- * Requests whose statement count must not grow with the rows they
- * handle. Counted on MySQL's own counter, so only where Vector's tables
- * are on MySQL too: run with VECTOR_TEST_DB_CONNECTION=default.
+ * Requests whose statement count must not grow with the records they
+ * handle, counted on MySQL's own counter: the shop's tables are there,
+ * and Vector's own only with VECTOR_TEST_DB_CONNECTION=default.
  */
 final class BoundedStatementsTest extends VectorTestCase
 {
-    protected function setUp(): void
+    /** The stall threshold is one settings read per list, not one per running job. */
+    public function testTheJobsListReadsTheStallThresholdOnce(): void
     {
-        parent::setUp();
         $vector = $this->app->get(VectorDatabase::class);
         self::assertInstanceOf(VectorDatabase::class, $vector);
 
         if ($vector->isPostgres()) {
-            self::markTestSkipped('Statements are counted on MySQL: run with VECTOR_TEST_DB_CONNECTION=default.');
+            self::markTestSkipped('Vector\'s tables are counted on MySQL: run with VECTOR_TEST_DB_CONNECTION=default.');
         }
-    }
 
-    /** The stall threshold is one settings read per list, not one per running job. */
-    public function testTheJobsListReadsTheStallThresholdOnce(): void
-    {
         $jobs = $this->app->get(JobStore::class);
         self::assertInstanceOf(JobStore::class, $jobs);
         $actor = (string) (new Query($this->link()))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->value('id');
@@ -48,6 +44,18 @@ final class BoundedStatementsTest extends VectorTestCase
         } finally {
             $this->vectorQuery()->table('vector_jobs')->whereIn('id', $created === [] ? [0] : $created)->delete();
         }
+    }
+
+    /** A synchronous action reads and loads its selection in a bounded number of statements, not per record. */
+    public function testAnActionReadsItsSelectionAtOnce(): void
+    {
+        $ids = array_map('intval', array_column((new Query($this->link()))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(10)->get(), 'id'));
+        self::assertCount(10, $ids);
+        $headers = $this->adminHeaders();
+        // a change no product can take: the action declines (422), and nothing is written
+        $count = fn (array $selection): int => $this->countStatements(fn () => $this->client->post('/vector/r/products/actions/adjust-stock', body: ['ids' => $selection, 'fields' => ['delta' => -100000]], headers: $headers)->assertStatus(422));
+
+        self::assertSame($count(array_slice($ids, 0, 2)), $count($ids));
     }
 
     private function link(): \Kinetis\Persistence\Contract\MysqlLink

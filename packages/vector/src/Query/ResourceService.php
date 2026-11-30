@@ -1136,6 +1136,31 @@ final readonly class ResourceService
     }
 
     /**
+     * Several records as show() reads each one: the view-any check once,
+     * the records in one statement plus one per relation field, then the
+     * `view` policy per record, in $ids' order. An identifier the user
+     * cannot reach answers not found, as show() does.
+     *
+     * @param list<int|string> $ids
+     * @return list<array<string, mixed>>
+     */
+    public function showMany(ResourceDescriptor $resource, array $ids): array
+    {
+        $this->authorizeViewAny($resource);
+        $found = $this->records($resource, $ids);
+        $policy = $this->policy($resource);
+        $records = [];
+
+        foreach ($ids as $id) {
+            $record = $found[(string) $id] ?? throw RecordNotFoundException::of($resource->slug(), (string) $id);
+            $this->gate->authorize($this->user, static fn (CurrentUserInterface $user): bool|AuthorizationResponse => $policy->view($user, $record));
+            $records[] = $record;
+        }
+
+        return $records;
+    }
+
+    /**
      * The identifier of the one record whose $field holds $value, through
      * the resource's scope and without trashed records: what an import
      * updating by a key column matches a row to. One indexed statement,

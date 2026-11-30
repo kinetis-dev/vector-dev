@@ -107,11 +107,9 @@ final readonly class ActionRunner
         $records = [];
         $entities = [];
 
-        foreach ($ids as $id) {
-            $record = $this->reader->show($resource, (string) $id);
-
+        foreach ($this->reader->showMany($resource, $ids) as $i => $record) {
             if (!$instance->canRun($this->user, $record)) {
-                throw new ForbiddenOperationException("The action \"{$name}\" cannot run on record {$id}.");
+                throw new ForbiddenOperationException("The action \"{$name}\" cannot run on record {$ids[$i]}.");
             }
 
             $records[] = $record;
