@@ -46,13 +46,13 @@ use Psr\Log\LoggerInterface;
  * AiAccessInterface letting this user use both),
  * Vector's four write tools as ProposingTools, which only propose: each
  * change waits in `vector_ai_approvals` for the admin, is announced in
- * the stream as an `approval` data frame (the Vercel AI SDK's custom
- * `data-approval` part) or in the whole answer's `approvals`, and is
+ * the stream as an `approval` data frame (a custom `data-approval`
+ * part) or in the whole answer's `approvals`, and is
  * executed only by the approve endpoint. Without writes, the model is not
  * even given the write tools' definitions. The conversation is the
  * browser's, replayed on every turn and held by the agent's in-memory
- * store for this request only. A run is streamed in the Vercel AI SDK
- * data-stream protocol (stream()) or answered whole (answer()).
+ * store for this request only. A run is streamed in the data-stream
+ * protocol (`x-vercel-ai-ui-message-stream: v1`, stream()) or answered whole (answer()).
  *
  * Every provider call is a usage row (AssistantLedger), every run one log
  * line that never carries a prompt, a message, a tool's arguments or
@@ -173,8 +173,8 @@ final readonly class Assistant
     }
 
     /**
-     * The run as Server-Sent Events in the Vercel AI SDK data-stream
-     * protocol, each proposal announced in a `data-approval` frame right
+     * The run as Server-Sent Events in the data-stream protocol
+     * (`x-vercel-ai-ui-message-stream: v1`), each proposal announced in a `data-approval` frame right
      * after the tool result that stored it. Only the answer reaches the
      * browser, and so the conversation it replays: a reasoning part (the
      * reasoning a model writes inline, which ProviderResolver's

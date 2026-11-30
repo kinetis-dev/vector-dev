@@ -10,7 +10,7 @@ use Kinetis\VectorAi\Governance\ModelBoundary;
 
 /**
  * POST /vector/ai/assistant against the `fake` provider: a run streams
- * as Vercel AI SDK data-stream frames, its tool calls go through the
+ * as data-stream frames (`x-vercel-ai-ui-message-stream: v1`), its tool calls go through the
  * governance (budget, clamp, boundary, preamble), every provider call is
  * a usage row, and Accept: application/json gets the answer whole.
  */

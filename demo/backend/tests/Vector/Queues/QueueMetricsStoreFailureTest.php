@@ -78,8 +78,8 @@ final class QueueMetricsStoreFailureTest extends MetricsTestCase
         self::assertCount(2, $this->logger->at('warning'));
 
         // and nothing reached the worker's own net for a throwing listener, which logs
-        // "A <Event> listener failed for job \"<class>\": <message>" at error level (kinetis/queue
-        // v1.9.0 QueueWorker::dispatch() and runBestEffort())
+        // "A <Event> listener failed for job \"<class>\": <message>" at error level (kinetis/queue's
+        // QueueWorker::dispatch() and runBestEffort())
         foreach ($this->logger->at('error') as $line) {
             self::assertDoesNotMatchRegularExpression('/^A Job(Succeeded|Released|FailedPermanently) listener failed for job "/', $line['message']);
         }
