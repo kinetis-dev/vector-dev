@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kinetis\VectorAi\Assistant;
 
 use Generator;
-use Kinetis\Config\Config;
 use Kinetis\Http\StreamedResponse;
 use Kinetis\Mcp\McpRegistry;
 use Kinetis\Neuron\AgentStream;
@@ -113,7 +112,6 @@ final readonly class Assistant
         private AiSettingsReader $settings,
         private LocaleResolver $locales,
         private LoggerInterface $logger,
-        private Config $config,
         private AiAvailability $availability,
         private ApprovalStore $approvals,
         private McpRegistry $registry,
@@ -517,13 +515,6 @@ final readonly class Assistant
             'exception_class' => $e::class,
             'exception_at' => $e->getFile() . ':' . $e->getLine(),
         ];
-
-        if ($this->config->string('APP_ENV', 'production') === 'development') {
-            // the exception itself, message and trace included, only where nothing real is at stake;
-            // its message as a plain string too, since a formatter may print the exception's class alone
-            $context['exception'] = $e;
-            $context['exception_message'] = $e->getMessage();
-        }
 
         // a provider's failure is the provider's; one of the run's own (a bug, a runaway model) is an error
         if ($failure === null) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
+use App\Tests\Vector\Fixtures\RecordingLogger;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
@@ -12,7 +13,6 @@ use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Jobs\JobContext;
 use Kinetis\Vector\Jobs\JobFailedException;
 use Kinetis\Vector\Store\JobStore;
-use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -56,8 +56,9 @@ final class JobNotificationFailureTest extends VectorTestCase
         self::assertSame(JobStore::DONE, $job['status']);
         self::assertNull($job['failure']);
         self::assertSame(['ok' => true], $job['result']);
-        self::assertCount(1, $this->log->errors);
-        self::assertStringContainsString('notification', $this->log->errors[0]);
+        $errors = $this->log->at('error');
+        self::assertCount(1, $errors);
+        self::assertStringContainsString('notification', $errors[0]['message']);
     }
 
     /**
@@ -99,16 +100,3 @@ final class JobNotificationFailureTest extends VectorTestCase
     }
 }
 
-/** Keeps the error lines it is given. */
-final class RecordingLogger extends AbstractLogger
-{
-    /** @var list<string> */
-    public array $errors = [];
-
-    public function log($level, string|\Stringable $message, array $context = []): void
-    {
-        if ($level === 'error') {
-            $this->errors[] = (string) $message;
-        }
-    }
-}

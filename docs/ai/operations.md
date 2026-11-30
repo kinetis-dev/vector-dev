@@ -118,9 +118,8 @@ and how it ended, with the failure's category and status. A failed run
 is a **warning** when the provider failed, and an **error** when the run
 did: category `error` for a bug, `runaway_tools` for a model calling
 past its budget. The line carries the exception's class, file and line,
-never its message, which can quote data; only under
-`APP_ENV=development` are the message (`exception_message`) and the
-exception attached.
+never its message, which can quote data, and never the exception
+itself, whose request carries the provider's key, in any environment.
 
 Each approval decision is one log line: the actor, impersonator,
 approval id, tool and outcome, never the arguments, the result or an
