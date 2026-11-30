@@ -46,21 +46,38 @@ final readonly class StalledJobs
      */
     public function mark(array $job): array
     {
-        if ($job['status'] === JobStore::RUNNING && is_string($job['updatedAt'] ?? null) && new DateTimeImmutable($job['updatedAt']) < $this->cutoff()) {
-            $job['status'] = JobStore::STALLED;
+        return $this->markAll([$job])[0];
+    }
+
+    /**
+     * Every row as mark() reads it, against one threshold read once.
+     *
+     * @param list<array<string, mixed>> $jobs rows as JobStore reports them
+     * @return list<array<string, mixed>>
+     */
+    public function markAll(array $jobs): array
+    {
+        $cutoff = null;
+
+        foreach ($jobs as $i => $job) {
+            if ($job['status'] === JobStore::RUNNING && is_string($job['updatedAt'] ?? null) && new DateTimeImmutable($job['updatedAt']) < ($cutoff ??= self::cutoff($this->minutes()))) {
+                $jobs[$i]['status'] = JobStore::STALLED;
+            }
         }
 
-        return $job;
+        return $jobs;
     }
 
     /** Marks every stalled row failed; how many it changed. */
     public function reap(): int
     {
-        return $this->jobs->failStalled($this->cutoff(), $this->minutes());
+        $minutes = $this->minutes();
+
+        return $this->jobs->failStalled(self::cutoff($minutes), $minutes);
     }
 
-    private function cutoff(): DateTimeImmutable
+    private static function cutoff(int $minutes): DateTimeImmutable
     {
-        return new DateTimeImmutable('now', new DateTimeZone('UTC'))->sub(new \DateInterval("PT{$this->minutes()}M"));
+        return new DateTimeImmutable('now', new DateTimeZone('UTC'))->sub(new \DateInterval("PT{$minutes}M"));
     }
 }

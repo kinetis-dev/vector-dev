@@ -29,7 +29,7 @@ final readonly class JobsController
     #[Get('/jobs')]
     public function index(): array
     {
-        return ['data' => array_map($this->stalled->mark(...), $this->jobs->forActor((string) $this->user->id()))];
+        return ['data' => $this->stalled->markAll($this->jobs->forActor((string) $this->user->id()))];
     }
 
     /** @return array{data: array<string, mixed>} */
