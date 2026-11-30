@@ -139,7 +139,7 @@ final class PruneApprovalsCommandTest extends AiTestCase
         $capture = new CommandOutput();
         $database = $this->app->get(VectorDatabase::class);
         self::assertInstanceOf(VectorDatabase::class, $database);
-        $status = new PruneApprovalsCommand($this->store(), $capture->output, new RewriteStore($database), new JobStore($database))->run(CommandArguments::parse($argv));
+        $status = new PruneApprovalsCommand($this->store(), $capture->output, new RewriteStore($database))->run(CommandArguments::parse($argv));
 
         return [$status, $capture->stdout(), $capture->stderr()];
     }

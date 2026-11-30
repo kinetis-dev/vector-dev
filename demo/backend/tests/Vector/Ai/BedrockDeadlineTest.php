@@ -84,7 +84,7 @@ final class BedrockDeadlineTest extends AiTestCase
     private static function signingClient(string $label, array &$answered): SigV4SigningClient
     {
         $credentials = new class implements CredentialProvider {
-            public function getCredentials(Configuration $configuration): ?Credentials
+            public function getCredentials(Configuration $configuration): Credentials
             {
                 return new Credentials('AKIDEXAMPLE', 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY');
             }
