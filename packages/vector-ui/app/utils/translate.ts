@@ -14,7 +14,7 @@ export function setVectorI18n(i18n: VectorI18n): void {
 }
 
 /**
- * Translates one of the admin's own strings: `vt('list.selected', { count }, count)`.
+ * Translates one of the admin's own strings: `vt('list.bulk.selected', { count }, count)`.
  * `{name}` interpolates; `a | b | c` pluralizes on the count passed last.
  * Before the plugin runs (never in practice) the key itself comes back.
  */

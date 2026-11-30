@@ -51,7 +51,6 @@ export default {
         },
         select: 'Выбрать {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Класс задачи',
         queue: 'Очередь',
         attempts: 'Попытки',

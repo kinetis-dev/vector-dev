@@ -51,7 +51,6 @@ export default {
         },
         select: 'Sélectionner {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Classe de tâche',
         queue: 'File d’attente',
         attempts: 'Tentatives',

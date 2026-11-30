@@ -51,7 +51,6 @@ export default {
         },
         select: 'Wybierz {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Klasa zadania',
         queue: 'Kolejka',
         attempts: 'Próby',

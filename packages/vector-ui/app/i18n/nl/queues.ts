@@ -51,7 +51,6 @@ export default {
         },
         select: '{id} selecteren',
         selection: 'Selection',
-        id: 'ID',
         class: 'Taakklasse',
         queue: 'Wachtrij',
         attempts: 'Pogingen',

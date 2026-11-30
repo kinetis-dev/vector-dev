@@ -51,7 +51,6 @@ export default {
         },
         select: 'בחירת {id}',
         selection: 'Selection',
-        id: 'מזהה',
         class: 'מחלקת משימה',
         queue: 'תור',
         attempts: 'ניסיונות',

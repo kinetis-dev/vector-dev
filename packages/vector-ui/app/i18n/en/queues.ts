@@ -51,7 +51,6 @@ export default {
         },
         select: 'Select {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Job class',
         queue: 'Queue',
         attempts: 'Attempts',

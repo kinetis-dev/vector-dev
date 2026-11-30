@@ -51,7 +51,6 @@ export default {
         },
         select: 'Selecionar {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Classe da tarefa',
         queue: 'Fila',
         attempts: 'Tentativas',
