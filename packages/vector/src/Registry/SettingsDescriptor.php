@@ -65,6 +65,8 @@ final readonly class SettingsDescriptor
             $defaults[$name] = match (true) {
                 $field['hasDefault'] === true => $field['default'],
                 $field['type'] === 'boolean' => false,
+                // a flag group is the object of every key, false where none is ticked, never null
+                $field['type'] === 'booleanGroup' => array_fill_keys(array_column($field['options'], 'value'), false),
                 default => null,
             };
         }
