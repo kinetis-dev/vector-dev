@@ -15,9 +15,11 @@ use Kinetis\Vector\Write\ValueConverter;
 /**
  * Turns one CSV row into the JSON body a create or an update takes,
  * through the mapping the admin chose: text is parsed by each field's
- * value type (the same parser list filters use), an empty cell is null, a
- * manyToMany takes `a|b|c` identifiers. What comes out is still raw
- * input; the writer validates it like any request.
+ * value type (the same parser list filters use), an empty cell is left
+ * out (an update keeps the value the record holds), a belongsTo takes the
+ * related key and a manyToMany `a|b|c` keys, as a CSV export writes them.
+ * What comes out is still raw input; the writer validates it like any
+ * request.
  *
  * An import creates records (`create`), updates the records a key column
  * finds (`update`), or does whichever a row needs (`upsert`). The key is
@@ -218,11 +220,7 @@ final readonly class RowMapper
             $raw = trim($row[$header] ?? '');
 
             if ($raw === '') {
-                // an empty cell is "not given": the writer applies its own required rules
-                if ($field['type'] === 'manyToMany') {
-                    $payload[$name] = [];
-                }
-
+                // an empty cell is "not given", a manyToMany's too (an update keeps what the record holds): the writer applies its own required rules
                 continue;
             }
 

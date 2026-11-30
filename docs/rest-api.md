@@ -175,7 +175,10 @@ it, else `422` on `format`. A CSV up to `exportLimit()` answers the
 file; a larger one, and every XLSX, answers `202 {type: "job", jobId}`,
 and the file is the job's download (`text/csv; charset=utf-8` or
 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`).
-An export writes exactly the columns named. See {doc}`jobs`.
+An export writes exactly the columns named, in the list's `sort` (by
+key without one). A CSV writes each cell as an import reads it back: a
+belongsTo as the related record's key, a many-to-many as the keys it
+holds, `a|b|c`. An XLSX shows a relation's label. See {doc}`jobs`.
 
 ## Import
 
@@ -192,7 +195,9 @@ An export writes exactly the columns named. See {doc}`jobs`.
 `unique: true`, and must be mapped. The mapping may name what the mode
 writes: the `create` view's fields, the `update` view's, or either for
 `upsert` (a row is then refused, per row, a field its own path does not
-take). The key itself is matched by and never written by an update. Each
+take). The key itself is matched by and never written by an update. An
+empty cell is left out of the row's body, so an update keeps that
+field's value, a many-to-many's members included. Each
 match is one indexed lookup through the resource's `scope()`, excluding
 trashed records, and each write goes through the writer, so rules, the
 `create` or `update` policy, hooks and audit apply per row. The job's

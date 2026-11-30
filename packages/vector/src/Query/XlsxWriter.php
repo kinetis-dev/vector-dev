@@ -20,7 +20,8 @@ use OpenSpout\Writer\XLSX\Writer;
  * date-time a real date cell (in UTC), everything else text under the
  * same formula guard as CSV. A money value is written in major units,
  * its currency in the header when the field has one currency, or taken
- * from the row when it names its currency.
+ * from the row when it names its currency. A relation shows its label:
+ * the workbook is for reading, and an import reads the CSV export.
  *
  * Queue worker only. openspout writes the sheet into a temporary folder
  * and zips it through ZipArchive on a real file path (blocking file I/O

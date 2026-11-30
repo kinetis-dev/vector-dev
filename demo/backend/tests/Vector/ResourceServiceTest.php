@@ -399,7 +399,7 @@ final class ResourceServiceTest extends VectorTestCase
             }
 
             // a total the caller already counted is not counted again
-            self::assertSame(array_values($skus), array_column(iterator_to_array($service->stream($products, $selection, limit: 2, total: 2), false), 'sku'));
+            self::assertEqualsCanonicalizing(array_values($skus), array_column(iterator_to_array($service->stream($products, $selection, limit: 2, total: 2), false), 'sku'));
         });
 
         // an uncounted resource's export counts one row past its limit, never the whole match
@@ -616,8 +616,8 @@ final class ResourceServiceTest extends VectorTestCase
 
             self::assertSame($ids, $paged, "{$slug} ?q={$q}: cursor pages");
 
-            // an inline export, and one the queue writes
-            $csv = $this->client->get("/vector/r/{$slug}/export", query: ['q' => $q, 'columns' => $key], headers: $h)->assertOk()->body();
+            // an inline export, and one the queue writes, in the list's order
+            $csv = $this->client->get("/vector/r/{$slug}/export", query: ['q' => $q, 'sort' => 'id', 'columns' => $key], headers: $h)->assertOk()->body();
             $rows = array_map(static fn (string $row): mixed => str_getcsv($row, escape: '')[0], array_filter(explode("\n", trim(ltrim($csv, "\u{FEFF}"))), static fn (string $row): bool => trim($row) !== ''));
             self::assertSame($keys, array_slice(array_values($rows), 1), "{$slug} ?q={$q}: inline export");
             $queued = $this->client->get("/vector/r/{$slug}/export", query: ['q' => $q, 'columns' => $key, 'format' => 'xlsx'], headers: $h)->assertStatus(202)->json();

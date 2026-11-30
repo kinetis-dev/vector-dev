@@ -105,6 +105,84 @@ final class JobsTest extends VectorTestCase
         }
     }
 
+    /**
+     * A CSV export of a belongsTo and a many-to-many column imports back
+     * unchanged: the export writes the keys the import reads.
+     */
+    public function testAnExportOfRelationColumnsImportsBackUnchanged(): void
+    {
+        $link = $this->link();
+        $products = (new Query($link))->table('products')->select('id', 'sku', 'category_id')->where('status', '!=', 'archived')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(3)->get();
+        $tags = array_map('intval', array_column((new Query($link))->table('tags')->select('id')->orderBy('id', 'ASC')->limit(2)->get(), 'id'));
+        $ids = array_map(static fn (array $r): int => (int) $r['id'], $products);
+        $before = (new Query($link))->table('product_tag')->whereIn('product_id', $ids)->get();
+        // two tags, none, one
+        $members = [$ids[0] => $tags, $ids[1] => [], $ids[2] => [$tags[1]]];
+
+        try {
+            $this->setTags($members);
+            $export = $this->client->get('/vector/r/products/export', query: ['columns' => 'sku,category,tags', 'sort' => 'sku', 'filter' => ['sku' => ['in' => implode(',', array_column($products, 'sku'))]]], headers: $this->realAdminHeaders())
+                ->assertOk()->body();
+            $csv = substr($export, 3);
+            $lines = explode("\r\n", trim($csv));
+            self::assertSame('SKU,Category,Tags', $lines[0]);
+            self::assertSame("{$products[0]['sku']},{$products[0]['category_id']},{$tags[0]}|{$tags[1]}", $lines[1]);
+            self::assertSame("{$products[1]['sku']},{$products[1]['category_id']},", $lines[2]);
+
+            $preview = $this->upload('/vector/r/products/import/preview', $csv)->assertOk()->json();
+            self::assertIsArray($preview);
+            self::assertSame(['SKU' => 'sku', 'Category' => 'category', 'Tags' => 'tags'], $preview['mapping']);
+            $this->assertResult(['created' => 0, 'updated' => 3, 'failed' => 0], $this->import($csv, $preview['mapping'], 'update', 'sku'));
+
+            foreach ($products as $product) {
+                self::assertSame((int) $product['category_id'], (int) (new Query($link))->table('products')->where('id', '=', (int) $product['id'])->value('category_id'));
+            }
+
+            self::assertSame($members, $this->tagsOf($ids));
+        } finally {
+            (new Query($link))->table('product_tag')->whereIn('product_id', $ids)->delete();
+
+            if ($before !== []) {
+                (new Query($link))->table('product_tag')->insert($before);
+            }
+        }
+    }
+
+    /** An empty many-to-many cell on an update is not given: the record keeps its members. */
+    public function testAnEmptyManyToManyCellKeepsTheMembersOnUpdate(): void
+    {
+        $link = $this->link();
+        $product = (new Query($link))->table('products')->select('id', 'sku', 'name')->where('status', '!=', 'archived')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->first();
+        self::assertIsArray($product);
+        $id = (int) $product['id'];
+        $tag = (int) (new Query($link))->table('tags')->select('id')->orderBy('id', 'ASC')->value('id');
+        $before = (new Query($link))->table('product_tag')->where('product_id', '=', $id)->get();
+
+        try {
+            $this->setTags([$id => [$tag]]);
+            $this->assertResult(['created' => 0, 'updated' => 1, 'failed' => 0], $this->import("sku,name,tags\r\n{$product['sku']},Kept tags,\r\n", ['sku' => 'sku', 'name' => 'name', 'tags' => 'tags'], 'update', 'sku'));
+            self::assertSame('Kept tags', (new Query($link))->table('products')->where('id', '=', $id)->value('name'));
+            self::assertSame([$id => [$tag]], $this->tagsOf([$id]));
+        } finally {
+            (new Query($link))->table('products')->where('id', '=', $id)->update(['name' => $product['name']]);
+            (new Query($link))->table('product_tag')->where('product_id', '=', $id)->delete();
+
+            if ($before !== []) {
+                (new Query($link))->table('product_tag')->insert($before);
+            }
+        }
+    }
+
+    public function testAnExportFollowsTheListsSort(): void
+    {
+        $skus = ['SKU-00010', 'SKU-00011', 'SKU-00012'];
+
+        foreach (['-sku' => array_reverse($skus), 'sku' => $skus] as $sort => $expected) {
+            $export = $this->client->get('/vector/r/products/export', query: ['columns' => 'sku', 'sort' => $sort, 'filter' => ['sku' => ['in' => implode(',', $skus)]]], headers: $this->realAdminHeaders())
+                ->assertOk()->body();
+            self::assertSame(['SKU', ...$expected], explode("\r\n", trim(substr($export, 3))), "sort={$sort}");
+        }
+    }
     public function testAQueuedActionRunsInChunksAndReportsIntoItsJobRow(): void
     {
         $link = $this->link();
@@ -391,6 +469,37 @@ final class JobsTest extends VectorTestCase
         self::assertIsArray($queued);
         $this->assertResult(['created' => 0, 'updated' => 0, 'failed' => 1], $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->realAdminHeaders())->assertOk());
         self::assertSame(0, (new Query($this->link()))->table('users')->where('email', '=', 'nobody@vector.invalid')->count(), 'an upsert row is still authorized as the create it would be');
+    }
+
+    /**
+     * Sets each product's tags to exactly the ones given.
+     *
+     * @param array<int, list<int>> $members product id => tag ids
+     */
+    private function setTags(array $members): void
+    {
+        (new Query($this->link()))->table('product_tag')->whereIn('product_id', array_keys($members))->delete();
+
+        foreach ($members as $product => $tags) {
+            foreach ($tags as $tag) {
+                (new Query($this->link()))->table('product_tag')->insert(['product_id' => $product, 'tag_id' => $tag]);
+            }
+        }
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return array<int, list<int>> product id => tag ids, ascending
+     */
+    private function tagsOf(array $ids): array
+    {
+        $tags = array_fill_keys($ids, []);
+
+        foreach ((new Query($this->link()))->table('product_tag')->whereIn('product_id', $ids)->orderBy('tag_id', 'ASC')->get() as $row) {
+            $tags[(int) $row['product_id']][] = (int) $row['tag_id'];
+        }
+
+        return $tags;
     }
 
     /**

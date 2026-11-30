@@ -257,7 +257,9 @@ edits asks first.
   whether rows **create new records**, **update existing records**, or
   **update or create**; the last two match each row by a key column:
   the ID or a unique field such as a SKU. Re-importing a corrected
-  export this way changes records instead of duplicating them. The
+  CSV export this way changes records instead of duplicating them: its
+  relation columns hold the related records' IDs, which the import
+  reads back, and an empty cell leaves the field as it is. The
   import runs as a background job; rows that fail come back as a file
   to fix and import again.
 

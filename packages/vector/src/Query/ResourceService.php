@@ -214,13 +214,7 @@ final readonly class ResourceService
             $query->orderBy($request->group['column'], 'ASC');
         }
 
-        foreach ($request->sort as $sort) {
-            $query->orderBy($resource->columns()[$sort['field']], strtoupper($sort['order']));
-        }
-
-        if (!in_array($resource->primaryKeyField(), array_column($request->sort, 'field'), true)) {
-            $query->orderBy($resource->primaryKeyColumn(), 'ASC');
-        }
+        $this->sorted($query, $resource, $request);
 
         if ($resource->withoutCount()) {
             // one row past the page tells a full last page from one with more after it, without a COUNT
@@ -293,8 +287,12 @@ final readonly class ResourceService
     }
 
     /**
-     * The whole selection as rows, in pages of 1000 by keyset, for an
-     * export. Refuses a match above the resource's export limit.
+     * The whole selection as rows, in pages of 1000, for an export: by
+     * keyset when the request has no sort, else by offset under the
+     * request's order, the key last. A manyToMany field carries the keys
+     * it holds under `ids`, beside its count, so an export can write the
+     * `a|b|c` an import reads back. Refuses a match above the resource's
+     * export limit.
      *
      * @return \Generator<int, array<string, mixed>>
      */
@@ -314,19 +312,94 @@ final readonly class ResourceService
         }
 
         $cursor = null;
+        $offset = 0;
 
         do {
-            $page = $this->constrained($resource, $fields, $request, null)->cursorPaginate(1000, $cursor, $resource->primaryKeyColumn());
-            /** @var list<array<string, mixed>> $rows */
-            $rows = $page->data;
-            $relations = $this->loadRelations($resource, $fields, $rows);
-
-            foreach ($rows as $row) {
-                yield $this->serializer->serialize($resource, $row, $fields, $relations, $instance);
+            if ($request->sort === []) {
+                $page = $this->constrained($resource, $fields, $request, null)->cursorPaginate(1000, $cursor, $resource->primaryKeyColumn());
+                /** @var list<array<string, mixed>> $rows */
+                $rows = $page->data;
+                $cursor = $page->nextCursor;
+                $more = $page->hasMore && $cursor !== null;
+            } else {
+                /** @var list<array<string, mixed>> $rows */
+                $rows = $this->sorted($this->constrained($resource, $fields, $request, null), $resource, $request)->limit(1001)->offset($offset)->get();
+                $more = count($rows) > 1000;
+                $rows = array_slice($rows, 0, 1000);
+                $offset += 1000;
             }
 
-            $cursor = $page->nextCursor;
-        } while ($page->hasMore && $cursor !== null);
+            $relations = $this->loadRelations($resource, $fields, $rows);
+            $members = $this->members($resource, $fields, $rows);
+
+            foreach ($rows as $row) {
+                $record = $this->serializer->serialize($resource, $row, $fields, $relations, $instance);
+
+                foreach ($members as $name => $held) {
+                    $record[$name] = ['count' => $record[$name]['count'] ?? 0, 'ids' => $held[$this->serializer->key($row, $resource)] ?? []];
+                }
+
+                yield $record;
+            }
+        } while ($more);
+    }
+
+    /**
+     * $query ordered as the request sorts, the key last unless the sort
+     * names it, so equal values keep one order from page to page.
+     */
+    private function sorted(Query $query, ResourceDescriptor $resource, ListRequest $request): Query
+    {
+        foreach ($request->sort as $sort) {
+            $query->orderBy($resource->columns()[$sort['field']], strtoupper($sort['order']));
+        }
+
+        if (!in_array($resource->primaryKeyField(), array_column($request->sort, 'field'), true)) {
+            $query->orderBy($resource->primaryKeyColumn(), 'ASC');
+        }
+
+        return $query;
+    }
+
+    /**
+     * The keys each row's manyToMany fields hold, in one statement per
+     * field, bounded by the page.
+     *
+     * @param list<string> $fields
+     * @param list<array<string, mixed>> $rows
+     * @return array<string, array<int|string, list<int|string>>> field => owner key => target keys
+     */
+    private function members(ResourceDescriptor $resource, array $fields, array $rows): array
+    {
+        $keys = array_map(fn (array $row): int|string => $this->serializer->key($row, $resource), $rows);
+        $members = [];
+
+        foreach ($fields as $name) {
+            $field = $resource->field($name);
+            $relation = $field['relation'] ?? null;
+
+            if ($field === null || $relation === null || $field['type'] !== 'manyToMany') {
+                continue;
+            }
+
+            $members[$name] = [];
+            $int = $this->resource($relation['resource'])->primaryKeyType() === 'int';
+
+            if ($keys === []) {
+                continue;
+            }
+
+            foreach ($this->query($resource)->table($relation['joinTable'])
+                ->select($relation['joinColumn'], $relation['inverseJoinColumn'])
+                ->whereIn($relation['joinColumn'], $keys)
+                ->orderBy($relation['inverseJoinColumn'], 'ASC')
+                ->get() as $row) {
+                $owner = is_numeric($row[$relation['joinColumn']]) ? (int) $row[$relation['joinColumn']] : (string) $row[$relation['joinColumn']];
+                $members[$name][$owner][] = $int ? (int) $row[$relation['inverseJoinColumn']] : (string) $row[$relation['inverseJoinColumn']];
+            }
+        }
+
+        return $members;
     }
 
     /**
