@@ -43,6 +43,14 @@ final class WidgetCompiler
 
             self::checkRanges($widget, $class, $owner);
 
+            if (!in_array($widget->width(), [3, 4, 6, 12], true)) {
+                throw ResourceCompileException::resource($owner, "widget {$class} has the width {$widget->width()}; a widget width is 3, 4, 6 or 12");
+            }
+
+            if ($widget->cacheSeconds() < 0) {
+                throw ResourceCompileException::resource($owner, "widget {$class} caches for {$widget->cacheSeconds()} seconds; a cache lasts 0 seconds or more");
+            }
+
             $widgets[$name] = [
                 'name' => $name,
                 'class' => $class,
@@ -50,8 +58,8 @@ final class WidgetCompiler
                 'type' => $widget->type(),
                 'icon' => $widget->icon(),
                 'ranges' => $widget->ranges(),
-                'width' => in_array($widget->width(), [3, 4, 6, 12], true) ? $widget->width() : 4,
-                'cacheSeconds' => max(0, $widget->cacheSeconds()),
+                'width' => $widget->width(),
+                'cacheSeconds' => $widget->cacheSeconds(),
                 'cacheShared' => $widget->cacheShared(),
             ];
         }

@@ -12,6 +12,7 @@ use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\RichText\Document;
+use Kinetis\Vector\Widgets\VectorWidget;
 use Kinetis\Vector\Fields\BelongsTo;
 use Kinetis\Vector\Fields\BooleanGroup;
 use Kinetis\Vector\Fields\Boolean;
@@ -779,8 +780,8 @@ final class ResourceCompiler
             ?? throw ResourceCompileException::resource($class, "{$resource->entity} is not a mapped entity");
         $slug = $resource->slug ?? str_replace('_', '-', $entity['table']);
 
-        if (preg_match('/^[a-z][a-z0-9-]*$/', $slug) !== 1) {
-            throw ResourceCompileException::resource($class, "slug \"{$slug}\" must be lower-case letters, digits and dashes");
+        if (preg_match(VectorWidget::KEBAB_CASE, $slug) !== 1) {
+            throw ResourceCompileException::resource($class, "slug \"{$slug}\" must be lower-case kebab-case: letters and digits, single dashes between them");
         }
 
         foreach ($this->resources as $other => $registered) {

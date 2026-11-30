@@ -18,7 +18,7 @@ final class WidgetCompilerTest extends TestCase
 {
     private const string OWNER = 'App\Vector\GadgetResource';
 
-    public function testAWidgetCompilesToItsCardAndAnUnsupportedWidthFallsBackToFour(): void
+    public function testAWidgetCompilesToItsCard(): void
     {
         $quarter = new class () extends VectorWidget {
             public function name(): string { return 'sales-total'; }
@@ -27,7 +27,7 @@ final class WidgetCompilerTest extends TestCase
             public function icon(): string { return 'mdi-cash'; }
             public function ranges(): array { return ['24h' => 'Today', 'all' => 'All time']; }
             public function width(): int { return 3; }
-            public function cacheSeconds(): int { return -5; }
+            public function cacheSeconds(): int { return 0; }
             public function calculate(WidgetRequest $request): WidgetResult { throw new \LogicException('not computed here'); }
         };
         $half = new class () extends VectorWidget {
@@ -45,20 +45,13 @@ final class WidgetCompilerTest extends TestCase
             public function width(): int { return 12; }
             public function calculate(WidgetRequest $request): WidgetResult { throw new \LogicException('not computed here'); }
         };
-        $odd = new class () extends VectorWidget {
-            public function name(): string { return 'odd-2'; }
-            public function type(): string { return self::PROGRESS; }
-            public function width(): int { return 5; }
-            public function calculate(WidgetRequest $request): WidgetResult { throw new \LogicException('not computed here'); }
-        };
 
         $defaultRanges = ['7d' => '7 days', '30d' => '30 days', '90d' => '90 days', '1y' => '1 year'];
         self::assertSame([
             ['name' => 'sales-total', 'class' => $quarter::class, 'label' => 'Sales total', 'type' => 'stat', 'icon' => 'mdi-cash', 'ranges' => ['24h' => 'Today', 'all' => 'All time'], 'width' => 3, 'cacheSeconds' => 0, 'cacheShared' => false],
             ['name' => 'trend', 'class' => $half::class, 'label' => 'Trend', 'type' => 'trend', 'icon' => null, 'ranges' => $defaultRanges, 'width' => 6, 'cacheSeconds' => 30, 'cacheShared' => true],
             ['name' => 'latest-orders', 'class' => $full::class, 'label' => 'Latest orders', 'type' => 'table', 'icon' => null, 'ranges' => [], 'width' => 12, 'cacheSeconds' => 0, 'cacheShared' => false],
-            ['name' => 'odd-2', 'class' => $odd::class, 'label' => 'Odd 2', 'type' => 'progress', 'icon' => null, 'ranges' => $defaultRanges, 'width' => 4, 'cacheSeconds' => 0, 'cacheShared' => false],
-        ], WidgetCompiler::widgets([$quarter::class, $half::class, $full::class, $odd::class], self::OWNER));
+        ], WidgetCompiler::widgets([$quarter::class, $half::class, $full::class], self::OWNER));
     }
 
     public function testAWidgetNameIsKebabCaseAndARangeFollowsTheGrammar(): void
@@ -102,7 +95,7 @@ final class WidgetCompilerTest extends TestCase
             public function calculate(WidgetRequest $request): WidgetResult { throw new \LogicException('not computed here'); }
         };
 
-        // the built-in types compile in testAWidgetCompilesToItsCardAndAnUnsupportedWidthFallsBackToFour
+        // the built-in types compile in testAWidgetCompilesToItsCard
         self::assertSame(['sparkline-chart'], array_column(WidgetCompiler::widgets([$extension::class], self::OWNER), 'type'));
         self::assertSame(
             'Resource ' . self::OWNER . ': widget ' . $snake::class . ' has the type "Bad_Type"; a widget type is stat, trend, partition, progress, table, queues, or an extension type in lower-case kebab-case',

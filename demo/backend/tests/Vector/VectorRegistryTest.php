@@ -180,7 +180,7 @@ final class VectorRegistryTest extends TestCase
         $resource = new #[Resource(OrderLine::class, slug: 'order_lines')] class extends VectorResource {};
 
         $this->expectException(ResourceCompileException::class);
-        $this->expectExceptionMessage('slug "order_lines" must be lower-case letters, digits and dashes');
+        $this->expectExceptionMessage('slug "order_lines" must be lower-case kebab-case: letters and digits, single dashes between them');
         new ResourceCompiler($metadata, [$resource::class]);
     }
 

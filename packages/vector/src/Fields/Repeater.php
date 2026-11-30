@@ -91,20 +91,28 @@ final class Repeater extends Field
         return $this;
     }
 
-    /** The fewest rows the list may hold: `$length` counts rows here, not characters. */
+    /**
+     * The fewest rows the list may hold: `$length` counts rows here, not characters.
+     *
+     * @throws \InvalidArgumentException below zero
+     */
     #[\Override]
     public function min(int $length): static
     {
-        $this->minRows = max(0, $length);
+        $this->minRows = $length >= 0 ? $length : throw new \InvalidArgumentException("\"{$this->name}\": a repeater holds at least 0 rows, not {$length}.");
 
         return $this;
     }
 
-    /** The most rows the list may hold: `$length` counts rows here, not characters. */
+    /**
+     * The most rows the list may hold: `$length` counts rows here, not characters.
+     *
+     * @throws \InvalidArgumentException below one
+     */
     #[\Override]
     public function max(int $length): static
     {
-        $this->maxRows = max(1, $length);
+        $this->maxRows = $length >= 1 ? $length : throw new \InvalidArgumentException("\"{$this->name}\": a repeater holds at most 1 row or more, not {$length}.");
 
         return $this;
     }

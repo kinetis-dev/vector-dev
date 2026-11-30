@@ -18,6 +18,7 @@ use Kinetis\Vector\Actions\ActionRequest;
 use Kinetis\Vector\Actions\ActionResponse;
 use Kinetis\Vector\Actions\VectorAction;
 use Kinetis\Vector\Attributes\Resource;
+use Kinetis\Vector\Badge;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\BelongsTo;
 use Kinetis\Vector\Fields\Currency;
@@ -305,6 +306,37 @@ final class RegistryRefusalsTest extends TestCase
         self::assertSame($owner . 'widgets() names stdClass, which is not a VectorWidget', self::refusal(static fn () => WidgetCompiler::widgets([\stdClass::class], self::OWNER)));
         self::assertSame($owner . 'widget ' . RefusalPieWidget::class . ' has the type "Pie_Chart"; a widget type is stat, trend, partition, progress, table, queues, or an extension type in lower-case kebab-case', self::refusal(static fn () => WidgetCompiler::widgets([RefusalPieWidget::class], self::OWNER)));
         self::assertSame($owner . 'two widgets are named "refusal"', self::refusal(static fn () => WidgetCompiler::widgets([RefusalWidget::class, RefusalWidget::class], self::OWNER)));
+        self::assertSame($owner . 'widget ' . RefusalWideWidget::class . ' has the width 5; a widget width is 3, 4, 6 or 12', self::refusal(static fn () => WidgetCompiler::widgets([RefusalWideWidget::class], self::OWNER)));
+        self::assertSame($owner . 'widget ' . RefusalUncachedWidget::class . ' caches for -1 seconds; a cache lasts 0 seconds or more', self::refusal(static fn () => WidgetCompiler::widgets([RefusalUncachedWidget::class], self::OWNER)));
+    }
+
+    /** A slug is kebab-case, as every other name of the registry: no doubled or trailing dash. */
+    public function testASlugIsKebabCase(): void
+    {
+        $doubled = new #[Resource(Tag::class, slug: 'twice--dashed')] class extends VectorResource {};
+        $trailing = new #[Resource(Tag::class, slug: 'trailing-')] class extends VectorResource {};
+
+        foreach (['twice--dashed' => $doubled, 'trailing-' => $trailing] as $slug => $resource) {
+            self::assertSame('Resource ' . $resource::class . ": slug \"{$slug}\" must be lower-case kebab-case: letters and digits, single dashes between them", self::refusal(static fn () => self::compile($resource)));
+        }
+    }
+
+    /** A badge's filter values and a repeater's bounds are refused where they are declared, never coerced. */
+    public function testABadgeAndARepeaterRefuseWhatTheyWouldCoerce(): void
+    {
+        foreach ([
+            'A badge filters "name" by a text, a number or a boolean, not array.' => static fn () => Badge::count(['name' => ['eq' => ['a', 'b']]]),
+            'A badge\'s "or" holds filter objects.' => static fn () => Badge::count(['or' => ['name']]),
+            '"specs": a repeater holds at least 0 rows, not -1.' => static fn () => Repeater::make('specs')->min(-1),
+            '"specs": a repeater holds at most 1 row or more, not 0.' => static fn () => Repeater::make('specs')->max(0),
+        ] as $message => $declare) {
+            try {
+                $declare();
+                self::fail("Not refused: {$message}");
+            } catch (\InvalidArgumentException $e) {
+                self::assertSame($message, $e->getMessage());
+            }
+        }
     }
 
     public function testATopLevelItemIsAFieldASectionOrTabs(): void
@@ -394,6 +426,22 @@ class RefusalWidget extends VectorWidget
     public function calculate(WidgetRequest $request): WidgetResult
     {
         throw new \LogicException('not computed here');
+    }
+}
+
+final class RefusalWideWidget extends RefusalWidget
+{
+    public function width(): int
+    {
+        return 5;
+    }
+}
+
+final class RefusalUncachedWidget extends RefusalWidget
+{
+    public function cacheSeconds(): int
+    {
+        return -1;
     }
 }
 

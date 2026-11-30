@@ -40,7 +40,7 @@ final readonly class Badge
             $field = (string) $field;
 
             if (in_array($field, ['or', 'and'], true) && is_array($condition)) {
-                $normalized[$field] = array_map(static fn (mixed $child): array => self::normalized(is_array($child) ? $child : []), array_values($condition));
+                $normalized[$field] = array_map(static fn (mixed $child): array => is_array($child) ? self::normalized($child) : throw new \InvalidArgumentException("A badge's \"{$field}\" holds filter objects."), array_values($condition));
 
                 continue;
             }
@@ -50,7 +50,7 @@ final readonly class Badge
                     $value === true => 'true',
                     $value === false => 'false',
                     is_scalar($value) => (string) $value,
-                    default => '',
+                    default => throw new \InvalidArgumentException("A badge filters \"{$field}\" by a text, a number or a boolean, not " . get_debug_type($value) . '.'),
                 };
             }
         }
