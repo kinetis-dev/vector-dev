@@ -153,8 +153,8 @@ an element screenshot of one field, `[data-layout-field]`, the layout's
 cell for it: its input on a demo record's form, or its value on the
 record page for a field no form edits (`Id`, `Computed`, `HasOne`,
 `HasMany`). Input add-ons such as writing help are hidden, so the images
-do not depend on the AI provider. The support desk's records are found
-by a search, since a fresh seed does not number them from 1 again. To
+do not depend on the AI provider. The support desk's records are named
+by id, like the shop's, since a fresh seed numbers both from 1. To
 capture only these:
 
 ```console

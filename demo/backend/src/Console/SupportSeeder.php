@@ -13,6 +13,8 @@ use App\Domain\Support\Ticket;
 use App\Domain\Support\TicketPriority;
 use App\Vector\Support\TicketResource;
 use DateTimeImmutable;
+use Kinetis\Config\Config;
+use Kinetis\DatabaseBridge\ConnectionFactory;
 use Kinetis\Orm\Date;
 use DateTimeZone;
 use Kinetis\Orm\EntityManager;
@@ -72,17 +74,29 @@ final readonly class SupportSeeder
 
     private const array AGENTS = ['Noa Levi', 'Tom Baker', 'Mia Chen', 'Lukas Weber', 'Sara Costa', 'Omar Haddad', 'Eva Novak', 'Liam Walsh', 'Ines Silva', 'Jonas Berg', 'Yael Cohen', 'Marta Ruiz'];
 
-    public function __construct(private EntityManagerRegistry $managers) {}
+    public function __construct(private EntityManagerRegistry $managers, private Config $config) {}
 
     public function isEmpty(): bool
     {
         return !$this->manager()->builder()->table('support_teams')->exists();
     }
 
+    /**
+     * Empties the support desk in one statement, so it is all gone or none
+     * of it is, and restarts its identities, so a fresh seed numbers its
+     * records from 1. The support schema is PostgreSQL's alone (identity
+     * columns, jsonb, GIN indexes), so there is no MySQL form. The ORM
+     * does not hand out its link, so this opens one of its own on the
+     * connection's keys and closes it after.
+     */
     public function truncate(): void
     {
-        foreach (['ticket_label', 'ticket_replies', 'tickets', 'labels', 'agents', 'support_teams'] as $table) {
-            $this->manager()->builder()->table($table)->whereRaw('1 = 1')->delete();
+        $link = ConnectionFactory::fromConfig($this->config, 'support');
+
+        try {
+            $link->execute('TRUNCATE ticket_label, ticket_replies, tickets, labels, agents, support_teams RESTART IDENTITY CASCADE');
+        } finally {
+            $link->close();
         }
     }
 
