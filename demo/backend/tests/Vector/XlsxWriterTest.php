@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use Kinetis\Vector\Query\XlsxWriter;
+use Kinetis\Vector\Store\JobStore;
 use Kinetis\Vector\Registry\ResourceDescriptor;
 use OpenSpout\Reader\XLSX\Reader;
 use PHPUnit\Framework\TestCase;
@@ -178,6 +179,24 @@ final class XlsxWriterTest extends TestCase
         $files = $held->getArrayCopy();
         self::assertCount(2, $files);
         self::assertFileDoesNotExist($files[1]);
+    }
+
+    /** A workbook past the size it is given is refused before it is read back, as a CSV is. */
+    public function testAWorkbookLargerThanTheCapIsRefused(): void
+    {
+        $resource = new ResourceDescriptor(['fields' => [self::field('title', 'string')]]);
+        $records = static fn (): \Generator => yield ['title' => 'one'];
+
+        self::assertNotSame('', XlsxWriter::document($resource, ['title'], $records(), 1024 * 1024));
+        $this->expectException(\LengthException::class);
+        $this->expectExceptionMessage('the most a job file holds');
+        XlsxWriter::document($resource, ['title'], $records(), 1000);
+    }
+
+    /** A job's file at the cap is base64 within MySQL's MEDIUMBLOB, which holds 16 MiB less one byte. */
+    public function testTheJobFileCapFitsAMediumBlobAsBase64(): void
+    {
+        self::assertLessThanOrEqual(16 * 1024 * 1024 - 1, 4 * (int) ceil(JobStore::MAX_FILE_BYTES / 3));
     }
 
     /**

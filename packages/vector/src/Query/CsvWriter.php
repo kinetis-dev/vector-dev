@@ -59,7 +59,7 @@ final class CsvWriter
             if ($maxBytes !== null && ftell($out) > $maxBytes) {
                 fclose($out);
 
-                throw new \LengthException(sprintf('The export is larger than %d MiB, the most a job file holds. Narrow the selection or the columns.', intdiv($maxBytes, 1048576)));
+                throw new \LengthException(sprintf('The export is larger than %d MiB, the most a job file holds. Narrow the selection or the columns.', (int) round($maxBytes / 1048576)));
             }
         }
 

@@ -38,8 +38,10 @@ final class XlsxWriter
     /**
      * @param list<string> $fields
      * @param iterable<array<string, mixed>> $records
+     * @param int|null $maxBytes the most the workbook may hold; a larger one is refused before it is read back, with a LengthException that says why
+     * @throws \LengthException
      */
-    public static function document(ResourceDescriptor $resource, array $fields, iterable $records): string
+    public static function document(ResourceDescriptor $resource, array $fields, iterable $records, ?int $maxBytes = null): string
     {
         $path = tempnam(sys_get_temp_dir(), 'vector-xlsx-');
 
@@ -67,6 +69,12 @@ final class XlsxWriter
             }
 
             $writer->close();
+            clearstatcache(true, $path);
+
+            if ($maxBytes !== null && filesize($path) > $maxBytes) {
+                throw new \LengthException(sprintf('The export is larger than %d MiB, the most a job file holds. Narrow the selection or the columns.', (int) round($maxBytes / 1048576)));
+            }
+
             $contents = file_get_contents($path);
 
             return $contents === false ? throw new ExportWriteException('Could not read the XLSX export back.') : $contents;

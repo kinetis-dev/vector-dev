@@ -26,8 +26,12 @@ final readonly class JobStore
     /** Answered, never stored: a running row nothing has updated for the configured minutes (StalledJobs). */
     public const string STALLED = 'stalled';
 
-    /** The most a job's file may hold: 12 MiB of file is 16 MiB of base64, MySQL's `MEDIUMBLOB`. */
-    public const int MAX_FILE_BYTES = 12 * 1024 * 1024;
+    /**
+     * The most a job's file may hold: 12 MiB less 3 bytes, whose base64 is
+     * 16 MiB less 4 bytes, within MySQL's `MEDIUMBLOB` (16 MiB less one
+     * byte); a full 12 MiB would be base64 one byte past it.
+     */
+    public const int MAX_FILE_BYTES = 12 * 1024 * 1024 - 3;
 
     public function __construct(private VectorDatabase $db) {}
 
@@ -216,7 +220,7 @@ final readonly class JobStore
     private static function encoded(string $file): string
     {
         if (strlen($file) > self::MAX_FILE_BYTES) {
-            throw new \LengthException(sprintf('The file is %.1f MiB; a job file holds at most %d MiB. Narrow the selection.', strlen($file) / 1048576, self::MAX_FILE_BYTES / 1048576));
+            throw new \LengthException(sprintf('The file is %.1f MiB; a job file holds at most %d MiB. Narrow the selection.', strlen($file) / 1048576, (int) round(self::MAX_FILE_BYTES / 1048576)));
         }
 
         return base64_encode($file);

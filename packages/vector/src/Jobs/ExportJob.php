@@ -62,7 +62,7 @@ final readonly class ExportJob implements Job
                 }
             })();
             [$file, $type] = $this->format === 'xlsx'
-                ? [XlsxWriter::document($descriptor, $fields, $counting), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+                ? [XlsxWriter::document($descriptor, $fields, $counting, JobStore::MAX_FILE_BYTES), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
                 : [CsvWriter::document($descriptor, $fields, $counting, JobStore::MAX_FILE_BYTES), 'text/csv; charset=utf-8'];
             $name = $descriptor->slug() . '-' . gmdate('Ymd-His') . '.' . ($this->format === 'xlsx' ? 'xlsx' : 'csv');
 
