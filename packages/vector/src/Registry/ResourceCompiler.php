@@ -996,7 +996,8 @@ final class ResourceCompiler
     private function compileResource(string $class, Resource $attribute, string $slug): array
     {
         $entity = $this->entities[$attribute->entity];
-        $instance = new $class();
+        // a resource may take dependencies the request container builds: its definition needs none
+        $instance = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         // fields() may mix sections and tabs among the fields: the layout is kept apart
         ['fields' => $explicit, 'tree' => $layoutTree] = LayoutCompiler::split($instance->fields(), $class);
         $fields = $explicit === [] ? $this->derive($entity) : $explicit;

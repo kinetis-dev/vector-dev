@@ -266,6 +266,21 @@ final class ResourceCompilerTest extends TestCase
         self::assertSame(['readonly' => true, 'nullable' => true, 'valueType' => 'string'], array_intersect_key(self::field($orders, 'reference'), ['readonly' => 0, 'nullable' => 0, 'valueType' => 0]));
     }
 
+    /** A resource whose constructor takes dependencies compiles: its definition is read without them. */
+    public function testAResourceWithDependenciesCompiles(): void
+    {
+        $compiled = $this->compile(new #[Resource(Tag::class, slug: 'dependent-tags')] class (new \stdClass()) extends VectorResource {
+            public function __construct(public readonly \stdClass $dependency) {}
+
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name')];
+            }
+        });
+
+        self::assertSame(['id', 'name'], array_column($compiled['dependent-tags']['fields'], 'name'));
+    }
+
     public function testEveryPropertyOfTheEntityIsDescribedForTheWriter(): void
     {
         $compiled = $this->compile(new #[Resource(Tag::class, slug: 'tags')] class extends VectorResource {});
