@@ -151,7 +151,6 @@ final class RichTextTest extends VectorTestCase
 
         self::assertNotSame([], (new Document())->validate($json, ['callout']));
         self::assertSame([], (new Document())->extend(new NodeSpec('callout', ['tone']))->validate($json, ['callout']));
-        self::assertTrue((new Document())->extend(new NodeSpec('callout'))->knows('callout'));
     }
 
     public function testItRendersEscapedHtmlThroughTheSchema(): void

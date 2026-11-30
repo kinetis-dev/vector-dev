@@ -11,6 +11,7 @@ use Kinetis\Vector\Actions\VectorAction;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
 use Kinetis\Vector\Exception\ResourceCompileException;
+use Kinetis\Vector\RichText\Document;
 use Kinetis\Vector\Fields\BelongsTo;
 use Kinetis\Vector\Fields\BooleanGroup;
 use Kinetis\Vector\Fields\Boolean;
@@ -2284,6 +2285,13 @@ final class ResourceCompiler
 
         if ($field['sortable'] || $field['summary'] !== null) {
             throw ResourceCompileException::field($class, $name, 'is a rich-text field, which cannot be sorted or summarized');
+        }
+
+        // a built-in feature, or the name of an extension the application binds (NodeSpec's grammar): a typo is refused here
+        foreach ($rich['features'] as $feature) {
+            if (!in_array($feature, Document::FEATURES, true) && preg_match('/^[a-z][A-Za-z0-9]*$/D', (string) $feature) !== 1) {
+                throw ResourceCompileException::field($class, $name, "allows \"{$feature}\", which is no rich-text feature and no extension name");
+            }
         }
 
         if (in_array('image', $rich['features'], true) && ($rich['imageField'] === null || !in_array($fields[$rich['imageField']]['type'] ?? null, ['file', 'image'], true))) {

@@ -411,12 +411,6 @@ final readonly class Document
         return array_values(array_unique($keys));
     }
 
-    /** Whether $feature is one a field may name: built in, or added with extend(). */
-    public function knows(string $feature): bool
-    {
-        return in_array($feature, self::FEATURES, true) || array_any($this->extensions, static fn (NodeSpec $spec): bool => $spec->name === $feature);
-    }
-
     /**
      * The node and mark types a field allowing $features accepts, each with its attributes.
      *

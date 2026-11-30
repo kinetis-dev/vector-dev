@@ -27,6 +27,7 @@ use Kinetis\Vector\Fields\Money;
 use Kinetis\Vector\Fields\Number;
 use Kinetis\Vector\Fields\Password;
 use Kinetis\Vector\Fields\Repeater;
+use Kinetis\Vector\Fields\RichText;
 use Kinetis\Vector\Fields\Text;
 use Kinetis\Vector\Registry\LayoutCompiler;
 use Kinetis\Vector\Registry\ResourceCompiler;
@@ -203,6 +204,18 @@ final class RegistryRefusalsTest extends TestCase
         foreach ($refused as $reason => $resource) {
             self::assertSame(self::fieldRefusal($resource, 'passwordHash', $reason), self::refusal(static fn () => self::compile($resource)));
         }
+    }
+
+    public function testARichTextFeatureIsBuiltInOrAnExtensionName(): void
+    {
+        $resource = new #[Resource(Product::class, slug: 'featured-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), RichText::make('description')->features(['bold', 'strike-through'])];
+            }
+        };
+
+        self::assertSame(self::fieldRefusal($resource, 'description', 'allows "strike-through", which is no rich-text feature and no extension name'), self::refusal(static fn () => self::compile($resource)));
     }
 
     public function testAMoneyFieldsCurrencyIsAColumnOrStartsWithABelongsTo(): void
