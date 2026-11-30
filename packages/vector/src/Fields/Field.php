@@ -12,7 +12,7 @@ use Kinetis\Validation\Constraints\NotBlank;
  * One administered attribute of a resource, as compile-time data. A
  * field never sees a value: the request-time serializer works from the
  * array toArray() produces, keyed by `type`, so the compile boundary
- * of §4.3 holds; nothing here survives into a worker but plain data.
+ * holds; nothing here survives into a worker but plain data.
  */
 abstract class Field
 {

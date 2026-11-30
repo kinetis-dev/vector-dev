@@ -18,7 +18,7 @@ use Kinetis\Vector\Fields\Field;
  *
  * A setting is a value, never markup: what a group publishes is
  * rendered escaped by the UI, so editing settings is an admin-user
- * privilege and injecting script stays a deployer's (§4.15).
+ * privilege and injecting script stays a deployer's.
  */
 abstract class SettingsGroup
 {

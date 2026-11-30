@@ -9,9 +9,9 @@ use Kinetis\Config\Config;
 /**
  * The hosted admin UI as the worker knows it: the published shell
  * document, read once at boot, where the application's login and
- * logout live, and the deployment's own additions to the document — a
+ * logout live, and the deployment's own additions to the document: a
  * raw `<head>` fragment and a Content-Security-Policy template. Both
- * are deployment configuration, never data an admin edits (§4.15).
+ * are deployment configuration, never data an admin edits.
  * Immutable and request-neutral, so one instance serves every request;
  * the per-request pieces are injected by ShellController.
  *
@@ -63,7 +63,7 @@ final readonly class VectorUi
      * response; unset, the page carries whatever the application's
      * security headers send. `VECTOR_UI_EXTENSIONS` lists ES-module URLs
      * (comma-separated, same-origin or CORS-enabled) the bundle imports
-     * after boot: runtime extensions of §4.15, the deployer's second way
+     * after boot: runtime extensions, the deployer's second way
      * to add script.
      */
     public static function fromConfig(Config $config, string $projectRoot, ?string $pinFile = null): self

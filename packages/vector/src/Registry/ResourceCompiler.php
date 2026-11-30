@@ -2117,8 +2117,9 @@ final class ResourceCompiler
         $name = $array['name'];
         $method = $array['computed']['method'] ?? throw ResourceCompileException::field($class, $name, 'is computed but names no method; call method()');
 
-        // through ReflectionClass rather than `new ReflectionMethod`: a PHPStan rule this repository runs fails on that constructor's two signatures
-        if (!method_exists($class, $method) || !(new \ReflectionClass($class))->getMethod($method)->isPublic() || (new \ReflectionClass($class))->getMethod($method)->isStatic()) {
+        $reflected = method_exists($class, $method) ? (new \ReflectionClass($class))->getMethod($method) : null;
+
+        if ($reflected === null || !$reflected->isPublic() || $reflected->isStatic()) {
             throw ResourceCompileException::field($class, $name, "is computed by {$method}(), which is not a public instance method of the resource");
         }
 

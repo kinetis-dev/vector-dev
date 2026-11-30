@@ -180,7 +180,7 @@ final readonly class ResourceService
 
     /**
      * One page of the resource under the request's grammar: the bounded
-     * plan of §4.6, scope, soft-delete predicate, filters, search,
+     * plan, scope, soft-delete predicate, filters, search,
      * order (always terminated by the key), one page, one statement per
      * relation field, one aggregate statement when summaries are asked.
      * A withoutCount() resource reads one row past the page instead of
