@@ -87,8 +87,8 @@ Installing this package auto-registers, via `extra.kinetis`:
   resources and fields are kept from the model.
 - **Bindings**, once per worker, from `PackageBootstrap`: the parsed
   configuration, one HTTP client per provider origin and one signing
-  client per Bedrock region, the box that seals provider keys and,
-  unless the application binds its own, the default
+  client per Bedrock region and deadline, the box that seals provider
+  keys, the usage clock and, unless the application binds its own, the default
   `AiAccessInterface`, which admits everyone Vector's access policy
   admits.
 

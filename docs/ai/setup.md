@@ -81,7 +81,8 @@ a malformed `VECTOR_AI_KEY`.
 Each worker builds one HTTP client per provider origin, pinned to its
 base URL and bounded by `VECTOR_AI_TIMEOUT` and
 `VECTOR_AI_MAX_RESPONSE_BYTES`, and one signing client per Bedrock
-region. Parallel tool calls are never turned on: they would fork the
+region and deadline: `VECTOR_AI_TIMEOUT`, and each feature's shorter
+one. Parallel tool calls are never turned on: they would fork the
 worker.
 
 ## The AI settings
