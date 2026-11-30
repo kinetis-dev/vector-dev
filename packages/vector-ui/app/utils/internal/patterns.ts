@@ -35,14 +35,18 @@ export function hasEmailShape(value: string): boolean {
  * A PCRE pattern with its delimiters and flags, as the framework's Regex
  * constraint takes it, as a JavaScript RegExp: the first character is the
  * delimiter, its last occurrence closes the pattern, and only letters may
- * follow it. Anything else is taken as a bare pattern.
+ * follow it. Anything else is taken as a bare pattern. Null for a pattern
+ * with the `x` modifier, whose whitespace and `#` comments JavaScript
+ * would take literally: the server alone checks it.
  */
-export function phpRegex(pattern: string): RegExp {
+export function phpRegex(pattern: string): RegExp | null {
     const delimiter = pattern.charAt(0)
     const end = pattern.lastIndexOf(delimiter)
     const modifiers = pattern.slice(end + 1)
 
     if (end < 1 || '\n\r\u2028\u2029'.includes(delimiter) || !/^[a-zA-Z]*$/.test(modifiers)) return new RegExp(pattern)
+
+    if (modifiers.includes('x')) return null
 
     const flags = [...modifiers].filter(f => 'gimsuy'.includes(f)).join('')
 

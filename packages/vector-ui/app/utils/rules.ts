@@ -74,7 +74,8 @@ function compile(rule: VectorRule): Rule | null {
         case 'LessThanOrEqual':
             return value => empty(value) || Number(value) <= Number(a) || vt('fields.rules.lessThanOrEqual', { limit: String(a) })
         case 'Regex':
-            return value => empty(value) || typeof value !== 'string' || phpRegex(String(a)).test(value) || (typeof b === 'string' ? b : vt('fields.rules.invalidFormat'))
+            // a pattern JavaScript cannot read as PCRE does passes here: the server checks it
+            return value => empty(value) || typeof value !== 'string' || (phpRegex(String(a))?.test(value) ?? true) || (typeof b === 'string' ? b : vt('fields.rules.invalidFormat'))
         case 'In':
             return value => empty(value) || (Array.isArray(a) && a.includes(value)) || vt('fields.rules.notAllowed')
         case 'DateBounds':

@@ -89,8 +89,13 @@ describe('rulesFor: constraints', () => {
         expect(check(rulesOf(rule('Regex', '/^[a-z0-9-]+$/')), 'summer-sale')).toBe(true)
         expect(check(rulesOf(rule('Regex', '/^[a-z0-9-]+$/')), 'Summer Sale')).toBe('Invalid format')
         expect(check(rulesOf(rule('Regex', '#^abc$#i')), 'ABC')).toBe(true)
-        // a PCRE-only flag is dropped rather than failing to compile
-        expect(check(rulesOf(rule('Regex', '~^a b$~x')), 'a b')).toBe(true)
+        // a PCRE-only flag JavaScript reads the same way is dropped rather than failing to compile
+        expect(check(rulesOf(rule('Regex', '/^ab$/D')), 'ab')).toBe(true)
+    })
+
+    it('Regex leaves a pattern with the x modifier to the server', () => {
+        // PCRE ignores the whitespace and the comment: "ab" matches on the server
+        expect(check(rulesOf(rule('Regex', '~^a b # letters~x')), 'ab')).toBe(true)
     })
 
     it('Regex shows the constraint\'s own message', () => {
@@ -145,9 +150,13 @@ describe('phpRegex', () => {
         expect(phpRegex('/a\nb/m')).toMatchObject({ source: 'a\\nb', flags: 'm' })
     })
 
-    it('keeps the flags JavaScript has and drops PCRE-only ones', () => {
-        expect(phpRegex('~^a b$~xiu')).toMatchObject({ source: '^a b$', flags: 'iu' })
+    it('keeps the flags JavaScript has and drops PCRE-only ones it reads the same way', () => {
+        expect(phpRegex('~^a b$~iuD')).toMatchObject({ source: '^a b$', flags: 'iu' })
         expect(phpRegex('/a/D')).toMatchObject({ source: 'a', flags: '' })
+    })
+
+    it('answers null for an extended (x) pattern, which JavaScript would read differently', () => {
+        expect(phpRegex('~^a b$~xiu')).toBeNull()
     })
 
     it('takes a pattern without a closing delimiter, or with anything but letters after it, as it is', () => {
