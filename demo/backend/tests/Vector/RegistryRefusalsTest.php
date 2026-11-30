@@ -214,6 +214,15 @@ final class RegistryRefusalsTest extends TestCase
 
         self::assertSame(self::fieldRefusal($dotted, 'totalCents', 'currencyField "notes.code" does not start with a belongsTo field'), self::refusal(static fn () => self::compile($dotted)));
         self::assertSame(self::fieldRefusal($unknown, 'totalCents', 'currencyField "ghost" is not a column-mapped field'), self::refusal(static fn () => self::compile($unknown)));
+
+        // on a form only, too
+        $formOnly = new #[Resource(Order::class, slug: 'form-currency-orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Money::make('totalCents')->currencyField('ghost.code')->onlyOnForms()];
+            }
+        };
+        self::assertSame(self::fieldRefusal($formOnly, 'totalCents', 'currencyField "ghost.code" does not start with a belongsTo field'), self::refusal(static fn () => self::compile($formOnly)));
     }
 
     public function testAFieldIsNotConditionalOnItself(): void

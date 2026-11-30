@@ -1659,6 +1659,11 @@ final class ResourceCompiler
             self::checkCurrency($class, $name, $field);
         }
 
+        // whatever views the field is on: linkCarried() reads the relation a dotted path starts with
+        if (is_string($field['props']['currencyField'] ?? null)) {
+            self::currencyDependency($compiledFields, $name, $field['props']['currencyField'], $class);
+        }
+
         if ($field['type'] === 'password') {
             self::checkPassword($class, $name, $field);
         }
