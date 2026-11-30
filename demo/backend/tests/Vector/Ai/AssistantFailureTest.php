@@ -165,8 +165,8 @@ final class AssistantFailureTest extends AssistantTestCase
         self::assertSame(LogLevel::ERROR, $failed['level'], 'a bug is an error');
         self::assertSame(\LogicException::class, $context['exception_class']);
         self::assertSame(BrokenWidget::THROWN_AT, $context['exception_at']);
-        self::assertArrayNotHasKey('exception', $context, 'the exception itself only under APP_ENV=development');
-        self::assertArrayNotHasKey('exception_message', $context, 'its message only under APP_ENV=development');
+        self::assertArrayNotHasKey('exception', $context, 'never the exception itself');
+        self::assertArrayNotHasKey('exception_message', $context, 'never its message');
         self::assertStringNotContainsString(BrokenWidget::SECRET, json_encode($logger->lines, JSON_THROW_ON_ERROR), 'a log line carried the exception\'s message');
     }
 
