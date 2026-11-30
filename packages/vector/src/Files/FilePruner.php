@@ -58,9 +58,15 @@ final readonly class FilePruner
         $count = 0;
 
         foreach ($this->registry->resources() as $resource) {
+            // the resource's audit trail, read once for all its file fields, and only once one has a candidate
+            $audited = null;
+            $auditKeys = function () use ($resource, &$audited): array {
+                return $audited ??= $this->auditKeys($resource);
+            };
+
             foreach ($resource->fields() as $name => $field) {
                 if (in_array($field['type'], ['file', 'image'], true)) {
-                    $count += $this->pruneFolder($filesystem, $resource, $name, $cutoff, $columns, $dryRun, $each);
+                    $count += $this->pruneFolder($filesystem, $resource, $name, $cutoff, $columns, $dryRun, $each, $auditKeys);
                 }
             }
         }
@@ -73,9 +79,10 @@ final readonly class FilePruner
      *
      * @param list<array{connection: string, table: string, column: string}> $columns
      * @param \Closure(string): void $each
+     * @param \Closure(): array<string, true> $auditKeys the keys the resource's audit trail holds
      * @return int how many files were deleted, or would be
      */
-    private function pruneFolder(FilesystemOperator $filesystem, ResourceDescriptor $resource, string $name, int $cutoff, array $columns, bool $dryRun, \Closure $each): int
+    private function pruneFolder(FilesystemOperator $filesystem, ResourceDescriptor $resource, string $name, int $cutoff, array $columns, bool $dryRun, \Closure $each, \Closure $auditKeys): int
     {
         $prefix = "vector/{$resource->slug()}/{$name}/";
         $embedded = null; // read once a folder holds a candidate
@@ -88,7 +95,7 @@ final readonly class FilePruner
             }
 
             $key = $item->path();
-            $embedded ??= $this->embedded($resource, $name, $prefix);
+            $embedded ??= $this->embedded($resource, $name, $prefix, $auditKeys());
 
             if (!isset($embedded[$key])) {
                 $batch[] = $key;
@@ -199,20 +206,37 @@ final readonly class FilePruner
     /**
      * The keys under $prefix that rich-text documents using $fieldName
      * for their images show, on any row, and that the resource's audit
-     * trail holds, as a set.
+     * trail holds ($audited, every key of the resource's folders), as a set.
+     *
+     * @param array<string, true> $audited
+     * @return array<string, true>
+     */
+    private function embedded(ResourceDescriptor $resource, string $fieldName, string $prefix, array $audited): array
+    {
+        $keys = array_filter($audited, static fn (string $key): bool => str_starts_with($key, $prefix), ARRAY_FILTER_USE_KEY);
+
+        foreach ($this->documentValues($resource, $fieldName) as $value) {
+            foreach ($this->keysUnder($value, $prefix) as $key) {
+                $keys[$key] = true;
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Every key under the resource's own folders, `vector/{resource}/`,
+     * that its audit trail holds, as a set: one pass over the trail.
      *
      * @return array<string, true>
      */
-    private function embedded(ResourceDescriptor $resource, string $fieldName, string $prefix): array
+    private function auditKeys(ResourceDescriptor $resource): array
     {
         $keys = [];
 
-        // the documents are read first, then the audit trail: each generator queries only once iterated
-        foreach ([$this->documentValues($resource, $fieldName), $this->auditValues($resource)] as $values) {
-            foreach ($values as $value) {
-                foreach ($this->keysUnder($value, $prefix) as $key) {
-                    $keys[$key] = true;
-                }
+        foreach ($this->auditValues($resource) as $value) {
+            foreach ($this->keysUnder($value, "vector/{$resource->slug()}/") as $key) {
+                $keys[$key] = true;
             }
         }
 
