@@ -32,20 +32,25 @@ use Kinetis\Vector\VectorResource;
  * user and container. Lists run on the query builder with columns the
  * descriptor names (a request only ever chooses among them) and every
  * relation display value is loaded in one statement per relation field,
- * never per row.
+ * never per row. Each resource as this user sees it is worked out once
+ * per request: the field policy is asked once, however often the
+ * request reads that resource.
  */
-final readonly class ResourceService
+final class ResourceService
 {
+    /** @var array<string, ResourceDescriptor> slug => the resource as this request's user sees it */
+    private array $visible = [];
+
     public function __construct(
-        private EntityManagerRegistry $managers,
-        private Connections $connections,
-        private RequestScope $scope,
-        private VectorRegistry $registry,
-        private Gate $gate,
-        private CurrentUserInterface $user,
-        private RowSerializer $serializer,
-        private ValueConverter $converter,
-        private \Kinetis\Vector\VectorDefaults $defaults,
+        private readonly EntityManagerRegistry $managers,
+        private readonly Connections $connections,
+        private readonly RequestScope $scope,
+        private readonly VectorRegistry $registry,
+        private readonly Gate $gate,
+        private readonly CurrentUserInterface $user,
+        private readonly RowSerializer $serializer,
+        private readonly ValueConverter $converter,
+        private readonly \Kinetis\Vector\VectorDefaults $defaults,
     ) {}
 
     public function registry(): VectorRegistry
@@ -62,13 +67,13 @@ final readonly class ResourceService
      */
     public function resource(string $slug): ResourceDescriptor
     {
-        return $this->visible($this->registry->resource($slug));
+        return $this->visible[$slug] ??= $this->visible($this->registry->resource($slug));
     }
 
     /** @return array<string, ResourceDescriptor> every resource, as this user sees it */
     public function resources(): array
     {
-        return array_map($this->visible(...), $this->registry->resources());
+        return array_map(fn (ResourceDescriptor $resource): ResourceDescriptor => $this->resource($resource->slug()), $this->registry->resources());
     }
 
     /**

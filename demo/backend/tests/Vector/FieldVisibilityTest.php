@@ -11,6 +11,7 @@ use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
+use Kinetis\Vector\Query\ResourceService;
 
 /**
  * Per-field visibility and many-to-many membership policies. The default
@@ -64,6 +65,30 @@ final class FieldVisibilityTest extends VectorTestCase
         self::assertNotContains('releasedAt', $names, 'visible and required when status says so');
         self::assertNotContains('isFeatured', $names, 'disabled when status says so');
         self::assertContains('name', $names);
+    }
+
+    /** A request asks the field policy about a resource once, however often it reads that resource. */
+    public function testAResourceIsSeenThroughItsFieldPolicyOncePerRequest(): void
+    {
+        $scope = $this->app->createRequestScope();
+        $scope->instance(CurrentUserInterface::class, new \App\Auth\DemoActor(1, 'Test', true));
+
+        try {
+            $service = $scope->get(ResourceService::class);
+            self::assertInstanceOf(ResourceService::class, $service);
+            $this->policy->asked = [];
+
+            $first = $service->resource('categories');
+            $asked = count($this->policy->asked);
+            self::assertGreaterThan(0, $asked, 'the first read asks about every field');
+
+            self::assertSame($first, $service->resource('categories'));
+            self::assertSame($first, $service->resources()['categories']);
+            self::assertSame($first, $service->resource('categories'));
+            self::assertNotContains('parent', array_slice($this->policy->asked, $asked), 'categories\' own field is not asked about again');
+        } finally {
+            $scope->dispose();
+        }
     }
 
     public function testAHiddenFieldIsNeverReadFilteredSortedOrWritten(): void
@@ -184,8 +209,13 @@ final class RestrictingPolicy extends ResourcePolicy
     /** @var list<string> the fields this account may not see, on every resource */
     public array $hidden = ['phone', 'email'];
 
+    /** @var list<string> every field this policy was asked about, in order */
+    public array $asked = [];
+
     public function viewField(CurrentUserInterface $user, string $field): bool
     {
+        $this->asked[] = $field;
+
         return !in_array($field, $this->hidden, true);
     }
 
