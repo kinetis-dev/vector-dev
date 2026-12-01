@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Vector\Widgets;
 
 use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\Persistence\Contract\PostgresLink;
-use Kinetis\Persistence\Contract\SqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Widgets\VectorWidget;
 use Kinetis\Vector\Widgets\WidgetRequest;
@@ -15,7 +13,7 @@ use Kinetis\Vector\Widgets\WidgetResult;
 /** EUR revenue of paid and shipped orders in the range, against the range before it; other currencies are not summed into it. */
 final class RevenueStat extends VectorWidget
 {
-    public function __construct(private readonly SqlLink $db) {}
+    public function __construct(private readonly MysqlLink $db) {}
 
     #[\Override]
     public function label(): string
@@ -69,6 +67,6 @@ final class RevenueStat extends VectorWidget
 
     private function query(): Query
     {
-        return new Query($this->db instanceof MysqlLink || $this->db instanceof PostgresLink ? $this->db : throw new \LogicException('Unsupported link.'));
+        return new Query($this->db);
     }
 }

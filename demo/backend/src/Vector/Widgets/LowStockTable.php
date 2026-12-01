@@ -6,8 +6,6 @@ namespace App\Vector\Widgets;
 
 use App\Vector\Settings\StoreSettings;
 use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\Persistence\Contract\PostgresLink;
-use Kinetis\Persistence\Contract\SqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Registry\VectorRegistry;
 use Kinetis\Vector\Store\SettingsStore;
@@ -19,7 +17,7 @@ use Kinetis\Vector\Widgets\WidgetResult;
 final class LowStockTable extends VectorWidget
 {
     public function __construct(
-        private readonly SqlLink $db,
+        private readonly MysqlLink $db,
         private readonly SettingsStore $settings,
         private readonly VectorRegistry $registry,
     ) {}
@@ -58,7 +56,7 @@ final class LowStockTable extends VectorWidget
     public function calculate(WidgetRequest $request): WidgetResult
     {
         $threshold = (int) ($this->settings->values($this->registry->settingsGroup('store'))['lowStockThreshold'] ?? 10);
-        $rows = (new Query($this->db instanceof MysqlLink || $this->db instanceof PostgresLink ? $this->db : throw new \LogicException('Unsupported link.')))
+        $rows = (new Query($this->db))
             ->table('products')
             ->select('id', 'sku', 'name', 'stock')
             ->where('status', '=', 'active')
