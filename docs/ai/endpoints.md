@@ -85,8 +85,8 @@ such as Bedrock refuses a conversation that opens with the assistant.
 (ai-assistant-stream)=
 ### The answer stream
 
-The answer streams as Server-Sent Events in the UI message stream
-protocol (header `x-vercel-ai-ui-message-stream: v1`), one
+The answer streams as Server-Sent Events in the data-stream protocol
+the admin reads (`x-vercel-ai-ui-message-stream: v1`), one
 `data: {"type": …}` frame per event:
 
 | Frames | Sent for |

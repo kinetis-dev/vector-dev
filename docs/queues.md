@@ -1,6 +1,6 @@
 # Queue dashboard
 
-Vector has a queue dashboard, in the spirit of Laravel Horizon. It shows
+Vector has a queue dashboard. It shows
 the size of each queue and, with `kinetis/queue-failed-jobs`, the jobs
 the worker gave up on, which can be browsed, retried, forgotten and
 pruned. It can clear queues, and it records per-minute throughput,
