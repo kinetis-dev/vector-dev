@@ -13,7 +13,8 @@ to it, so a theme or build change must not drop any of it:
   subtree are excluded.
 - `meta.json`: each page's `<title>`, canonical link, `og:url`, `og:image`
   and description, plus the sitemap locs and the `sitemap_excludes` pages.
-- `sources.txt`: the `docs/*.md` names.
+- `sources.txt`: every Markdown source under `docs/` that Sphinx reads,
+  sub-directories included and `conf.py`'s `exclude_patterns` left out.
 - `aux.txt` (curated): `keep` must be present, `remove` must be absent,
   `remove-pending` may be present. Files listed here are excluded from
   `urls.txt`, `anchors.json` and `meta.json`.
@@ -45,6 +46,11 @@ files only when they are absent and never overwrites an edited copy.
 
 ## Re-capturing
 
-Re-capture only together with a `redirects.txt` entry for every removed or
-moved URL, or with an explicit, human-reviewed `aux.txt` decision. A
-re-capture that only makes `check` pass removes the protection.
+Re-capture only for one of these, reviewed in the same pull request:
+
+- a `redirects.txt` entry for every removed or moved URL;
+- an explicit, human-reviewed `aux.txt` decision;
+- an intentional change to a page's title or first paragraph (its
+  description).
+
+A re-capture that only makes `check` pass removes the protection.

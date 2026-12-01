@@ -46,7 +46,7 @@ class CheckUrlBaselineTest(unittest.TestCase):
         self.write_sitemap(["index.html", "guide.html"])
         for name in ("objects.inv", "searchindex.js", "llms.txt", "robots.txt", "404.html"):
             (self.build / name).write_text("x")
-        (self.docs / "conf.py").write_text('html_baseurl = "https://kinetis.dev/docs/"\nsitemap_excludes = [\n    "hidden.html",\n]\n')
+        (self.docs / "conf.py").write_text('html_baseurl = "https://kinetis.dev/docs/"\nsitemap_excludes = [\n    "hidden.html",\n]\nexclude_patterns = ["_build", "baseline"]\n')
         self.baseline.mkdir()
         (self.baseline / "external-anchors.txt").write_text("# comment\nguide.html#setup\nindex.html\n")
         cub.capture(self.build, self.baseline, self.docs)
@@ -76,6 +76,14 @@ class CheckUrlBaselineTest(unittest.TestCase):
         self.assertEqual("A & B — C", meta["pages"]["guide.html"]["description"])
         self.assertEqual(["hidden.html"], meta["sitemap"]["excluded"])
         self.assertEqual("guide.md\nindex.md\n", (self.baseline / "sources.txt").read_text())
+
+        # a page in a sub-directory is a source; one under an excluded directory is not
+        (self.docs / "ai").mkdir()
+        (self.docs / "ai" / "setup.md").write_text("# setup\n")
+        (self.docs / "_build").mkdir()
+        (self.docs / "_build" / "copied.md").write_text("# copied\n")
+        cub.capture(self.build, self.baseline, self.docs)
+        self.assertEqual("ai/setup.md\nguide.md\nindex.md\n", (self.baseline / "sources.txt").read_text())
 
     def test_article_own_id_and_sd_ids_are_excluded(self):
         anchors = cub.json.loads((self.baseline / "anchors.json").read_text())
