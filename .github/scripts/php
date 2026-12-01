@@ -9,10 +9,12 @@
 # the stack runs on (pdo_mysql, mysqli, pdo_pgsql, pgsql, sockets, intl,
 # zip, pcov, uv, event) rather than a second list kept in step by hand.
 #
-# The repository is mounted at /workspace, as docker-compose.yml mounts
-# it: Composer installs kinetis/vector from the path repository as a
-# relative symlink to ../../packages/vector, which resolves only with the
-# whole checkout mounted. The image's entrypoint (a composer install,
+# The repository is mounted at /workspace, as docker-compose.monorepo.yml
+# mounts it, and Composer reads backend/composer.monorepo.json, as that
+# overlay has it: Composer installs kinetis/vector from the path
+# repository as a relative symlink to ../../packages/vector, which
+# resolves only with the whole checkout mounted. A command that means
+# the published demo's own composer.json names it as an argument. The image's entrypoint (a composer install,
 # the stack's session and storage directories) is skipped; each job runs
 # its own install step.
 #
@@ -33,7 +35,7 @@ set -euo pipefail
 exec docker run --rm \
     --network "${VECTOR_CI_NETWORK:?the job names its service network first}" \
     -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
-    -e COMPOSER_AUTH -e COMPOSER_CACHE_DIR=/tmp/composer-cache \
+    -e COMPOSER_AUTH -e COMPOSER_CACHE_DIR=/tmp/composer-cache -e COMPOSER=composer.monorepo.json \
     -e JWT_SECRET -e VECTOR_TEST_DB_CONNECTION \
     -e FILESYSTEM_ROOT=/tmp/vector-storage \
     -v "$GITHUB_WORKSPACE":/workspace \

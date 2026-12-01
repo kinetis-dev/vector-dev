@@ -142,7 +142,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/composer-cache
-          key: composer-${{ hashFiles('demo/backend/composer.lock') }}
+          key: composer-${{ hashFiles('demo/backend/composer.monorepo.lock') }}
           restore-keys: composer-
 
       - name: Build the demo's PHP image
@@ -161,6 +161,7 @@ jobs:
           .github/scripts/php composer validate --strict ../../packages/vector/composer.json
           .github/scripts/php composer validate --strict ../../packages/vector-ai/composer.json
           .github/scripts/php composer validate --strict
+          .github/scripts/php composer validate --strict composer.json
 
       - name: Install dependencies
         run: .github/scripts/php composer install --no-interaction --prefer-dist --no-progress
@@ -266,7 +267,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/composer-cache
-          key: composer-${{ hashFiles('demo/backend/composer.lock') }}
+          key: composer-${{ hashFiles('demo/backend/composer.monorepo.lock') }}
           restore-keys: composer-
 
       - name: Build the demo's PHP image

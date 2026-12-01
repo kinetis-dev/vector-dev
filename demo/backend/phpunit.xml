@@ -18,8 +18,6 @@
     <source>
         <include>
             <directory>src</directory>
-            <directory>../../packages/vector/src</directory>
-            <directory>../../packages/vector-ai/src</directory>
         </include>
     </source>
 </phpunit>

@@ -89,7 +89,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/composer-cache
-          key: composer-${{ hashFiles('demo/backend/composer.lock') }}
+          key: composer-${{ hashFiles('demo/backend/composer.monorepo.lock') }}
           restore-keys: composer-
 
       - name: Build the demo's PHP image
@@ -121,6 +121,9 @@ jobs:
         # packages') so it is pointed at packages/, covering the PHP
         # package, kinetis/vector.
         #
+        # The published demo's phpunit.xml covers only its own src/, so
+        # --coverage-filter adds the two packages' sources here.
+        #
         # Each is installed from its path repository as a symlink
         # (vendor/kinetis/vector -> ../../../../packages/vector),
         # and PHP reports a loaded file by its resolved path, so the
@@ -132,7 +135,7 @@ jobs:
         # packages/vector/src, which sonar-project.properties lists as
         # sources.
         run: |
-          .github/scripts/php php -d pcov.directory=/workspace/packages vendor/bin/phpunit --coverage-clover=coverage.xml
+          .github/scripts/php php -d pcov.directory=/workspace/packages vendor/bin/phpunit --coverage-filter=../../packages/vector/src --coverage-filter=../../packages/vector-ai/src --coverage-clover=coverage.xml
           .github/scripts/php sed -i "s#name=\"/workspace/#name=\"$GITHUB_WORKSPACE/#" coverage.xml
 
       - name: SonarQube Cloud scan

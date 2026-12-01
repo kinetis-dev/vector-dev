@@ -111,7 +111,7 @@ final class ExtensionWidgetTypeTest extends TestCase
     public function testTheDescriptorSchemaAdmitsAnExtensionWidgetType(): void
     {
         // decoded as objects, so an empty {} in the schema stays one; validated as $defs/widget
-        $schema = json_decode((string) file_get_contents(dirname(__DIR__, 4) . '/packages/vector/resources/schema/descriptor.schema.json'), false, 64, JSON_THROW_ON_ERROR);
+        $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/vendor/kinetis/vector/resources/schema/descriptor.schema.json'), false, 64, JSON_THROW_ON_ERROR);
         self::assertInstanceOf(\stdClass::class, $schema);
         $widgetSchema = json_encode((object) ['$schema' => $schema->{'$schema'}, '$defs' => $schema->{'$defs'}, '$ref' => '#/$defs/widget'], JSON_THROW_ON_ERROR);
 

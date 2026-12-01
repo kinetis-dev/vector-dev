@@ -1,0 +1,24 @@
+# The demo's own ignores, which the published kinetis/vector-demo keeps.
+.DS_Store
+.kinetis-cache/
+.phpstan-cache/
+.phpunit.cache/
+.phpunit.result.cache
+psalm.sarif
+node_modules/
+.nuxt/
+.output/
+.data/
+/backend/.env
+/backend/vendor/
+/backend/public/vector/
+/backend/infection.log
+/backend/infection.summary.log
+/backend/infection.vector.log
+/backend/infection.vector.summary.log
+/backend/infection.vector.rest.json5
+/backend/infection.queues.log
+/backend/infection.queues.summary.log
+/frontend/dist
+/e2e/test-results/
+/e2e/playwright-report/

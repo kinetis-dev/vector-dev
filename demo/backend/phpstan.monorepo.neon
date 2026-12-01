@@ -1,0 +1,10 @@
+# The monorepo's configuration (composer.monorepo.json's `phpstan`
+# script): phpstan.neon, which the published demo ships, and the two
+# packages' sources beside it.
+includes:
+    - phpstan.neon
+
+parameters:
+    paths:
+        - ../../packages/vector/src
+        - ../../packages/vector-ai/src

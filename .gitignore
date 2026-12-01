@@ -3,8 +3,6 @@
 .phpstan-cache/
 .phpunit.cache/
 .phpunit.result.cache
-/demo/backend/.env
-/demo/backend/vendor/
 composer.phar
 psalm.sarif
 node_modules/
@@ -12,20 +10,9 @@ __pycache__/
 .nuxt/
 .output/
 .data/
-/demo/frontend/dist
 /packages/vector-ui/hosted/dist
 /packages/vector-ui/dist/
-/demo/e2e/test-results/
-/demo/e2e/playwright-report/
 /docs/_build/
 .pnpm-store/
-/demo/backend/public/vector/
-/demo/backend/infection.log
-/demo/backend/infection.summary.log
-/demo/backend/infection.vector.log
-/demo/backend/infection.vector.summary.log
-/demo/backend/infection.vector.rest.json5
-/demo/backend/infection.queues.log
-/demo/backend/infection.queues.summary.log
 # Claude Code runtime state
 .claude/scheduled_tasks.lock

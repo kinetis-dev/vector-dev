@@ -52,7 +52,7 @@ final class SchemaControllerTest extends VectorTestCase
     public function testThePublishedDescriptorValidatesAgainstItsJsonSchema(): void
     {
         $document = $this->client->get('/vector/schema', headers: $this->adminHeaders())->assertOk()->body();
-        $schema = file_get_contents(dirname(__DIR__, 4) . '/packages/vector/resources/schema/descriptor.schema.json');
+        $schema = file_get_contents(dirname(__DIR__, 2) . '/vendor/kinetis/vector/resources/schema/descriptor.schema.json');
         self::assertIsString($schema);
 
         $validator = new \Opis\JsonSchema\Validator();
@@ -70,7 +70,7 @@ final class SchemaControllerTest extends VectorTestCase
     {
         $document = $this->client->get('/vector/schema', headers: $this->headersIn('he'))->assertOk()->json();
         self::assertIsArray($document);
-        $schema = json_decode((string) file_get_contents(dirname(__DIR__, 4) . '/packages/vector/resources/schema/descriptor.schema.json'), true, 64, JSON_THROW_ON_ERROR);
+        $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/vendor/kinetis/vector/resources/schema/descriptor.schema.json'), true, 64, JSON_THROW_ON_ERROR);
         $declared = static fn (array $definition): array => array_keys($definition['properties'] ?? []);
         $undeclared = [];
 

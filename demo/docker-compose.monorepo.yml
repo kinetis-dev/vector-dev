@@ -1,0 +1,75 @@
+# The vector-dev monorepo's overlay on docker-compose.yml. In the
+# monorepo every `docker compose` command that creates containers (up,
+# run, build) runs from demo/ with both files (docs/contributing.md):
+#
+#     docker compose -f docker-compose.yml -f docker-compose.monorepo.yml up --build -d
+#
+# or with COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml
+# exported. It mounts the whole repository at /workspace, so the demo
+# sees ../packages: Composer reads backend/composer.monorepo.json (path
+# packages for kinetis/vector and kinetis/vector-ai, the monorepo's QA
+# scripts) and its lock, and the node service runs the pnpm workspace,
+# where demo/frontend links packages/vector-ui. The published demo
+# (kinetis/vector-demo) ships without this file.
+
+x-monorepo-php: &monorepo-php
+  volumes:
+    - ..:/workspace
+  environment:
+    COMPOSER: composer.monorepo.json
+
+services:
+  app: *monorepo-php
+  worker: *monorepo-php
+  scheduler: *monorepo-php
+  frankenphp: *monorepo-php
+
+  nginx:
+    volumes:
+      - ..:/workspace
+
+  # The standalone admin, started by `up` here: `nuxt dev` for
+  # demo/frontend in the pnpm workspace, on packages/vector-ui.
+  node:
+    profiles: !reset []
+    working_dir: /workspace
+    command: sh -c "npm install -g pnpm@10.17.1 && pnpm install --frozen-lockfile=false && pnpm --filter frontend dev"
+    volumes: !override
+      - ..:/workspace
+      - node_modules:/workspace/node_modules
+      - node_modules_ui:/workspace/packages/vector-ui/node_modules
+      - node_modules_admin:/workspace/demo/frontend/node_modules
+      - node_modules_e2e:/workspace/demo/e2e/node_modules
+
+  # The end-to-end suite (demo/e2e): Playwright and its browsers, driving
+  # both the standalone UI (node) and the hosted one (nginx). Not started
+  # by `up`; run it with `docker compose run --rm e2e`, and pass
+  # Playwright's own arguments after the service name. Its packages are
+  # the workspace's, installed by the node service. The image tag and
+  # @playwright/test in e2e/package.json must name the same version.
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    profiles: [e2e]
+    working_dir: /workspace/demo/e2e
+    entrypoint: ["./node_modules/.bin/playwright"]
+    command: ["test"]
+    environment:
+      # the browser runs here, not on the host: localhost:3000 and :8080 are forwarded to node and nginx
+      E2E_FORWARD: "node:3000,nginx:8080"
+      CI: "1"
+    init: true
+    ipc: host
+    volumes:
+      - ..:/workspace
+      - node_modules:/workspace/node_modules
+      - node_modules_e2e:/workspace/demo/e2e/node_modules
+    depends_on:
+      nginx:
+        condition: service_started
+      node:
+        condition: service_started
+
+volumes:
+  node_modules:
+  node_modules_ui:
+  node_modules_e2e:
