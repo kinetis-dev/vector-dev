@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 
 /** Actions, bulk selections, saved views, preferences and settings. */
@@ -243,13 +242,5 @@ final class ActionsAndSettingsTest extends VectorTestCase
         $query = $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', $owner);
 
         return $keys === null ? $query : $query->whereIn('key', $keys);
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }

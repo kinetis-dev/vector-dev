@@ -55,9 +55,7 @@ final class HostedModeTest extends VectorTestCase
 
         $this->client->get('/vector/ui/r/products/5/edit', headers: ['Cookie' => $cookie])->assertOk();
         $this->client->get('/vector/schema', headers: ['Cookie' => $cookie])->assertOk()->assertJsonPath('resources.products.slug', 'products');
-        $adminId = $this->app->get(\Kinetis\Persistence\Contract\MysqlLink::class);
-        self::assertInstanceOf(\Kinetis\Persistence\Contract\MysqlLink::class, $adminId);
-        $admin = (new \Kinetis\QueryBuilder\Query($adminId))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
+        $admin = $this->shop()->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
         self::assertIsArray($admin);
         $this->client->get('/vector/me', headers: ['Cookie' => $cookie])->assertOk()->assertJsonPath('id', (int) $admin['id']);
 
@@ -71,7 +69,7 @@ final class HostedModeTest extends VectorTestCase
             self::assertIsArray($created);
             $this->client->delete('/vector/r/tags/' . $created['data']['id'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])->assertStatus(204);
         } finally {
-            (new \Kinetis\QueryBuilder\Query($adminId))->table('tags')->where('name', '=', $tag)->delete();
+            $this->shop()->table('tags')->where('name', '=', $tag)->delete();
         }
 
         $this->client->postForm('/logout', ['_token' => $csrf], headers: ['Cookie' => $cookie])->assertStatus(303)->assertHeader('Location', '/login');

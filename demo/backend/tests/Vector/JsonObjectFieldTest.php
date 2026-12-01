@@ -16,7 +16,6 @@ use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
@@ -502,14 +501,6 @@ final class JsonObjectFieldTest extends VectorTestCase
         $this->supportManager?->close();
         $this->supportManager = null;
         parent::tearDown();
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 
     private function support(): Query

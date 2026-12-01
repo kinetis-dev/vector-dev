@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use Kinetis\Config\Config;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Testing\LoopLiveness;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -190,13 +189,5 @@ final class LoopLivenessTest extends VectorTestCase
         self::assertIsInt($created['data']['id']);
 
         return $this->productId = $created['data']['id'];
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }

@@ -139,7 +139,7 @@ final class DemoSeedCommandTest extends VectorTestCase
      */
     private function tables(): array
     {
-        $link = self::service($this->app, MysqlLink::class);
+        $link = $this->link();
         $tables = [];
 
         foreach (self::SHOP as $table => $hasId) {

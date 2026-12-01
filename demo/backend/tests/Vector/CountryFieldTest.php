@@ -11,7 +11,6 @@ use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
@@ -192,14 +191,6 @@ final class CountryFieldTest extends VectorTestCase
         self::assertIsArray($decoded);
 
         return $decoded;
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 
     private function support(): Query

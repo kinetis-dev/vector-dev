@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Testing\InteractsWithVector;
 
 /**
@@ -99,13 +97,5 @@ final class RevertAuditTest extends VectorTestCase
         $this->shop()->table('products')->where('id', '=', $id)->update([
             'stock' => $row['stock'], 'status' => $row['status'], 'category_id' => $row['category_id'], 'updated_at' => $row['updated_at'],
         ]);
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

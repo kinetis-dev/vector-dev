@@ -13,7 +13,6 @@ use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\AllowAllPolicy;
@@ -103,14 +102,6 @@ final class MenuBadgesTest extends VectorTestCase
                 self::assertStringContainsString($message, $e->getMessage());
             }
         }
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 
     private function support(): Query

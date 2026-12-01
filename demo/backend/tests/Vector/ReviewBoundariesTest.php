@@ -9,7 +9,6 @@ use App\Vector\TagResource;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Validation\Constraints\Email as EmailConstraint;
 use Kinetis\Vector\Auth\AllowAllPolicy;
@@ -309,14 +308,6 @@ final class ReviewBoundariesTest extends VectorTestCase
     private function ids(string $table, int $count): array
     {
         return array_map(static fn (array $row): int => (int) $row['id'], (new Query($this->link()))->table($table)->select('id')->orderBy('id', 'ASC')->limit($count)->get());
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }
 

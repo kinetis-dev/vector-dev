@@ -255,12 +255,4 @@ final class AuditImpersonationMcpTest extends VectorTestCase
 
         return $response['result'];
     }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
-    }
 }

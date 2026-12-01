@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Files\FilePruner;
 use Kinetis\Vector\Files\VectorStorage;
 
@@ -284,13 +282,5 @@ final class FilePruneTest extends VectorTestCase
         self::assertInstanceOf(VectorStorage::class, $storage);
 
         return $storage->filesystem();
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

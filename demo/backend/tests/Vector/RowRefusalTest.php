@@ -14,7 +14,6 @@ use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Fields\Id;
@@ -310,19 +309,6 @@ final class RowRefusalTest extends VectorTestCase
 
         /** @var list<array<string, mixed>> $errors */
         return $errors;
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
-    }
-
-    private function shop(): Query
-    {
-        return new Query($this->link());
     }
 
     /** A builder on the support database, through a manager this test opens and closes. */

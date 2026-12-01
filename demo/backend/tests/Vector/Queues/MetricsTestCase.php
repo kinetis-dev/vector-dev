@@ -70,7 +70,7 @@ abstract class MetricsTestCase extends QueuesTestCase
         $sql = 'SELECT bucket, queue, job_class, succeeded, released, failed, total_duration_ms, max_duration_ms, last_processed_at FROM '
             . JobMetricsStore::TABLE . ' WHERE queue IN (?, ?, ?, ?) ORDER BY queue, job_class, bucket';
 
-        foreach ($this->link()->execute($sql, [...self::QUEUES, 'qa-elsewhere']) as $row) {
+        foreach ($this->vectorLink()->execute($sql, [...self::QUEUES, 'qa-elsewhere']) as $row) {
             $rows[] = [
                 'bucket' => (int) $row['bucket'],
                 'queue' => (string) $row['queue'],
@@ -96,7 +96,7 @@ abstract class MetricsTestCase extends QueuesTestCase
     }
 
     /** Vector's own connection, the one the metrics store is built on. */
-    private function link(): \Kinetis\Persistence\Contract\SqlLink
+    private function vectorLink(): \Kinetis\Persistence\Contract\SqlLink
     {
         $vector = $this->app->get(VectorDatabase::class);
         self::assertInstanceOf(VectorDatabase::class, $vector);
@@ -106,6 +106,6 @@ abstract class MetricsTestCase extends QueuesTestCase
 
     protected function deleteTestRows(): void
     {
-        $this->link()->execute('DELETE FROM ' . JobMetricsStore::TABLE . ' WHERE queue IN (?, ?, ?, ?)', [...self::QUEUES, 'qa-elsewhere']);
+        $this->vectorLink()->execute('DELETE FROM ' . JobMetricsStore::TABLE . ' WHERE queue IN (?, ?, ?, ?)', [...self::QUEUES, 'qa-elsewhere']);
     }
 }

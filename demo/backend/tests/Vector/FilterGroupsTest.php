@@ -6,7 +6,6 @@ namespace App\Tests\Vector;
 
 use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Conditions;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Badge;
@@ -92,15 +91,6 @@ final class FilterGroupsTest extends VectorTestCase
             ['or' => [['status' => ['eq' => 'open']], ['stock' => ['lte' => '5']]]],
             Badge::count(['or' => [['status' => 'open'], ['stock' => ['lte' => 5]]]])->toArray()['filter'],
         );
-    }
-
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 
     private function support(): Query

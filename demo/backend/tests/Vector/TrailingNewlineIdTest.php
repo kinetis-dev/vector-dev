@@ -6,7 +6,6 @@ namespace App\Tests\Vector;
 
 use App\Auth\DemoActor;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ResourceService;
@@ -60,13 +59,5 @@ final class TrailingNewlineIdTest extends VectorTestCase
     private function adminId(): int
     {
         return (int) $this->shop()->table('users')->where('email', '=', 'admin@vector.local')->value('id');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

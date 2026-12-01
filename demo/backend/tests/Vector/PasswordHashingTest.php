@@ -91,12 +91,4 @@ final class PasswordHashingTest extends VectorTestCase
 
         return (string) $row['password_hash'];
     }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
-    }
 }

@@ -42,8 +42,7 @@ final class ResourceControllerTest extends VectorTestCase
         self::assertGreaterThanOrEqual(2, $statements);
 
         // a search through the category's title and the name's full-text index adds no statement
-        $link = $this->app->get(\Kinetis\Persistence\Contract\MysqlLink::class);
-        self::assertInstanceOf(\Kinetis\Persistence\Contract\MysqlLink::class, $link);
+        $link = $this->link();
         $laptops = (int) (new \Kinetis\QueryBuilder\Query($link))->table('categories')->where('name', '=', 'Laptops')->value('id');
         $pages = [];
         $filtered = $this->countStatements(function () use ($laptops, &$pages): void {
@@ -62,8 +61,7 @@ final class ResourceControllerTest extends VectorTestCase
 
     public function testAShowCarriesEveryShowFieldAndTheHasOneAndHasManyDisplays(): void
     {
-        $link = $this->app->get(\Kinetis\Persistence\Contract\MysqlLink::class);
-        self::assertInstanceOf(\Kinetis\Persistence\Contract\MysqlLink::class, $link);
+        $link = $this->link();
         $first = (int) (new \Kinetis\QueryBuilder\Query($link))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->value('id');
 
         $this->client->get("/vector/r/products/{$first}", headers: $this->adminHeaders())

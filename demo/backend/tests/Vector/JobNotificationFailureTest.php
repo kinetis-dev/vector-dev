@@ -8,7 +8,6 @@ use App\Tests\Vector\Fixtures\RecordingLogger;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Jobs\JobContext;
 use Kinetis\Vector\Jobs\JobFailedException;
@@ -32,8 +31,7 @@ final class JobNotificationFailureTest extends VectorTestCase
 
     public function testAFailedNotificationLeavesTheFinishedJobDone(): void
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
+        $link = $this->link();
         $admin = (new Query($link))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->value('id');
         $jobs = $this->app->get(JobStore::class);
         self::assertInstanceOf(JobStore::class, $jobs);
@@ -68,8 +66,7 @@ final class JobNotificationFailureTest extends VectorTestCase
      */
     public function testAFailedNotificationOfAFailedJobKeepsTheJobsOwnFailure(): void
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
+        $link = $this->link();
         $admin = (string) (new Query($link))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->value('id');
         $jobs = $this->app->get(JobStore::class);
         self::assertInstanceOf(JobStore::class, $jobs);

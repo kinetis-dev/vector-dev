@@ -6,7 +6,6 @@ namespace App\Tests\Vector;
 
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\QueueRedis\RedisQueue;
 use Kinetis\QueueRedis\RedisQueueFactory;
@@ -104,8 +103,7 @@ final class VectorRedisQueueTest extends VectorTestCase
     /** @return list<int> */
     private function productIds(): array
     {
-        $mysql = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $mysql);
+        $mysql = $this->link();
 
         return array_map(static fn (array $r): int => (int) $r['id'], (new Query($mysql))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get());
     }

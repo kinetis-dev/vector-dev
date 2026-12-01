@@ -226,8 +226,7 @@ final class AssistantStreamTest extends AssistantTestCase
         self::assertIsArray($answer);
 
         // one call answers what nine pages of vector_query could not: every order, added up by the database
-        $link = $this->app->get(\Kinetis\Persistence\Contract\MysqlLink::class);
-        self::assertInstanceOf(\Kinetis\Persistence\Contract\MysqlLink::class, $link);
+        $link = $this->link();
         $top = new \Kinetis\QueryBuilder\Query($link)->table('orders')
             ->selectRaw('customer_id, currency, SUM(total_cents) AS spent')
             ->groupBy('customer_id', 'currency')

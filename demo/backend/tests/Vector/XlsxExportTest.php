@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use OpenSpout\Reader\XLSX\Reader;
 
@@ -124,13 +123,5 @@ final class XlsxExportTest extends VectorTestCase
         } finally {
             unlink($path);
         }
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }

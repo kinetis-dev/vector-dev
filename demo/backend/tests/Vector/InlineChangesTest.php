@@ -11,8 +11,6 @@ use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
@@ -133,14 +131,6 @@ final class InlineChangesTest extends VectorTestCase
     private function stock(int $id): int
     {
         return (int) $this->shop()->table('products')->select('stock')->where('id', '=', $id)->value('stock');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }
 

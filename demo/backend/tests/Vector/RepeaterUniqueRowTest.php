@@ -6,8 +6,6 @@ namespace App\Tests\Vector;
 
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Registry\VectorRegistry;
 use Kinetis\Vector\Testing\InteractsWithVector;
 
@@ -65,13 +63,5 @@ final class RepeaterUniqueRowTest extends VectorTestCase
         } finally {
             $orders->batch('delete', [$id])->assertOk();
         }
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

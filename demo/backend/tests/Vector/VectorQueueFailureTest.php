@@ -6,7 +6,6 @@ namespace App\Tests\Vector;
 
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Queue\Job;
 use Kinetis\Queue\QueuedJob;
 use Kinetis\Queue\QueueInterface;
@@ -52,8 +51,7 @@ final class VectorQueueFailureTest extends VectorTestCase
 
     public function testAFailedPushRecordsNoBackendDetailOnTheJob(): void
     {
-        $mysql = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $mysql);
+        $mysql = $this->link();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], (new Query($mysql))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get());
         $before = (int) $this->vectorQuery()->table('vector_jobs')->max('id');
 

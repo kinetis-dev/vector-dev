@@ -9,8 +9,6 @@ use App\Domain\Support\Ticket;
 use Kinetis\Cache\DiscoveryContext;
 use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Id;
@@ -166,13 +164,5 @@ final class KeyValueFieldTest extends VectorTestCase
         $value = $this->shop()->table('products')->select('attributes')->where('id', '=', $id)->value('attributes');
 
         return $value === null ? null : json_encode(json_decode((string) $value, false), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

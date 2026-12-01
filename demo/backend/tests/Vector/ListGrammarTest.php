@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 
 /** Filters, search, grouping, summaries, cursor pagination and export against the seeded products. */
@@ -128,13 +127,5 @@ final class ListGrammarTest extends VectorTestCase
         self::assertMatchesRegularExpression('/^SKU-\d{5},/', $lines[1]);
 
         $this->client->get('/vector/r/products/export', query: ['format' => 'ods'], headers: $this->adminHeaders())->assertValidationError('format');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

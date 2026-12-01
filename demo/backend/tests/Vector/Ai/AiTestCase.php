@@ -9,8 +9,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\VectorAi\Usage\UsageClock;
 use NeuronAI\Chat\Messages\ToolResultMessage;
 use NeuronAI\Testing\RequestRecord;
@@ -72,15 +70,6 @@ abstract class AiTestCase extends VectorTestCase
     protected function usageRows(int $actor): array
     {
         return $this->vectorQuery()->table('vector_ai_usage')->where('actor_id', '=', self::ACTOR_PREFIX . str_pad((string) $actor, 2, '0', STR_PAD_LEFT))->orderBy('id', 'ASC')->get();
-    }
-
-    /** A query on the demo's shop database. */
-    protected function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 
     /** @return list<string> the error texts of the tool results a recorded call carried */

@@ -8,7 +8,6 @@ use App\Domain\Tag;
 use Kinetis\Cache\DiscoveryContext;
 use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Fields\Id;
@@ -80,8 +79,7 @@ final class ReplicateTest extends VectorTestCase
             $this->client->post('/vector/r/products', body: [...$values, 'sku' => 'SKU-00042', 'slug' => strtolower($sku) . '-again'], headers: $this->adminHeaders())
                 ->assertStatus(422)->assertJsonPath('errors.0.path', ['sku']);
         } finally {
-            $link = $this->app->get(MysqlLink::class);
-            self::assertInstanceOf(MysqlLink::class, $link);
+            $link = $this->link();
             (new Query($link))->table('products')->where('sku', '=', $sku)->delete();
         }
     }

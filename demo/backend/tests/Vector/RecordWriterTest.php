@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 
 /** The write path against the seeded MySQL: every record it creates, it removes. */
@@ -153,14 +152,6 @@ final class RecordWriterTest extends VectorTestCase
         $this->client->raw('POST', '/vector/r/products', '[1,2]', ['Content-Type' => 'application/json', ...$this->adminHeaders()])->assertStatus(422);
         $this->client->post('/vector/r/products/batch', body: ['action' => 'nuke', 'ids' => [1]], headers: $this->adminHeaders())->assertValidationError('action');
         $this->client->post('/vector/r/products', body: ['name' => 'x'], headers: $this->editorHeaders())->assertStatus(403);
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 
     /**

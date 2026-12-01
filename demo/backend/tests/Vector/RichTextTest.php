@@ -11,7 +11,6 @@ use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Testing\TestResponse;
 use Kinetis\Vector\Attributes\Resource;
@@ -477,13 +476,5 @@ final class RichTextTest extends VectorTestCase
         $this->supportManager?->close();
         $this->supportManager = null;
         parent::tearDown();
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

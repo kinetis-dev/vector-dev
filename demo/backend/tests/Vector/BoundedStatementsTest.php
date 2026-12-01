@@ -84,12 +84,4 @@ final class BoundedStatementsTest extends VectorTestCase
 
         return $ids;
     }
-
-    private function link(): \Kinetis\Persistence\Contract\MysqlLink
-    {
-        $link = $this->app->get(\Kinetis\Persistence\Contract\MysqlLink::class);
-        self::assertInstanceOf(\Kinetis\Persistence\Contract\MysqlLink::class, $link);
-
-        return $link;
-    }
 }

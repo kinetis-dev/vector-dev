@@ -8,8 +8,6 @@ use App\Domain\Product;
 use Kinetis\Cache\DiscoveryContext;
 use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Boolean;
@@ -164,13 +162,5 @@ final class FieldConditionsTest extends VectorTestCase
     private function categoryId(): int
     {
         return (int) $this->shop()->table('categories')->select('id')->orderBy('id', 'ASC')->value('id');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

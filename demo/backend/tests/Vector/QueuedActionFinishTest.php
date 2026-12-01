@@ -7,7 +7,6 @@ namespace App\Tests\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\QueryBuilder\Query;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Vector\Actions\ActionRequest;
 use Kinetis\Vector\Actions\ActionResponse;
 use Kinetis\Vector\Actions\VectorAction;
@@ -78,8 +77,7 @@ final class QueuedActionFinishTest extends VectorTestCase
     /** @return list<int> */
     private function productIds(int $count): array
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
+        $link = $this->link();
         $rows = (new Query($link))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit($count)->get();
 
         return array_map(static fn (array $r): int => (int) $r['id'], $rows);

@@ -6,8 +6,6 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use Kinetis\Orm\Date as Day;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\BooleanGroup;
@@ -418,13 +416,5 @@ final class DateRangeFieldTest extends VectorTestCase
         $day = static fn (mixed $v): ?string => $v === null ? null : substr((string) $v, 0, 10);
 
         return [$day($row['promotion_starts_on']), $day($row['promotion_ends_on'])];
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

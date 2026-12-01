@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Testing\TestResponse;
 use Kinetis\Vector\Files\VectorStorage;
 
@@ -143,13 +141,5 @@ final class FileUploadTest extends VectorTestCase
     private function productId(): int
     {
         return (int) $this->shop()->table('products')->select('id')->where('deleted_at', '=', null)->where('image_key', '!=', null)->orderBy('id', 'ASC')->value('id');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

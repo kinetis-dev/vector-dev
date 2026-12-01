@@ -10,7 +10,6 @@ use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
@@ -330,14 +329,6 @@ final class TagFieldTest extends VectorTestCase
         $value = $this->shop()->table('products')->select('keywords')->where('id', '=', $id)->value('keywords');
 
         return $value === null ? null : json_decode((string) $value, true, 4, JSON_THROW_ON_ERROR);
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 
     private function support(): Query

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
-
 /**
  * A relation's choice list tells records apart as global search does:
  * each option carries the target's search subtitle and, when the record
@@ -70,13 +67,5 @@ final class RelationOptionsTest extends VectorTestCase
             $options('/vector/r/order-lines/fields/product/options'),
             'a product option, with subtitle and image, costs what a category option costs',
         );
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

@@ -8,7 +8,6 @@ use Kinetis\Authorization\AuthorizationResponse;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
@@ -82,8 +81,7 @@ final class AccessBoundariesTest extends VectorTestCase
 
     public function testAVectorJobIsPushedForOneAttemptAndClaimsItsRowOnce(): void
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
+        $link = $this->link();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], (new Query($link))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get());
 
         $queued = $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 0]], headers: $this->realAdminHeaders())

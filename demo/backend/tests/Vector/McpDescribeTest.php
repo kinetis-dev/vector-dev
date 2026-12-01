@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 
 /**
@@ -181,13 +180,5 @@ final class McpDescribeTest extends VectorTestCase
         self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
 
         return $response['result'];
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }

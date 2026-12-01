@@ -8,6 +8,7 @@ use Kinetis\AuthJwt\JwtIssuer;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Persistence\Contract\MysqlLink;
+use Kinetis\QueryBuilder\Query;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\Queue\SyncQueue;
 use Kinetis\Testing\ApplicationTestCase;
@@ -116,8 +117,23 @@ abstract class VectorTestCase extends ApplicationTestCase
         $this->vectorQuery()->table('vector_settings')->where('group', '=', $group)->delete();
     }
 
+    /** The default connection's link, where the demo's shop tables live. */
+    protected function link(): MysqlLink
+    {
+        $link = $this->app->get(MysqlLink::class);
+        self::assertInstanceOf(MysqlLink::class, $link);
+
+        return $link;
+    }
+
+    /** A builder on the demo's shop tables, on the default connection. */
+    protected function shop(): Query
+    {
+        return new Query($this->link());
+    }
+
     /** A builder on the connection Vector's own tables live on. */
-    protected function vectorQuery(): \Kinetis\QueryBuilder\Query
+    protected function vectorQuery(): Query
     {
         $database = $this->app->get(\Kinetis\Vector\Database\VectorDatabase::class);
         self::assertInstanceOf(\Kinetis\Vector\Database\VectorDatabase::class, $database);
@@ -151,9 +167,7 @@ abstract class VectorTestCase extends ApplicationTestCase
      */
     protected function realAdminHeaders(): array
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-        $row = (new \Kinetis\QueryBuilder\Query($link))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
+        $row = $this->shop()->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
         self::assertIsArray($row);
 
         return ['Authorization' => 'Bearer ' . $this->issue((string) $row['id'], true)];
@@ -161,10 +175,7 @@ abstract class VectorTestCase extends ApplicationTestCase
 
     protected function statementsSent(): int
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        foreach ($link->query("SHOW SESSION STATUS LIKE 'Questions'") as $row) {
+        foreach ($this->link()->query("SHOW SESSION STATUS LIKE 'Questions'") as $row) {
             return (int) $row['Value'];
         }
 

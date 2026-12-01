@@ -13,8 +13,6 @@ use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManagerRegistry;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
@@ -378,13 +376,5 @@ final class JsonRepeaterTest extends VectorTestCase
         $value = $this->shop()->table('products')->select('specs')->where('id', '=', $id)->value('specs');
 
         return $value === null ? null : json_decode((string) $value, true, 8, JSON_THROW_ON_ERROR);
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

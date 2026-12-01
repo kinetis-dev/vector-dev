@@ -7,8 +7,6 @@ namespace App\Tests\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
 
@@ -115,14 +113,6 @@ final class RelationMembershipTest extends VectorTestCase
     private function tagsOf(int $productId): array
     {
         return array_map('intval', array_column($this->shop()->table('product_tag')->select('tag_id')->where('product_id', '=', $productId)->get(), 'tag_id'));
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }
 
