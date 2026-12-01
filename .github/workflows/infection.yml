@@ -3,7 +3,12 @@ name: Infection
 on:
   push:
     branches: [main]
+    # packages.manifest.json on push alone: every version bump writes it,
+    # and the release gate (scripts/release-gate.mjs) waits for this
+    # workflow on the commit it publishes, a kinetis/vector-ai release
+    # with no other file here included.
     paths:
+      - 'packages.manifest.json'
       - 'packages/vector/**'
       - 'demo/backend/**'
       - 'demo/docker/**'
