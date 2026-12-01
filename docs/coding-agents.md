@@ -30,7 +30,7 @@ instructions, and nothing else.
 5. It reports readiness in one line, then gets on with your request:
 
    ```text
-   Orbitron ready — kinetis/framework <installed-version>, layout pass (App\, App\Tests\).
+   Orbitron ready: kinetis/framework <installed-version>, layout pass (App\, App\Tests\).
    ```
 
 An agent with a shell does step 1 itself. Steps 2 and 3 are yours: it
@@ -166,8 +166,8 @@ for every code.
 
 ## See also
 
-- {doc}`contributing` — the tests and checks a change must pass.
-- {doc}`demo` — the stack the agent works in.
-- [Vector for coding agents](inv:kinetis:std:doc#vector) —
+- {doc}`contributing`: the tests and checks a change must pass.
+- {doc}`demo`: the stack the agent works in.
+- [Vector for coding agents](inv:kinetis:std:doc#vector):
   what an agent working on an application that installs Vector reads,
   as `kinetis://docs/vector` from the Kinetis documentation.

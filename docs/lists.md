@@ -30,7 +30,7 @@ A list pages in one of three ways, set by its resource (see
 {doc}`resources`):
 
 - **By page number, counted**: the default. The footer shows the
-  range and the total (*26–50 of 400*), and pages to any page, the last
+  range and the total (*26 to 50 of 400*), and pages to any page, the last
   included. Each page costs a COUNT of the whole match.
 - **By page number, uncounted**: a resource that declares
   `withoutCount()`. The footer shows the page it is on (*Page 2*) with

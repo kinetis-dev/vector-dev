@@ -402,7 +402,7 @@ Name  Label     Class
 main  Overview  App\Vector\Dashboards\MainDashboard
 ```
 
-A resource in no navigation group shows `—` in the Group column.
+A resource in no navigation group shows a dash (`-`) in the Group column.
 
 ## See also
 
