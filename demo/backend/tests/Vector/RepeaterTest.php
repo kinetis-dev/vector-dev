@@ -41,6 +41,9 @@ final class RepeaterTest extends VectorTestCase
     /** A unit price no seeded line has: the lines a test's unique index covers. */
     private const int UNIQUE_PRICE = 777_777;
 
+    /** The unique index testAFailingRowRollsBackTheRecordAndEveryOtherRow puts on order_lines for its own lines. */
+    private const string UNIQUE_INDEX = 'order_lines_quantity_repeater_test';
+
     /** A unit price no seeded line has: the lines ScopedOrderLines hides. */
     private const int HIDDEN_PRICE = 333_333;
 
@@ -160,8 +163,10 @@ final class RepeaterTest extends VectorTestCase
             ['product' => $p2, 'quantity' => 2, 'unitPriceCents' => self::UNIQUE_PRICE],
         ]))->assertCreated()->id();
         $rows = $this->rows($id);
+        // a run killed between the CREATE and the DROP leaves the index behind, and DDL is not transactional
+        $this->dropUniqueIndex();
         // only lines at this price take part: two of them in one order may not share a quantity
-        $this->link()->execute('CREATE UNIQUE INDEX order_lines_quantity_repeater_test ON order_lines ((CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN order_id END), (CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN quantity END))');
+        $this->link()->execute('CREATE UNIQUE INDEX ' . self::UNIQUE_INDEX . ' ON order_lines ((CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN order_id END), (CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN quantity END))');
 
         try {
             // the record's own change, an update, a new row and a removal: the database refuses the new row at flush
@@ -173,8 +178,21 @@ final class RepeaterTest extends VectorTestCase
             self::assertNull($orders->show($id)->json()['data']['notes'], 'the record is unchanged');
             self::assertSame([[$p1, 1], [$p2, 2]], array_map(static fn (array $row): array => [$row['product']['id'], $row['quantity']], $this->rows($id)), 'every row is as it was: none updated, created or deleted');
         } finally {
-            $this->link()->execute('DROP INDEX order_lines_quantity_repeater_test ON order_lines');
+            $this->dropUniqueIndex();
             $orders->batch('delete', [$id])->assertOk();
+        }
+    }
+
+    /** Drops UNIQUE_INDEX when the shop's order_lines has it. */
+    private function dropUniqueIndex(): void
+    {
+        $listed = $this->link()->execute(
+            'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? LIMIT 1',
+            ['order_lines', self::UNIQUE_INDEX],
+        )->fetchRow();
+
+        if ($listed !== null) {
+            $this->link()->execute('DROP INDEX ' . self::UNIQUE_INDEX . ' ON order_lines');
         }
     }
 
