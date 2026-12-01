@@ -97,6 +97,33 @@ mark `export-ignore`. The files only this repository uses (the overlay,
 `composer.monorepo.json` and its lock, the monorepo QA configurations
 and `e2e/`) are marked so, and the published archive leaves them out.
 
+### Updating the demo's PHP dependencies
+
+Dependabot does not update `demo/backend`: an update has to move both
+Composer files and the monorepo's lock together, and release the demo.
+To raise a dependency, or add one:
+
+1. Make the same change in `backend/composer.json` and
+   `backend/composer.monorepo.json` (`node scripts/validate-versions.mjs`
+   refuses any other difference between them).
+2. Update the lock under the overlay, which points Composer at
+   `composer.monorepo.json`, so `composer.monorepo.lock` moves:
+
+   ```console
+   docker compose exec app composer update <vendor/package> --with-dependencies
+   ```
+
+3. Run the tests and static analysis above, then bump the demo, whose
+   path is `demo/`, after writing its CHANGELOG entry:
+
+   ```console
+   node scripts/bump.mjs vector-demo patch
+   ```
+
+`kinetis/vector` and `kinetis/vector-ai` are the exception: their
+versions follow the packages' own bumps, which `bump.mjs` writes into
+both files ({doc}`releasing`).
+
 ## Migrations
 
 kinetis/migrations records the sha256 of a migration file when it runs

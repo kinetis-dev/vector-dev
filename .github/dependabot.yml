@@ -11,17 +11,22 @@ updates:
     schedule:
       interval: "weekly"
 
-  - package-ecosystem: "composer"
-    directory: "/demo/backend"
-    schedule:
-      interval: "weekly"
+  # No entry for /demo/backend: its composer.json pins kinetis/vector and
+  # kinetis/vector-ai exactly and has no lock, and the lock the monorepo
+  # installs from is composer.monorepo.lock, which belongs to
+  # composer.monorepo.json. An update there changes both files, the lock
+  # under the monorepo's overlay and the demo's version
+  # (docs/contributing.md, "Updating the demo's PHP dependencies").
 
   # The pnpm workspace: the root, @kinetis/vector-ui, the demo frontend
   # and the end-to-end suite share the one root pnpm-lock.yaml, so the
-  # week's updates come as two PRs rather than one per package, each
-  # needing one version bump at most. The test-tooling group lists the
-  # devDependencies scripts/version-policy.mjs exempts from a bump; keep
-  # the two lists the same.
+  # week's updates come as two PRs rather than one per package. A change
+  # to packages/vector-ui/package.json bumps vector-ui and vector, and a
+  # change to demo/frontend/package.json or demo/e2e/package.json bumps
+  # vector-demo, whose path is demo/ (scripts/validate-versions.mjs);
+  # each product needs one bump per PR at most. The test-tooling group
+  # lists the devDependencies scripts/version-policy.mjs exempts from a
+  # bump; keep the two lists the same.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
