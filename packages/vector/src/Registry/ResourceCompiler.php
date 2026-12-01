@@ -1279,10 +1279,6 @@ final class ResourceCompiler
         $slug = $this->childSlug($class, $name, $field->childResource(), $inverse['target']);
         $target = $this->entities[$inverse['target']];
 
-        if ($target['connection'] !== $entity['connection']) {
-            throw ResourceCompileException::field($class, $name, "edits {$inverse['target']} on the \"{$target['connection']}\" connection, but {$entity['class']} lives on \"{$entity['connection']}\"; a repeater saves its rows with the parent in one transaction, so both must share a connection");
-        }
-
         foreach ($field->rowFields() as $row) {
             if (!is_string($row)) {
                 throw ResourceCompileException::field($class, $name, "declares the row field \"{$row->name()}\"; in relationship mode fields() names fields of the child resource");
