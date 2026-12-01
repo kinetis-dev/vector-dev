@@ -76,7 +76,7 @@ the *Trash*, or both.
 **Group by** gathers the rows under a header per value, with the number
 of rows; expand or collapse each group. A resource that summarizes
 columns shows a totals row (a sum, an average, a minimum, a maximum or
-a count) over every record that matches, not just the page.
+a count) over every record that matches, not the page alone.
 
 ## Columns
 

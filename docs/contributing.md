@@ -233,7 +233,7 @@ Psalm enforces it.
 
 ```console
 docker compose exec app composer infection:workers  # the workers' databases, first
-docker compose exec app composer infection          # the demo's src/, about 70 minutes
+docker compose exec app composer infection          # the demo's src/, the longest run
 docker compose exec app composer infection:vector   # Vector's Registry and Query
 docker compose exec app composer infection:queues   # Vector's queue dashboard, src/Queues/
 ```
