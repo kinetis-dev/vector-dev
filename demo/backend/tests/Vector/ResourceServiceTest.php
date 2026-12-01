@@ -9,8 +9,6 @@ use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
@@ -35,8 +33,6 @@ use Kinetis\Vector\Write\ValueConverter;
 final class ResourceServiceTest extends VectorTestCase
 {
     private AdjustablePolicy $policy;
-
-    private ?EntityManager $supportManager = null;
 
     private ScopedCategories $categories;
 
@@ -707,25 +703,6 @@ final class ResourceServiceTest extends VectorTestCase
     private function adminId(): int
     {
         return (int) $this->shop()->table('users')->where('email', '=', 'admin@vector.local')->value('id');
-    }
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }
 

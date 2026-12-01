@@ -7,9 +7,6 @@ namespace App\Tests\Vector;
 use DateTimeImmutable;
 use DateTimeZone;
 use Kinetis\Orm\Date as Day;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Fields\Date;
 use Kinetis\Vector\Fields\DateTime;
 use Kinetis\Vector\Registry\ResourceCompiler;
@@ -28,8 +25,6 @@ final class DateBoundsTest extends VectorTestCase
 {
     use InteractsWithVector;
     use ValidatesInput;
-
-    private ?EntityManager $supportManager = null;
 
     public function testTheCompiledRuleKeepsTodayForEveryCheckToResolve(): void
     {
@@ -184,25 +179,5 @@ final class DateBoundsTest extends VectorTestCase
         $body .= "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"agents.csv\"\r\nContent-Type: text/csv\r\n\r\n{$csv}\r\n--vector--\r\n";
 
         return $this->client->raw('POST', $uri, $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()]);
-    }
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    #[\Override]
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

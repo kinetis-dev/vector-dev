@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\QueryBuilder\Conditions;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Badge;
 use Kinetis\Vector\Testing\InteractsWithVector;
 
@@ -19,8 +16,6 @@ use Kinetis\Vector\Testing\InteractsWithVector;
 final class FilterGroupsTest extends VectorTestCase
 {
     use InteractsWithVector;
-
-    private ?EntityManager $supportManager = null;
 
     public function testAlternativesAreOrdAndGroupsAnded(): void
     {
@@ -91,23 +86,5 @@ final class FilterGroupsTest extends VectorTestCase
             ['or' => [['status' => ['eq' => 'open']], ['stock' => ['lte' => '5']]]],
             Badge::count(['or' => [['status' => 'open'], ['stock' => ['lte' => 5]]]])->toArray()['filter'],
         );
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

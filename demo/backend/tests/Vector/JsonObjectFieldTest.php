@@ -13,10 +13,7 @@ use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Attributes\Resource;
@@ -50,8 +47,6 @@ use stdClass;
 final class JsonObjectFieldTest extends VectorTestCase
 {
     use InteractsWithVector;
-
-    private ?EntityManager $supportManager = null;
 
     #[\Override]
     protected function registerTestDoubles(AppScope $app, Config $config): void
@@ -493,25 +488,6 @@ final class JsonObjectFieldTest extends VectorTestCase
         self::assertIsArray($errors);
         self::assertContains(['replies', 0, 'metadata'], array_column($errors, 'path'), (string) json_encode($errors));
         self::assertSame($stored[$first] === null ? null : self::canonical($stored[$first]), $this->storedReplyMetadata($first), 'nothing was written');
-    }
-
-    #[\Override]
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
     }
 
     /** @return array{0: int, 1: string|null} */

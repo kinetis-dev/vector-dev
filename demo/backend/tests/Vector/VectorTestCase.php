@@ -7,6 +7,8 @@ namespace App\Tests\Vector;
 use Kinetis\AuthJwt\JwtIssuer;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
+use Kinetis\Orm\EntityManager;
+use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Queue\QueueInterface;
@@ -86,6 +88,9 @@ abstract class VectorTestCase extends ApplicationTestCase
     /** @var list<array<string, mixed>> the seeded admin's language, set aside while a test runs */
     private array $asideLanguage = [];
 
+    /** The support database's manager support() opened, closed in tearDown(). */
+    private ?EntityManager $supportManager = null;
+
     /**
      * The demo is a live database that a person may be using in a browser
      * meanwhile: the Languages settings are global, and the seeded admin
@@ -130,6 +135,18 @@ abstract class VectorTestCase extends ApplicationTestCase
     protected function shop(): Query
     {
         return new Query($this->link());
+    }
+
+    /** A builder on the support database (PostgreSQL), through a manager this test opens and tearDown() closes. */
+    protected function support(): Query
+    {
+        if ($this->supportManager === null) {
+            $factories = $this->app->get(OrmFactoryRegistry::class);
+            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
+            $this->supportManager = $factories->factory('support')->open();
+        }
+
+        return $this->supportManager->builder();
     }
 
     /** A builder on the connection Vector's own tables live on. */
@@ -210,6 +227,9 @@ abstract class VectorTestCase extends ApplicationTestCase
 
     protected function tearDown(): void
     {
+        $this->supportManager?->close();
+        $this->supportManager = null;
+
         if ($this->viewerChose) {
             $this->client->put('/vector/preferences', body: ['locale' => null], headers: ['Authorization' => 'Bearer ' . $this->issue(self::VIEWER, true)]);
         }

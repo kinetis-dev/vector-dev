@@ -11,7 +11,6 @@ use Kinetis\Console\CommandArguments;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
 use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Database\VectorDatabase;
@@ -34,8 +33,6 @@ final class DemoSeedCommandTest extends VectorTestCase
     private const array SUPPORT = [
         'support_teams' => true, 'agents' => true, 'labels' => true, 'tickets' => true, 'ticket_label' => false, 'ticket_replies' => true,
     ];
-
-    private ?EntityManager $supportManager = null;
 
     public function testFreshTwiceLeavesTheSameRowsUnderTheSameIds(): void
     {
@@ -88,13 +85,6 @@ final class DemoSeedCommandTest extends VectorTestCase
 
         self::assertSame(0, $this->seed('--fresh')[0]);
         self::assertSame(0, $this->vectorQuery()->table('vector_views')->where('owner_id', '=', '990002')->count());
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 
     /**
@@ -160,14 +150,6 @@ final class DemoSeedCommandTest extends VectorTestCase
     private static function measure(\Closure $table, bool $hasId): array
     {
         return ['count' => $table()->count(), ...($hasId ? ['min' => (int) $table()->min('id'), 'max' => (int) $table()->max('id')] : [])];
-    }
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        $this->supportManager ??= self::service($this->app, OrmFactoryRegistry::class)->factory('support')->open();
-
-        return $this->supportManager->builder();
     }
 
     /**

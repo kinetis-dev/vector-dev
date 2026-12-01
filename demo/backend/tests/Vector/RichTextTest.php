@@ -8,10 +8,7 @@ use App\Domain\Product;
 use App\Domain\Support\Ticket;
 use Kinetis\Cache\DiscoveryContext;
 use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Testing\TestResponse;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
@@ -33,8 +30,6 @@ use Kinetis\Vector\VectorResource;
  */
 final class RichTextTest extends VectorTestCase
 {
-    private ?EntityManager $supportManager = null;
-
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     // --- the document ------------------------------------------------------
@@ -456,25 +451,5 @@ final class RichTextTest extends VectorTestCase
         self::assertInstanceOf(VectorStorage::class, $storage);
 
         return $storage->filesystem();
-    }
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    #[\Override]
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

@@ -11,10 +11,7 @@ use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\DatabaseBridge\ConnectionFactory;
 use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Fields\Id;
 use Kinetis\Vector\Fields\Repeater;
@@ -48,8 +45,6 @@ final class RowRefusalTest extends VectorTestCase
     private const string LINES_INDEX = 'order_lines_quantity_row_refusal';
 
     private const array REPLIES_INDEXES = ['ticket_replies_author_row_refusal', 'support_ticket_replies_author_row_refusal'];
-
-    private ?EntityManager $supportManager = null;
 
     #[\Override]
     protected function registerTestDoubles(AppScope $app, Config $config): void
@@ -183,14 +178,6 @@ final class RowRefusalTest extends VectorTestCase
         }
     }
 
-    #[\Override]
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
-    }
-
     /**
      * @param list<array<string, mixed>> $errors
      * @return list<array{0: mixed, 1: mixed, 2: mixed}> each violation's path, code and message
@@ -309,18 +296,6 @@ final class RowRefusalTest extends VectorTestCase
 
         /** @var list<array<string, mixed>> $errors */
         return $errors;
-    }
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
     }
 }
 

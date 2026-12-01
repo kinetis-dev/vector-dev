@@ -11,10 +11,7 @@ use App\Domain\Support\TicketPriority;
 use App\Domain\Support\TicketStatus;
 use Kinetis\Cache\DiscoveryContext;
 use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Board;
 use Kinetis\Vector\Calendar;
@@ -37,8 +34,6 @@ use Kinetis\Vector\VectorResource;
  */
 final class ListModesTest extends VectorTestCase
 {
-    private ?EntityManager $supportManager = null;
-
     public function testTheTicketsPublishTheirCalendarAndBoard(): void
     {
         $tickets = $this->client->get('/vector/schema/tickets', headers: $this->adminHeaders())->assertOk()->json();
@@ -335,24 +330,6 @@ final class ListModesTest extends VectorTestCase
         self::assertIsArray($created['data']);
 
         return $created['data'];
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 
     /** @return array<string, mixed> the compiled resource */

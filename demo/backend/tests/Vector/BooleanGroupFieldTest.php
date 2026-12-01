@@ -9,10 +9,7 @@ use App\Domain\Product;
 use App\Vector\CustomerResource;
 use Kinetis\Cache\DiscoveryContext;
 use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Database\Connections;
 use Kinetis\Vector\Database\JsonFilter;
@@ -39,8 +36,6 @@ final class BooleanGroupFieldTest extends VectorTestCase
     use ValidatesInput;
 
     private const array CONTACT = ['newsletter' => 'Newsletter', 'acceptsSms' => 'Text message', 'acceptsPost' => 'Post'];
-
-    private ?EntityManager $supportManager = null;
 
     public function testStorageMustMatchTheMode(): void
     {
@@ -465,23 +460,5 @@ final class BooleanGroupFieldTest extends VectorTestCase
         self::assertIsArray($decoded);
 
         return $decoded;
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

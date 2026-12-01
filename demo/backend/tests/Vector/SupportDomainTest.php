@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Support\Ticket;
-use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\EntityManagerRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 
 /**
  * The support desk lives on the PostgreSQL connection "support" while the
@@ -262,26 +259,5 @@ final class SupportDomainTest extends VectorTestCase
         } finally {
             $scope->dispose();
         }
-    }
-
-    private ?EntityManager $supportManager = null;
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

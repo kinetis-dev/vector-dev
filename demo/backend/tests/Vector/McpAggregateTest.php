@@ -7,8 +7,6 @@ namespace App\Tests\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
@@ -43,8 +41,6 @@ final class McpAggregateTest extends VectorTestCase
 
     /** @var array<string, int> A, B, C => customer id */
     private array $customers = [];
-
-    private ?EntityManager $supportManager = null;
 
     #[\Override]
     protected function registerTestDoubles(AppScope $app, Config $config): void
@@ -151,7 +147,6 @@ final class McpAggregateTest extends VectorTestCase
         $this->shop()->table('orders')->where('number', 'LIKE', "{$this->stamp}-%")->delete();
         $this->shop()->table('customers')->where('email', 'LIKE', strtolower("{$this->stamp}-%"))->delete();
         $this->support()->table('tickets')->where('number', 'LIKE', "{$this->stamp}-%")->delete();
-        $this->supportManager = null;
         parent::tearDown();
     }
 
@@ -619,17 +614,6 @@ final class McpAggregateTest extends VectorTestCase
         self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
 
         return $response['result'];
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
     }
 }
 
