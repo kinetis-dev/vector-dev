@@ -105,7 +105,7 @@ final readonly class AcmeCapabilities implements ShellContributorInterface
 
 The name is lowercase letters, digits and dashes, starting with a
 letter, at most 40 characters. A name that is malformed, taken twice, or
-one of the built-in keys (`impersonation`, `queue`, `queues`,
+one of the built-in keys (`audit`, `impersonation`, `queue`, `queues`,
 `failedJobs`, `queueMetrics`, `exportFormats`, `uploads`) stops the
 compile. The answer is always a JSON object, and its key is absent when
 the package is not installed, which is how a UI extension tells
