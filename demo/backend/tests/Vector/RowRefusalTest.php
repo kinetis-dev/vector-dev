@@ -19,7 +19,7 @@ final class RowRefusalTest extends TestCase
 {
     public function testTheKeyNameAloneNamesTheTableAsAWhole(): void
     {
-        // `lines` is declared first: matching anywhere in the message picked it
+        // `lines` is declared first and appears in the message, but not as the key's table: it is not the one
         $plans = [self::plan('notes', 'lines', [['sku' => 'x']]), self::plan('lines', 'order_lines', [['sku' => 'a'], ['sku' => 'lines']])];
 
         self::assertSame(

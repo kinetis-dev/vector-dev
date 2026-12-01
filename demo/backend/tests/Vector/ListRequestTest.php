@@ -78,7 +78,7 @@ final class ListRequestTest extends TestCase
 
     public function testATrailingNewlineIsNotPartOfAnInteger(): void
     {
-        // `$` alone matches before a final newline: these once parsed as 42, -7 and page 5
+        // an integer is digits and nothing after them, a final newline included (`$` alone matches before one)
         foreach (["42\n", "-7\n"] as $cursor) {
             self::assertSame('cursor must be an identifier of this resource.', $this->refusal(['cursor' => $cursor]), json_encode($cursor, JSON_THROW_ON_ERROR));
         }

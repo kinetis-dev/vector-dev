@@ -17,8 +17,8 @@ use Kinetis\Vector\Jobs\RunActionJob;
 use Kinetis\Vector\Store\JobStore;
 
 /**
- * The boundaries a code review found open: a relation's choice list
- * follows the target's own rules, an export is authorized before it is
+ * Boundaries the admin API holds: a relation's choice list follows the
+ * target's own rules, an export is authorized before it is
  * queued, a job runs once, a force delete on a hard-deleting resource
  * deletes, and nothing the admin API answers is kept by a cache. The
  * default policy is replaced by one that refuses exports; the

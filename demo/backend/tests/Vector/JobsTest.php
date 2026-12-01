@@ -337,9 +337,8 @@ final class JobsTest extends VectorTestCase
     }
 
     /**
-     * A failed flush keeps its insert pending in the manager: a row the
-     * database refused once went out again with the next row's flush,
-     * failing that row too, with the first row's reason.
+     * A row the database refuses fails alone: its insert does not go out
+     * again with the next row's flush, so the row after it is written.
      */
     public function testARowTheDatabaseRefusesDoesNotFailTheRowsAfterIt(): void
     {

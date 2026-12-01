@@ -17,8 +17,9 @@ use Opis\JsonSchema\CompliantValidator;
  * `GET /vector/openapi.json` as the seeded admin sees it: a valid
  * OpenAPI 3.1 document whose paths, parameters and bodies say what the
  * descriptor says, cached per identity, behind the `vector` group. The
- * descriptor's own answers are pinned to how they were built before
- * the two endpoints shared {@see \Kinetis\Vector\Http\VisibleResources}.
+ * descriptor's own answers are each resource's as ResourceService
+ * builds it for the viewer, overlaid as
+ * {@see \Kinetis\Vector\Http\VisibleResources} overlays both endpoints.
  */
 final class OpenApiDocumentTest extends VectorTestCase
 {
@@ -197,13 +198,12 @@ final class OpenApiDocumentTest extends VectorTestCase
     }
 
     /**
-     * The descriptor exactly as SchemaController built it itself, before
-     * the overlay moved to VisibleResources, recomputed here from
-     * ResourceService: the whole document's resources and menu, and every
-     * resource's own answer and tag, for the seeded admin in English and
-     * a viewer of the tests' own in Hebrew.
+     * The descriptor recomputed here from ResourceService: the whole
+     * document's resources and menu, and every resource's own answer and
+     * tag, for the seeded admin in English and a viewer of the tests' own
+     * in Hebrew.
      */
-    public function testTheDescriptorIsBuiltAsItWasBeforeTheSharedOverlay(): void
+    public function testTheDescriptorIsEachResourceAsTheServiceBuildsIt(): void
     {
         foreach ([[1, $this->adminHeaders()], [990001, $this->headersIn('he')]] as [$userId, $headers]) {
             $whole = $this->client->get('/vector/schema', headers: $headers)->assertOk();

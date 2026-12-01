@@ -21,11 +21,11 @@ use Kinetis\Vector\Validation\WebUrl;
 use Kinetis\Vector\VectorResource;
 
 /**
- * The boundaries a code review found open: a record reachable by id
- * when its list is not, a relation pointed at a record outside the
- * target's scope, a write whose result the scope no longer lists, the
- * impersonator lost on the way into a job, a unique violation blamed on
- * the wrong field, and a few caps.
+ * Boundaries the admin API holds: a record is reachable by id only
+ * where its list shows it, a relation points only at a record inside the
+ * target's scope, a write whose result the scope no longer lists is
+ * refused, the impersonator rides into a job, a unique violation is
+ * reported on its own field, and a few caps.
  */
 final class ReviewBoundariesTest extends VectorTestCase
 {

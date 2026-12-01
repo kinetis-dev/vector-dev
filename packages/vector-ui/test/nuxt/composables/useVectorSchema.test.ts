@@ -93,7 +93,7 @@ describe('useVectorSchema', () => {
         ])
     })
 
-    // 5: a kinetis/vector from before the metadata bag and shell contributors; 7: a newer one
+    // the contract versions either side of the one this UI reads
     it.each([5, 7])('refuses a descriptor of contract version %i, and keeps none', async (version) => {
         cleanup = endpoint('/vector/schema', { body: { ...descriptor, version } }).unregister
         const { load, loading, schema: loaded } = useVectorSchema()

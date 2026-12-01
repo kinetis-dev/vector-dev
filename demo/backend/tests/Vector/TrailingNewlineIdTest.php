@@ -12,9 +12,9 @@ use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ResourceService;
 
 /**
- * An integer identifier is digits and nothing after them: `$` alone also
- * matches before a final newline, so "42\n" once read as record 42. A
- * route segment reaches the router still percent-encoded, so the newline
+ * An integer identifier is digits and nothing after them, a final
+ * newline included (`$` alone also matches before one): "42\n" names no
+ * record. A route segment reaches the router still percent-encoded, so the newline
  * arrives decoded through a query value, or through the service a route
  * calls with the segment.
  */

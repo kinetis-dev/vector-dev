@@ -97,10 +97,10 @@ final class AuditImpersonationMcpTest extends VectorTestCase
     }
 
     /**
-     * Each start and stop hands out a new access token. Each once lasted
-     * fifteen minutes whatever the token presented had left, so cycling
-     * the two kept an access token alive for ever: past logout, which
-     * revokes only the refresh token, and past the session's end.
+     * Each start and stop hands out a new access token, which expires no
+     * later than the token presented: cycling the two never keeps an
+     * access token alive past logout, which revokes only the refresh
+     * token, or past the session's end.
      */
     public function testImpersonationNeverOutlivesTheTokenThatStartedIt(): void
     {
@@ -133,9 +133,10 @@ final class AuditImpersonationMcpTest extends VectorTestCase
     }
 
     /**
-     * `$` without `D` matches before a trailing newline: "2\n" once named
-     * user 2, and the admin's own id with one slipped past the "already
-     * yourself" check, which compares the text.
+     * An id is digits and nothing after them, a trailing newline included
+     * (`$` without `D` matches before one): "2\n" names no user, and the
+     * admin's own id with one is not a way past the "already yourself"
+     * check, which compares the text.
      */
     public function testAnIdWithATrailingNewlineNamesNoUser(): void
     {
