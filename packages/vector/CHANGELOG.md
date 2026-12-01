@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every entry is cut for its viewer: only resources they may list, only
   records their `scope()` and `view` let them see (one check per
   resource and page), only fields they may see, never a password. An
-  entry of a record that no longer exists is shown with `linked` false,
+  entry of a deleted record is shown with `linked` false,
   and without its changes when its resource overrides `scope()`.
   Entries of no resource follow their feature's own gate, registered in
   `AuditSources`: the queue dashboard's `vector-queues` entries show to
@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A record's audit never shows a password field's change, whatever the
   policy says, and its entries carry `resource` and `recordId`.
 - A revert of an entry that does not exist says *No audit entry*.
-- An audit entry no longer records the resource's updated-at stamp,
+- An audit entry leaves out the resource's updated-at stamp,
   which every save sets: an update lists only what it changed, a create
   keeps its created-at stamp, and a save that changes nothing else
   records no entry.
@@ -301,8 +301,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Enum::make('status')->of(Status::class)` with
   `Select::make('status')->of(Status::class)`; `labels()` and `colors()`
   carry over, and a derived enum property becomes a `Select`. A client
-  reading the descriptor matches `select` instead of `enum`. A select's
-  `searchable()` no longer makes the list's search match its column.
+  reading the descriptor matches `select` instead of `enum`. A select's `searchable()` does not make the list's search
+  match its column.
 - **Breaking:** `HasMany::repeater()`. A has-many edited inside the
   parent's form is a `Repeater` in relationship mode, whose descriptor
   type is `repeater` rather than `hasMany`. Replace
@@ -311,7 +311,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Repeater::make('lines')->relationship('lines', LineResource::class)->fields(['product', 'quantity'])->min(1)->max(50)`,
   and add `->orderBy('position')` over an int child property to let the
   rows be dragged into order. The request body and the rows endpoint
-  are unchanged. A `hasMany` field no longer publishes `repeater`.
+  are unchanged. A `hasMany` field does not publish `repeater`.
 
 ### Fixed
 
@@ -328,7 +328,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   object now passes, and an empty one is refused with `not_blank`, as a
   blank string is.
 - A `KeyValue` key holding a NUL character was stored, a leading or
-  trailing one trimmed away. Such a key is now refused with
+  trailing one trimmed away. Such a key is refused with
   `invalid_key`.
 - The rows endpoint of a relationship repeater loaded at most `max()`
   children, so saving the form deleted every child past `max()`. It now
@@ -416,12 +416,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires `kinetis/framework` `^1.30.0`, whose console answers `--help`
   and `-h` on every command, Vector's included, with the command's usage
   and description, without running it.
-- A queued action's every chunk, and its `finish()`, now run on a request
+- A queued action's every chunk, and its `finish()`, run on a request
   scope of their own (`RunActionJob`, through `JobContext::inFreshScope()`),
   the resource read anew as the admin sees it: a request-scoped cache
-  filled during one chunk is no longer what the next one sees.
+  filled during one chunk is not what the next one sees.
 - `vector:install-ui` installs `@kinetis/vector-ui` 0.14.0 by default,
-  the release that clears SonarQube findings in the assistant's drawer.
+  the release that clears static analysis findings in the assistant's drawer.
 
 ### Fixed
 
@@ -478,7 +478,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the stdout/stderr split are unchanged. This changes public
   constructors:
   - `ListCommand(ProjectRoot $projectRoot, Output $output)`: the
-    `$output` stream is now an `Output`.
+    `$output` stream is an `Output`.
   - `PruneFilesCommand(FilePruner, VectorStorage, Output $output)`:
     the `$output` and `$errors` streams become one `Output`.
   - `Queues\Console\PruneMetricsCommand(JobMetricsStore, MetricsClock,
@@ -522,7 +522,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are unchanged.
 - The tar reader, HTTPS tarball source, `vector:install-ui` usage checks
   and the queue dashboard's query parsing are restructured to clear
-  SonarQube complexity findings. Their checks, order and messages are
+  static analysis complexity findings. Their checks, order and messages are
   unchanged.
 
 ## [0.14.2] - 2026-11-08
@@ -538,7 +538,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The check that a repeater row is an object of field values is split in
-  two, so Psalm 7.1 no longer reads the row as an empty array after it.
+  two, so Psalm 7.1 does not read the row as an empty array after it.
   The rows it accepts and the `type_mismatch` it reports are unchanged.
 - `vector:install-ui` installs `@kinetis/vector-ui` 0.12.1 by default,
   the release that requires Tiptap `^3.33.0`.
@@ -682,7 +682,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `kinetis vector:install` publishes the migrations only, then notes
   when the served admin UI is missing, has no `vector-bundle.json`, or is
   not the pinned release.
-- The hosted bundle is no longer part of this package: it ships inside
+- The hosted bundle is not part of this package: it ships inside
   `@kinetis/vector-ui`, and `vector:install-ui` installs it.
 - Requires `ext-zlib` and `ext-openssl`.
 
@@ -726,7 +726,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the upload answers `403`. The UI's inputs send the id of the record
   they edit; a client of its own that uploads while editing must send
   `record` too, or the account needs create permission. A rich-text
-  field's image field no longer needs to be on a form itself.
+  field's image field does not need to be on a form itself.
 - Ships the `@kinetis/vector-ui` 0.10.3 hosted bundle, whose upload
   inputs send that `record` part.
 
@@ -787,7 +787,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value, a value too long for its column) stayed pending in the entity
   manager, so the next row's write sent it again and failed with that
   row's reason, up to the next hundred rows. A refused row's pending
-  changes are now discarded before the next row.
+  changes are discarded before the next row.
 - The descriptor published each resource's `primaryKey.column`, the
   key's database column, which its JSON schema does not declare and no
   client reads; every other column it already leaves out. The key is
@@ -809,9 +809,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An integer identifier, list cursor, `page`, `perPage` or integer
-  value no longer accepts a trailing newline: `"42\n"` read as `42`,
-  because the patterns ended in `$` without the `D` modifier. It is now
-  refused like any other non-integer: 404 for a record, job,
+  value does not accept a trailing newline: `"42\n"` is refused like
+  any other non-integer, because the patterns end in `$` with the `D`
+  modifier. The answer is 404 for a record, job,
   notification, view or history entry, 422 for a list parameter or a
   field value.
 - Ships the `@kinetis/vector-ui` 0.10.2 hosted bundle, with its keyboard
@@ -871,11 +871,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `ListRequest::fromQueryParams()` takes a caller's `perPageCap` only as a
-  tighter bound: a cap above the resource's `maxPerPage()` no longer raises
+  tighter bound: a cap above the resource's `maxPerPage()` does not raise
   the page size a request may ask for.
 - Two compile refusals read correctly: a badge without a color says
-  "color", and a repeater naming a field its rows cannot write no longer
-  puts "a" before the child's label ("not a writable field of Order
+  "color", and a repeater naming a field its rows cannot write puts no "a"
+  before the child's label ("not a writable field of Order
   line").
 
 ## [0.9.5] - 2026-10-19
