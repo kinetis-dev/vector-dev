@@ -24,7 +24,12 @@ migration per table, each under its own timestamp: `vector_settings`,
 `vector_queue_metrics`. It is idempotent. A later change to Vector's
 tables ships as a new migration with a later timestamp:
 `vector_write_origin` adds the `origin` column to the action log and the
-audit trail ({doc}`audit`). After an upgrade, follow
+audit trail; `vector_audit_browse` and `vector_audit_resource_index` add
+the indexes the audit page reads through ({doc}`audit`);
+`vector_jobs_status_index` indexes jobs by status and last update;
+`vector_listing_indexes` indexes the jobs and notifications lists; and `vector_views_default_unique` keeps one
+default view per user and resource, and one shared default per
+resource. After an upgrade, follow
 [Upgrading](deployment.md#upgrading).
 
 `vector:install-ui` installs the hosted admin UI into `public/vector/ui`:
