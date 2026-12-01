@@ -134,7 +134,10 @@ final class JobsTest extends VectorTestCase
 
             $preview = $this->imports('products')->importPreview($csv)->assertOk()->json();
             self::assertSame(['SKU' => 'sku', 'Category' => 'category', 'Tags' => 'tags'], $preview['mapping']);
-            $this->assertResult(['created' => 0, 'updated' => 3, 'failed' => 0], $this->import($csv, $preview['mapping'], 'update', 'sku'));
+            // an update import counts its rows as a create import does: every row processed, out of the file's total
+            $this->assertResult(['created' => 0, 'updated' => 3, 'failed' => 0], $this->import($csv, $preview['mapping'], 'update', 'sku'))
+                ->assertJsonPath('data.processed', 3)
+                ->assertJsonPath('data.total', 3);
 
             foreach ($products as $product) {
                 self::assertSame((int) $product['category_id'], (int) (new Query($link))->table('products')->where('id', '=', (int) $product['id'])->value('category_id'));
