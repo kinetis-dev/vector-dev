@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use Kinetis\AuthJwt\JwtIssuer;
+use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
+use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManager;
+use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
@@ -198,6 +201,12 @@ abstract class VectorTestCase extends ApplicationTestCase
         self::assertIsArray($decoded);
 
         return $decoded;
+    }
+
+    /** The demo's entity metadata as the application compiles it, for a resource compiled outside the registry. */
+    protected static function compiledMetadata(): MetadataRegistry
+    {
+        return MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
     }
 
     /** A builder on the connection Vector's own tables live on. */

@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Support\Ticket;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\BelongsTo;
@@ -82,7 +79,7 @@ final class DependentChoicesTest extends VectorTestCase
 
     public function testADependencyNamesAFieldOfTheFormAndAPropertyOfTheTarget(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $noField = new #[Resource(Ticket::class, slug: 'dependent-tickets')] class extends VectorResource {
             public function fields(): array
             {

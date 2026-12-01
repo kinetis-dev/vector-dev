@@ -7,10 +7,8 @@ namespace App\Tests\Vector;
 use App\Domain\Customer;
 use App\Domain\Order;
 use App\Domain\OrderLine;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Orm\Attributes\BelongsTo;
 use Kinetis\Orm\Attributes\Entity;
@@ -382,7 +380,7 @@ final class RepeaterTest extends VectorTestCase
 
     public function testARepeaterNeedsAnOwnedRelationAndEveryRequiredField(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         // a customer's orders are not owned: an order outlives a change to its customer
         $notOwned = new #[Resource(Customer::class, slug: 'repeating-customers')] class extends VectorResource {
             public function fields(): array

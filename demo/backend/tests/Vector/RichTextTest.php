@@ -6,9 +6,6 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use App\Domain\Support\Ticket;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Testing\TestResponse;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
@@ -396,7 +393,7 @@ final class RichTextTest extends VectorTestCase
     /** @return array<string, mixed> */
     private static function compile(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $compiled = (new ResourceCompiler($metadata, [$resource::class]))->compile();
 
         return array_values($compiled)[0];

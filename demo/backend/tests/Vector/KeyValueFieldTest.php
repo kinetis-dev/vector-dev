@@ -6,9 +6,6 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use App\Domain\Support\Ticket;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Id;
@@ -109,7 +106,7 @@ final class KeyValueFieldTest extends VectorTestCase
 
     public function testItIsAJsonColumnThatIsNeitherSortedNorFiltered(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $sorted = new #[Resource(Product::class, slug: 'kv-sorted')] class extends VectorResource {
             public function fields(): array
             {

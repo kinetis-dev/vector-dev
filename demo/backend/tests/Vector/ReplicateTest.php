@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Tag;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Fields\Id;
@@ -37,7 +34,7 @@ final class ReplicateTest extends VectorTestCase
     {
         $this->client->get('/vector/schema/products', headers: $this->adminHeaders())->assertOk()->assertJsonPath('replicable', true);
 
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $once = new #[Resource(Tag::class, slug: 'one-off-tags')] class extends VectorResource {
             public function fields(): array
             {

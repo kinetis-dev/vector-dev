@@ -9,9 +9,6 @@ use App\Domain\Support\AgentRole;
 use App\Domain\Support\Ticket;
 use App\Domain\Support\TicketPriority;
 use App\Domain\Support\TicketStatus;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Board;
 use Kinetis\Vector\Calendar;
@@ -335,7 +332,7 @@ final class ListModesTest extends VectorTestCase
     /** @return array<string, mixed> the compiled resource */
     private function compile(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return array_values((new ResourceCompiler($metadata, [$resource::class]))->compile())[0];
     }

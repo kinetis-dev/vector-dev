@@ -8,12 +8,9 @@ use App\Auth\DemoActor;
 use App\Domain\Product;
 use App\Domain\Support\Ticket;
 use App\Domain\Support\TicketReply;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Attributes\Resource;
@@ -55,7 +52,7 @@ final class JsonObjectFieldTest extends VectorTestCase
         $registry = $app->get(VectorRegistry::class);
         self::assertInstanceOf(VectorRegistry::class, $registry);
         $data = $registry->toArray();
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         // each on its own: two resources over one entity in one compile would ask which one relations link to
         foreach ([[ObjectTickets::class], [RequiredObjectTickets::class], [RepliedTickets::class, ObjectReplies::class]] as $classes) {
@@ -178,7 +175,7 @@ final class JsonObjectFieldTest extends VectorTestCase
     /** A resource with no fields of its own derives a JSON field for a property that keeps objects. */
     public function testADerivedFieldOfAStdClassPropertyIsJson(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $derived = new #[Resource(Product::class, slug: 'derived-object-products')] class extends VectorResource {};
         $field = array_column((new ResourceCompiler($metadata, [$derived::class]))->compile()['derived-object-products']['fields'], null, 'name')['attributes'];
 

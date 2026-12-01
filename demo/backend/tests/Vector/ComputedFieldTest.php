@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\OrderLine;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
@@ -283,7 +280,7 @@ final class ComputedFieldTest extends VectorTestCase
     /** @return array<string, array<string, mixed>> slug => compiled resource */
     private static function compile(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class]))->compile();
     }

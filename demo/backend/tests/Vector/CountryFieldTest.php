@@ -6,9 +6,6 @@ namespace App\Tests\Vector;
 
 use App\Domain\CustomerProfile;
 use App\Domain\Product;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Country;
@@ -165,7 +162,7 @@ final class CountryFieldTest extends VectorTestCase
     /** @return array<string, mixed> */
     private function compile(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class]))->compile()['country-profiles'];
     }

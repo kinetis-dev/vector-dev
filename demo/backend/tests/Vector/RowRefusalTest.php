@@ -6,12 +6,9 @@ namespace App\Tests\Vector;
 
 use App\Domain\Support\Ticket;
 use App\Vector\Support\TicketReplyResource;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\DatabaseBridge\ConnectionFactory;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Fields\Id;
 use Kinetis\Vector\Fields\Repeater;
@@ -53,7 +50,7 @@ final class RowRefusalTest extends VectorTestCase
         $registry = $app->get(VectorRegistry::class);
         self::assertInstanceOf(VectorRegistry::class, $registry);
         $data = $registry->toArray();
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext($this->projectRoot())->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $classes = array_values(array_unique(array_column($data['resources'], 'class')));
         $data['resources']['row-refusal-tickets'] = (new ResourceCompiler($metadata, [...$classes, RowRefusalTickets::class]))->compile()['row-refusal-tickets'];
         $app->instance(VectorRegistry::class, VectorRegistry::fromArray($data));

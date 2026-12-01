@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Product;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Id;
@@ -43,7 +40,7 @@ final class SearchResultTest extends VectorTestCase
 
     public function testTheFieldsMustSuitTheirPlace(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $subtitle = new #[Resource(Product::class, slug: 'search-products')] class extends VectorResource {
             public function fields(): array
             {

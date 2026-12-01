@@ -8,9 +8,6 @@ use App\Domain\Product;
 use App\Domain\ProductStatus;
 use App\Vector\ProductResource;
 use App\Vector\Support\TicketResource;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Database\Connections;
 use Kinetis\Vector\Database\JsonFilter;
@@ -417,7 +414,7 @@ final class SelectFieldTest extends VectorTestCase
     /** @return array<string, mixed> */
     private function compileProducts(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class]))->compile()['select-products'];
     }

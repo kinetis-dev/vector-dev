@@ -6,10 +6,8 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use App\Domain\ProductStatus;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManagerRegistry;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
@@ -338,7 +336,7 @@ final class JsonRepeaterTest extends VectorTestCase
     /** @return array<string, mixed> */
     private function compileProducts(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class]))->compile()['json-repeater-products'];
     }

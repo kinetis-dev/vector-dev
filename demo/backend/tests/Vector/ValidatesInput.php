@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Auth\DemoActor;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Container\RequestScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Registry\ResourceCompiler;
@@ -30,7 +27,7 @@ trait ValidatesInput
     /** @return array<string, mixed> the compiled resource */
     private function compiled(VectorResource $resource, string $slug): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class]))->compile()[$slug];
     }

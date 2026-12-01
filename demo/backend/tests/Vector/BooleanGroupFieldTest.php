@@ -7,9 +7,6 @@ namespace App\Tests\Vector;
 use App\Domain\CustomerProfile;
 use App\Domain\Product;
 use App\Vector\CustomerResource;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Database\Connections;
 use Kinetis\Vector\Database\JsonFilter;
@@ -411,7 +408,7 @@ final class BooleanGroupFieldTest extends VectorTestCase
      */
     private function compile(VectorResource $resource, string ...$others): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class, ...array_values($others)]))->compile()['flag-profiles'];
     }
