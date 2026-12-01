@@ -53,7 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same `Cache-Control` (`private, no-cache`) as the `200` it
   revalidates.
 - A resource whose entity identifier the database does not generate is
-  creatable only when a field supplies it.
+  creatable only when a field supplies the identifier or its property
+  has a default.
 - Compiling a resource refuses a password field as the resource's title, or
   one that is sortable,
   filterable, searchable, inline-editable or shown on the list or detail
