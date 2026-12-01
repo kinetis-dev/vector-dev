@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A migration is published by `kinetis vector-ai:install`:
+  `vector_ai_approvals_sweep` (indexes on `vector_ai_approvals (status,
+  expires_at)` and `(status, decided_at)`, which the sweeps of
+  `vector-ai:approvals:prune` filter on, and the removal of the actor
+  index and of the `conversation_id` and `arguments_hash` columns, which
+  nothing reads).
+- A Bedrock call is bounded by its feature's deadline: `AiTransports`
+  builds one signing client per region and deadline
+  (`VECTOR_AI_TIMEOUT`, and each shorter `Feature::timeout()`), and
+  `AiTransports::bedrock()` takes the deadline.
+- `kinetis/vector-ai` declares `kinetis/authorization` ^1.0.9 and pins
+  `kinetis/mcp` to `~1.10.0`: its tool-argument binding copies that
+  release's dispatcher, so a new minor release is compared with the copy
+  first.
+- `PackageBootstrap` binds the `UsageClock` the `UsageLedger` stamps and
+  counts today's spend by, because the container cannot build the clock's
+  optional closure.
+- `PUT` and `DELETE /vector/ai/credentials` answer with
+  `Cache-Control: no-store`.
+- `RewriteStore::deleteEnded()` takes no argument and removes, in one
+  statement, the rewrite rows of every job that is not queued or
+  running, a job gone from `vector_jobs` included.
+- The documentation says that a provider name cannot be `default`.
+
+### Fixed
+
+- An action proposal the policy would refuse is refused when it is proposed
+  (`NOT_PERMITTED`): a `vector_run_action` proposal needs an action the
+  resource has and whose `runAction` the policy grants the user.
+- The assistant's failure is logged without its exception, its message
+  or its trace, in every environment.
+
 ## [0.7.0] - 2026-11-29
 
 ### Changed

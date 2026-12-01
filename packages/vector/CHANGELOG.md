@@ -7,6 +7,132 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `kinetis vector:jobs:prune --days=<n>` deletes the finished jobs (done
+  or failed, with the file an export left in the row) last updated more
+  than that many days ago, a thousand rows a statement. A queued or
+  running job is never deleted, and `--days` (1 to 36500) has no
+  default: run it from a scheduler.
+- `GET /vector/r/{resource}/{id}/audit` answers `hasMore`, true when the
+  record has older entries than the latest it lists.
+- `Kinetis\Vector\Testing\ResourceClient::import()` and
+  `importPreview()` upload a CSV to the import endpoints from a test.
+  `import()` takes the column-to-field mapping, a mode (`create`,
+  `update` or `upsert`) and the field an update or upsert finds records
+  by; `upload()` and both new methods send a multipart form the way a
+  browser does.
+- `ListRequest::MAX_PAGE` (10000): a list asking for a deeper `page` is
+  refused with a message that a cursor pages further.
+- Impersonation starts and stops are recorded in the audit as
+  `vector-impersonation` entries (the impersonated user is the record),
+  written before the credential changes, so no impersonation goes
+  unrecorded. They show to whoever the audit policy lets browse the
+  audit.
+
+### Changed
+
+- Three migrations are published by `kinetis vector:install`:
+  `vector_jobs_status_index` (an index on `vector_jobs (status,
+  updated_at)` that the reaper and `vector:jobs:prune` read through),
+  `vector_views_default_unique` (unique keys that hold at most one
+  default view per user and resource and one shared default per
+  resource, over generated columns; a duplicate default keeps only its
+  newest view) and `vector_listing_indexes` (`vector_jobs (actor_id,
+  id)` and `vector_notifications (owner_id, id)`, which serve the jobs
+  list and the inbox without a sort, and the removal of the
+  `vector_jobs` actor and creation time index nothing reads).
+- A CSV export writes a `belongsTo` as the related key and a
+  `manyToMany` as the keys it holds, `a|b|c`, the form an import reads
+  back, and a sorted export keeps the list's order, the key last. An
+  import leaves a cell that is empty out of the record, a `manyToMany`
+  cell included, so an update keeps what the record holds.
+- The audit's `origin` column is always written and read: the migration
+  that adds it ships with the package.
+- `GET /vector/schema` and the OpenAPI document answer a `304` with the
+  same `Cache-Control` (`private, no-cache`) as the `200` it
+  revalidates.
+- A resource whose entity identifier the database does not generate is
+  creatable only when a field supplies it.
+- Compiling a resource refuses a password field as the resource's title, or
+  one that is sortable,
+  filterable, searchable, inline-editable or shown on the list or detail
+  view (each would read the stored value back); a currency field that
+  allows no currency; a field rule whose class is not a framework
+  constraint; a money field whose `currencyField` is not a usable currency
+  field, whatever views it is on; a rich-text feature that is neither built
+  in nor an extension
+  name; a widget width other than 3, 4, 6 or 12; and a slug that is not
+  kebab-case (letters and digits, single dashes between them).
+- `Badge` refuses a filter value that is not a text, a number or a
+  boolean, and `Repeater::min()` and `max()` refuse a bound below 0 and
+  below 1, each with an `InvalidArgumentException`.
+- A resource definition is read without calling its constructor, so a
+  resource may take dependencies the request container builds.
+- `Kinetis\Vector\RichText\Document::knows()` is removed.
+- The install commands take the project root and the configuration the
+  container binds, and a `VECTOR_UI_REGISTRY` check is left to
+  `HttpsTarballSource`.
+- `kinetis/vector` declares `psr/log` ^3.0, which its own code names.
+- `kinetis vector:list` shows `-` for an empty or absent value.
+- Internal: the repeater's cross-connection check in `ResourceCompiler`
+  is dropped. The ORM already refuses a relationship that spans two
+  connections, so the check was unreachable; no behavior changes.
+- Internal: records, a synchronous action's selection, a bulk update, a
+  changeset and a batch are read and loaded at once rather than one at a
+  time; each resource is worked out once per request as the user sees
+  it; the stall threshold is read once per jobs list; a resource's audit
+  trail is read once for all its file fields when pruning; and each
+  image key of a document is asked about once. The answers are
+  unchanged.
+- The documentation says that a published or committed migration is
+  immutable and how the demo recovers from a checksum mismatch, lists
+  every migration `vector:install` publishes, the queue package floors
+  `composer.json` requires, the `audit` capability among the built-in
+  capability keys, the queue dashboard's two environment keys, the shape
+  of a write hook's input for each kind of write and the window between
+  a write and its audit entry, and that a password cannot be a
+  resource's title.
+
+### Fixed
+
+- A job whose resource, action or actor cannot be resolved when it runs
+  ends failed with the reason, rather than queued forever: the job's
+  title and everything its body resolves are resolved after its row is
+  claimed. A failure to record the failure, or to notify, is logged, and
+  the job's own failure is what is rethrown.
+- A create-only import reports its progress every hundred rows, as an
+  update does.
+- A many-to-many input naming more identifiers than the target's
+  `bulkLimit()` is refused as `too_many_entries` before any is read, and a
+  relation input that resolves chosen records refuses more than that limit
+  rather than cutting them short at 100.
+- A relationship repeater whose record holds more rows than its `max()`
+  is refused with `count_out_of_range` on a save and with a message from
+  its rows endpoint, before any of the rows is loaded as a record.
+- An XLSX export larger than a job file holds is refused before it is
+  read back, as a CSV export is, and a job file holds at most 12 MiB
+  less 3 bytes, the most whose base64 fits the job's `MEDIUMBLOB`
+  column.
+- A field that reads a hidden field, through a computed value, a
+  condition (shown, required or disabled by it) or a `belongsTo` whose
+  choices depend on it, is hidden with it, and so is whatever reads that
+  field in turn.
+- The preference key cap is checked in the transaction that writes,
+  after the account's rows are locked, so two writes of one account
+  cannot together pass it.
+- Saved-view defaults are cleared and written in one transaction, held
+  by the unique keys of the `vector_views_default_unique` migration.
+- A never-saved settings flag group starts with every flag off, an
+  object of `false` values rather than `null`.
+- A date-only upper bound of `between` reaches the end of its day in a
+  list's JSON selection as it does in the query string.
+- A rich-text value stored as HTML that holds an image, a rule or a table
+  counts as content, as it does in a document, so it is not blank.
+- A write is read back before it is logged, so a failed read leaves
+  neither the log nor the audit entry.
+- Audit entries recorded at the same moment are pruned lowest id first.
+
 ## [0.22.0] - 2026-11-29
 
 ### Added

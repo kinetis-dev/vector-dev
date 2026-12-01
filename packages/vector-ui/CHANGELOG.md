@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The record's audit links to the full audit page, filtered to the
+  record, whenever the server says it holds older entries (`hasMore`)
+  rather than when 100 are shown. `useVectorResource().audit()` answers
+  `{ data, hasMore }`.
+- The search shortcut shown in the app bar is the `shell.searchShortcut`
+  message, `Ctrl+K` or `Strg+K` by locale, where the Command key is not
+  the platform's.
+
+### Changed
+
+- Repeater rows are dragged with the shared pointer drag, which also
+  works by touch, instead of the browser's own drag and drop.
+- A failure that carries no Kinetis error shape shows the translated
+  `common.serverRejected` message, not the client's own error text.
+- A violation shown alone starts with a capital letter, as one shown on
+  its field does.
+- The application root's head owns the page's language and direction:
+  `lang` and `dir` follow the current locale.
+- The descriptor types mark the members the server always sends as
+  required, an audit entry's `changes` hold bare values for a create,
+  and `primaryKey` has no `column`.
+- The `nuxt` peer dependency is `^4.6.4`.
+- The unused message keys `common.close`, `common.loading` and
+  `queues.id` are removed from every locale.
+- Internal: the resize limits of the crop box are one argument and the
+  editors compare their echo with the last emitted value. No behavior
+  changes.
+
+### Fixed
+
+- The session is kept when a renewal fails for a network error, a server
+  error or a throttle (`429`); only another client error (`4xx`) ends
+  it, and the next request tries again.
+- A streaming assistant turn stops when the conversation is forgotten,
+  and a whole-answer request is aborted with it.
+- A search, a view delete, a mark-all-read and a download that fail
+  report the failure instead of failing silently, and a download's file
+  name is read in full from `Content-Disposition`.
+- The list stays usable when its preferences or saved views fail to load
+  or a view delete fails, an inline edit is validated before it is
+  saved, and an inline violation is labelled with the field's label
+  rather than its name.
+- A slower answer does not replace a newer one in the relation panel,
+  the filter bar's relation options, the image cell and the inbox.
+- Signing out forgets the inbox and the impersonator.
+- The switch, flag group and key-value inputs apply the field's rules.
+- A pattern rule with the `x` modifier is left to the server rather than
+  read with its whitespace literally.
+- A record id is encoded in the audit link, and the settings page keeps
+  its errors per group.
+- The column manager's checkboxes carry the column's label as their
+  accessible name.
+
 ## [0.19.0] - 2026-11-29
 
 ### Added
