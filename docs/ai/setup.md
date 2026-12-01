@@ -47,7 +47,7 @@ keys, read once at boot. A value that cannot work stops the boot,
 naming its key.
 
 ```ini
-VECTOR_AI_PROVIDERS=openai,bedrock              # names: 1-40 of a-z, 0-9 and -
+VECTOR_AI_PROVIDERS=openai,bedrock              # names: 1-40 of a-z, 0-9 and -, and not default
 VECTOR_AI_<NAME>_TYPE=openai|anthropic|openai-like|ollama|bedrock|fake
 VECTOR_AI_<NAME>_BASE_URL=https://...           # openai-like and ollama
 VECTOR_AI_<NAME>_KEY=...                        # optional; else an administrator stores one
