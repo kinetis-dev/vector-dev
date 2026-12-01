@@ -25,43 +25,56 @@ final class StalledJobsTest extends VectorTestCase
     {
         $this->client->get('/vector/settings/jobs', headers: $this->adminHeaders())->assertOk()->assertJsonPath('data.values.stalledAfterMinutes', StalledJobs::DEFAULT_MINUTES);
 
-        $store = $this->app->createRequestScope()->get(JobStore::class);
-        self::assertInstanceOf(JobStore::class, $store);
-        $id = $store->create('action', 'products', 'reprice-products', '1');
-        self::assertTrue($store->start($id));
+        $scope = $this->app->createRequestScope();
 
         try {
-            $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())->assertOk()->assertJsonPath('data.status', 'running');
+            $store = $scope->get(JobStore::class);
+            self::assertInstanceOf(JobStore::class, $store);
+            $id = $store->create('action', 'products', 'reprice-products', '1');
+            self::assertTrue($store->start($id));
 
-            $this->silentFor($id, 40);
-            $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())->assertOk()->assertJsonPath('data.status', 'stalled');
-            $listed = $this->client->get('/vector/jobs', headers: $this->adminHeaders())->assertOk()->json();
-            self::assertIsArray($listed);
-            self::assertSame('stalled', array_column($listed['data'], 'status', 'id')[$id]);
-            self::assertSame('running', $this->vectorQuery()->table('vector_jobs')->select('status')->where('id', '=', $id)->first()['status'] ?? null, 'answered as stalled, stored as running');
+            try {
+                $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())->assertOk()->assertJsonPath('data.status', 'running');
 
-            // an admin allows longer: the same silence is still running
-            $this->client->request('PUT', '/vector/settings/jobs', body: ['stalledAfterMinutes' => 60], headers: $this->adminHeaders())->assertOk();
-            $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())->assertOk()->assertJsonPath('data.status', 'running');
-            $this->client->request('PUT', '/vector/settings/jobs', body: ['stalledAfterMinutes' => 0], headers: $this->adminHeaders())->assertValidationError('stalledAfterMinutes');
+                $this->silentFor($id, 40);
+                $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())->assertOk()->assertJsonPath('data.status', 'stalled');
+                $listed = $this->client->get('/vector/jobs', headers: $this->adminHeaders())->assertOk()->json();
+                self::assertIsArray($listed);
+                self::assertSame('stalled', array_column($listed['data'], 'status', 'id')[$id]);
+                self::assertSame('running', $this->vectorQuery()->table('vector_jobs')->select('status')->where('id', '=', $id)->first()['status'] ?? null, 'answered as stalled, stored as running');
 
-            // the reaper closes what is stalled under the current setting, and nothing else
-            $stalled = $this->app->createRequestScope()->get(StalledJobs::class);
-            self::assertInstanceOf(StalledJobs::class, $stalled);
-            self::assertSame(60, $stalled->minutes());
-            self::assertSame(0, $stalled->reap());
+                // an admin allows longer: the same silence is still running
+                $this->client->request('PUT', '/vector/settings/jobs', body: ['stalledAfterMinutes' => 60], headers: $this->adminHeaders())->assertOk();
+                $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())->assertOk()->assertJsonPath('data.status', 'running');
+                $this->client->request('PUT', '/vector/settings/jobs', body: ['stalledAfterMinutes' => 0], headers: $this->adminHeaders())->assertValidationError('stalledAfterMinutes');
 
-            $this->silentFor($id, 61);
-            self::assertSame(1, $stalled->reap());
-            $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())
-                ->assertOk()
-                ->assertJsonPath('data.status', 'failed');
-            $row = $this->vectorQuery()->table('vector_jobs')->select('failure', 'finished_at')->where('id', '=', $id)->first();
-            self::assertIsArray($row);
-            self::assertStringContainsString('60 minutes', (string) $row['failure']);
-            self::assertNotNull($row['finished_at']);
+                // the reaper closes what is stalled under the current setting, and nothing else
+                $reaper = $this->app->createRequestScope();
+
+                try {
+                    $stalled = $reaper->get(StalledJobs::class);
+                    self::assertInstanceOf(StalledJobs::class, $stalled);
+                    self::assertSame(60, $stalled->minutes());
+                    self::assertSame(0, $stalled->reap());
+
+                    $this->silentFor($id, 61);
+                    self::assertSame(1, $stalled->reap());
+                } finally {
+                    $reaper->dispose();
+                }
+
+                $this->client->get("/vector/jobs/{$id}", headers: $this->adminHeaders())
+                    ->assertOk()
+                    ->assertJsonPath('data.status', 'failed');
+                $row = $this->vectorQuery()->table('vector_jobs')->select('failure', 'finished_at')->where('id', '=', $id)->first();
+                self::assertIsArray($row);
+                self::assertStringContainsString('60 minutes', (string) $row['failure']);
+                self::assertNotNull($row['finished_at']);
+            } finally {
+                $this->vectorQuery()->table('vector_jobs')->where('id', '=', $id)->delete();
+            }
         } finally {
-            $this->vectorQuery()->table('vector_jobs')->where('id', '=', $id)->delete();
+            $scope->dispose();
         }
     }
 

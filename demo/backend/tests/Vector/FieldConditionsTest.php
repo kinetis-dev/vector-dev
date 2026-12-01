@@ -92,18 +92,24 @@ final class FieldConditionsTest extends VectorTestCase
 
         $app = $this->app;
         self::assertInstanceOf(\Kinetis\Container\AppScope::class, $app);
-        $input = $app->createRequestScope()->get(FieldInput::class);
-        self::assertInstanceOf(FieldInput::class, $input);
-
-        $quiet = $input->validate($fields, ['notify' => false, 'email' => 'ignored@example.com', 'copies' => 5]);
-        self::assertNull($quiet['email'], 'hidden: the value sent is not taken');
-        self::assertSame(1, $quiet['copies'], 'disabled: the default stands');
+        $scope = $app->createRequestScope();
 
         try {
-            $input->validate($fields, ['notify' => true]);
-            self::fail('email is required while notify is on');
-        } catch (\Kinetis\Validation\Exception\ValidationException $e) {
-            self::assertSame([['email']], array_map(static fn ($v): array => $v->path, $e->violations));
+            $input = $scope->get(FieldInput::class);
+            self::assertInstanceOf(FieldInput::class, $input);
+
+            $quiet = $input->validate($fields, ['notify' => false, 'email' => 'ignored@example.com', 'copies' => 5]);
+            self::assertNull($quiet['email'], 'hidden: the value sent is not taken');
+            self::assertSame(1, $quiet['copies'], 'disabled: the default stands');
+
+            try {
+                $input->validate($fields, ['notify' => true]);
+                self::fail('email is required while notify is on');
+            } catch (\Kinetis\Validation\Exception\ValidationException $e) {
+                self::assertSame([['email']], array_map(static fn ($v): array => $v->path, $e->violations));
+            }
+        } finally {
+            $scope->dispose();
         }
     }
 

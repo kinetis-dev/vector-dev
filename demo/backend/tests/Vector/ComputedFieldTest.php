@@ -246,8 +246,13 @@ final class ComputedFieldTest extends VectorTestCase
         };
         $descriptor = new ResourceDescriptor(self::compile($resource)['computed-lines']);
         $scope = $this->app->createRequestScope();
-        $serializer = $scope->get(RowSerializer::class);
-        $scope->dispose(); // the record has no JSON column, so the serializer never reads a connection
+
+        try {
+            $serializer = $scope->get(RowSerializer::class);
+        } finally {
+            $scope->dispose(); // the record has no JSON column, so the serializer never reads a connection
+        }
+
         self::assertInstanceOf(RowSerializer::class, $serializer);
         $serialize = static function (mixed $value) use ($resource, $descriptor, $serializer): array {
             $resource->value = $value;

@@ -41,12 +41,16 @@ final class QueueMetricsStoreFailureTest extends MetricsTestCase
     public function testTheListenerSwallowsAndLogsAFailedWrite(): void
     {
         $scope = $this->app->createRequestScope();
-        $listener = $scope->get(RecordJobMetrics::class);
-        self::assertInstanceOf(RecordJobMetrics::class, $listener);
 
-        // returns normally: nothing reaches the dispatcher, so nothing reaches the worker
-        $listener->succeeded(new JobSucceeded(OtherJob::class, 'qa-mail', 1, 5.0));
-        $scope->dispose();
+        try {
+            $listener = $scope->get(RecordJobMetrics::class);
+            self::assertInstanceOf(RecordJobMetrics::class, $listener);
+
+            // returns normally: nothing reaches the dispatcher, so nothing reaches the worker
+            $listener->succeeded(new JobSucceeded(OtherJob::class, 'qa-mail', 1, 5.0));
+        } finally {
+            $scope->dispose();
+        }
 
         self::assertCount(1, $this->down->statements, 'the write was attempted');
         $warnings = $this->logger->at('warning');
