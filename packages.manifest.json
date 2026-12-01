@@ -16,7 +16,7 @@
         "vector-ai": {
             "name": "kinetis/vector-ai",
             "path": "packages/vector-ai",
-            "version": "0.8.0"
+            "version": "0.9.0"
         },
         "vector-demo": {
             "name": "kinetis/vector-demo",

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "81d31cdcd3be1fff20a8e3a0491d2605",
+    "content-hash": "fccc462f5208359f87db76e7c33effd8",
     "packages": [
         {
             "name": "amphp/amp",
@@ -10934,8 +10934,8 @@
         {
             "package": "kinetis/vector-ai",
             "version": "dev-main",
-            "alias": "0.8.0",
-            "alias_normalized": "0.8.0.0"
+            "alias": "0.9.0",
+            "alias_normalized": "0.9.0.0"
         }
     ],
     "minimum-stability": "stable",

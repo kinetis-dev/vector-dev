@@ -9,6 +9,10 @@
              at a job file's 12 MiB limit, which with coverage collected
              (SonarQube, Infection) outgrows PHP's default 128M -->
         <ini name="memory_limit" value="512M"/>
+        <!-- The suite decides which AI providers exist, test by test:
+             backend/.env's (the demo's `fake` one, or a real one) never
+             reach it. The process environment wins over .env. -->
+        <env name="VECTOR_AI_PROVIDERS" value="" force="true"/>
     </php>
     <testsuites>
         <testsuite name="App">

@@ -5,6 +5,16 @@ All notable changes to `kinetis/vector-ai` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-01
+
+### Added
+
+- `ScriptedReplies` takes a `fallback`: what the `fake` provider answers a
+  message nothing is scripted for, and a run past its last turn. It is
+  `ScriptedProvider::UNSCRIPTED` unless named, through the constructor or
+  `ScriptedReplies::of(..., fallback: ...)`, so a demo can answer with the
+  sentences it does script.
+
 ## [0.8.0] - 2026-12-01
 
 ### Changed

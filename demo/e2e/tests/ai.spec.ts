@@ -1,14 +1,15 @@
 import { watchCsp } from '../support/csp'
 import { expect, test } from '../support/fixtures'
 
-// kinetis/vector-ai installed and, as the demo ships, unconfigured: the
-// `AI assistant` settings group is there with its provider-key panel,
-// which says no provider is configured, and no other AI UI shows.
+// kinetis/vector-ai installed and unconfigured (backend/.env with
+// VECTOR_AI_PROVIDERS emptied; the demo ships with its `fake` provider):
+// the `AI assistant` settings group is there with its provider-key
+// panel, which says no provider is configured, and no other AI UI shows.
 // In both projects: the demo frontend extends @kinetis/vector-ui, and
 // the hosted admin is the bundle `vector:install-ui` installs, under the
 // shell's strict CSP without a violation.
 test.describe('AI, unconfigured', () => {
-    // a stack configured with a provider (ai-filters.spec.ts) is not the demo as it ships
+    // a stack configured with a provider, the demo as it ships included (ai-filters.spec.ts), is not this case
     test.beforeEach(async ({ api }) => {
         test.skip((await api.aiCapabilities())?.filters === true, 'an AI provider is configured')
     })

@@ -21,9 +21,10 @@ use Kinetis\VectorAi\Writing\WritingAssistant;
  * the shipping request reads orders#184 the same way and proposes it
  * shipped; and writing help shortens the two texts below, an order's
  * notes and a product description's paragraph, and translates a delivery
- * note into French. Any other sentence gets no filter,
- * or "No reply is scripted for this message.".
- * Unused while no fake provider is configured.
+ * note into French. Any other sentence gets no filter, and any other
+ * message FALLBACK, which names the sentences above, so someone trying
+ * the demo learns what to type. backend/.env.example configures the
+ * fake provider; a real one configured instead never reads these.
  */
 final class DemoAiReplies
 {
@@ -78,6 +79,13 @@ final class DemoAiReplies
     /** Its French translation. */
     public const string DELIVERY_NOTE_FR = 'Laissez le colis chez le voisin du numéro 12 s\'il n\'y a personne.';
 
+    /** What every message nothing is scripted for gets: the sentences the demo does answer, verbatim. */
+    public const string FALLBACK = 'No reply is scripted for this message. Without a model, this demo answers: "'
+        . self::PAID_OVER_500 . '" typed on the Orders list; "'
+        . self::LOW_STOCK . '" asked of the assistant; and, with "Assistant may propose changes" on in the AI settings, "'
+        . self::RESTOCK . '", "' . self::RESTOCK_AGAIN . '" and "' . self::SHIP . '". Writing help rewrites the order notes, '
+        . 'product description and delivery note its README lists.';
+
     public static function replies(): ScriptedReplies
     {
         return ScriptedReplies::of([
@@ -112,7 +120,7 @@ final class DemoAiReplies
             WritingAssistant::content(self::LONG_NOTES) => self::SHORT_NOTES,
             WritingAssistant::content(self::LONG_DESCRIPTION) => self::SHORT_DESCRIPTION,
             WritingAssistant::content(self::DELIVERY_NOTE) => self::DELIVERY_NOTE_FR,
-        ]);
+        ], fallback: self::FALLBACK);
     }
 
     /**
