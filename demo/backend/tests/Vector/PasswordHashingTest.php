@@ -27,7 +27,7 @@ final class PasswordHashingTest extends VectorTestCase
     public function testWhatIsTypedIsStoredHashedAndNothingTypedKeepsTheHash(): void
     {
         $link = $this->link();
-        $editor = (new Query($link))->table('users')->select('id', 'password_hash')->where('email', '=', 'editor@vector.local')->first();
+        $editor = (new Query($link))->table('users')->select('id', 'name', 'password_hash')->where('email', '=', 'editor@vector.local')->first();
         self::assertIsArray($editor);
         $id = (int) $editor['id'];
 
@@ -59,7 +59,7 @@ final class PasswordHashingTest extends VectorTestCase
             $this->client->request('PATCH', "/vector/r/users/{$id}", body: ['passwordHash' => 42], headers: $this->adminHeaders())->assertValidationError('passwordHash');
             self::assertTrue(password_verify('a-new-secret-1', $this->storedHash($link, $id)), 'the stored hash is untouched');
         } finally {
-            (new Query($link))->table('users')->where('id', '=', $id)->update(['password_hash' => $editor['password_hash'], 'name' => 'Editor']);
+            (new Query($link))->table('users')->where('id', '=', $id)->update(['password_hash' => $editor['password_hash'], 'name' => $editor['name']]);
         }
     }
 

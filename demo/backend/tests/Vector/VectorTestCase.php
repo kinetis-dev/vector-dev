@@ -62,7 +62,7 @@ abstract class VectorTestCase extends ApplicationTestCase
 
     private bool $viewerChose = false;
 
-    /** @var list<array<string, mixed>> the demo's Languages settings, set aside while a test runs */
+    /** @var array<string, list<array<string, mixed>>> each settings group set aside, as stored, by name */
     private array $asideSettings = [];
 
     /** @var list<array<string, mixed>> the seeded admin's language, set aside while a test runs */
@@ -79,10 +79,20 @@ abstract class VectorTestCase extends ApplicationTestCase
     {
         parent::setUp();
 
-        $this->asideSettings = $this->vectorQuery()->table('vector_settings')->where('group', '=', 'languages')->get();
-        $this->vectorQuery()->table('vector_settings')->where('group', '=', 'languages')->delete();
+        $this->setSettingsAside('languages');
         $this->asideLanguage = $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->get();
         $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->delete();
+    }
+
+    /**
+     * Sets a settings group aside, as stored, until tearDown() puts it
+     * back, so the test starts from the group's defaults and whatever it
+     * saves is undone.
+     */
+    protected function setSettingsAside(string $group): void
+    {
+        $this->asideSettings[$group] ??= $this->vectorQuery()->table('vector_settings')->where('group', '=', $group)->get();
+        $this->vectorQuery()->table('vector_settings')->where('group', '=', $group)->delete();
     }
 
     /** A builder on the connection Vector's own tables live on. */
@@ -172,13 +182,16 @@ abstract class VectorTestCase extends ApplicationTestCase
             $this->client->put('/vector/preferences', body: ['locale' => null], headers: ['Authorization' => 'Bearer ' . $this->issue(self::VIEWER, true)]);
         }
 
-        // put back what setUp() set aside, whatever the test left
-        $this->vectorQuery()->table('vector_settings')->where('group', '=', 'languages')->delete();
-        $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->delete();
+        // put back what was set aside, whatever the test left
+        foreach ($this->asideSettings as $group => $rows) {
+            $this->vectorQuery()->table('vector_settings')->where('group', '=', $group)->delete();
 
-        if ($this->asideSettings !== []) {
-            $this->vectorQuery()->table('vector_settings')->insert($this->asideSettings);
+            if ($rows !== []) {
+                $this->vectorQuery()->table('vector_settings')->insert($rows);
+            }
         }
+
+        $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->delete();
 
         if ($this->asideLanguage !== []) {
             $this->vectorQuery()->table('vector_preferences')->insert($this->asideLanguage);

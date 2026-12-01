@@ -52,6 +52,8 @@ final class CurrencyFieldTest extends VectorTestCase
     {
         $products = $this->vector($this->realAdminHeaders())->resource('products');
         $id = (int) $this->shop()->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->value('id');
+        $stored = $this->shop()->table('products')->select('currency', 'updated_at', 'version')->where('id', '=', $id)->first();
+        self::assertIsArray($stored);
 
         try {
             $products->update($id, ['currency' => ' usd '])->assertOk()->assertRecord(['currency' => 'USD']);
@@ -59,7 +61,7 @@ final class CurrencyFieldTest extends VectorTestCase
             $products->update($id, ['currency' => 'EURO'])->assertInvalid('currency', 'invalid_choice');
             $products->list(filter: ['currency' => ['in' => 'usd,GBP']], perPage: 100)->assertListed($id);
         } finally {
-            $this->shop()->table('products')->where('id', '=', $id)->update(['currency' => 'EUR']);
+            $this->shop()->table('products')->where('id', '=', $id)->update($stored);
         }
     }
 

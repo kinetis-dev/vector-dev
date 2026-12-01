@@ -30,12 +30,12 @@ final class ResourceDefaultViewTest extends VectorTestCase
     {
         $owner = ['Authorization' => 'Bearer ' . $this->issue('901', true)];
         $other = ['Authorization' => 'Bearer ' . $this->issue('902', true)];
-        $ids = [];
+        // a default someone already made for tags gives way to this test's: put back as it was after
+        $previous = $this->vectorQuery()->table('vector_views')->select('id', 'resource_default', 'updated_at')->where('resource', '=', 'tags')->where('resource_default', '=', 1)->get();
 
         try {
             $first = $this->view($owner, 'Everyone A', shared: true, resourceDefault: true)->assertStatus(201)->json();
             self::assertIsArray($first);
-            $ids[] = $first['data']['id'];
             self::assertTrue($first['data']['resourceDefault']);
 
             $seen = $this->views($other)[$first['data']['id']];
@@ -45,14 +45,15 @@ final class ResourceDefaultViewTest extends VectorTestCase
             // one per resource: a second one takes over
             $second = $this->view($owner, 'Everyone B', shared: true, resourceDefault: true)->assertStatus(201)->json();
             self::assertIsArray($second);
-            $ids[] = $second['data']['id'];
             self::assertFalse($this->views($other)[$first['data']['id']]['resourceDefault']);
             self::assertTrue($this->views($other)[$second['data']['id']]['resourceDefault']);
 
             $this->view($owner, 'Private', shared: false, resourceDefault: true)->assertValidationError('resourceDefault');
         } finally {
-            foreach ($ids as $id) {
-                $this->client->delete("/vector/views/tags/{$id}", headers: $owner)->assertStatus(204);
+            $this->vectorQuery()->table('vector_views')->where('resource', '=', 'tags')->where('owner_id', '=', '901')->delete();
+
+            foreach ($previous as $row) {
+                $this->vectorQuery()->table('vector_views')->where('id', '=', $row['id'])->update(['resource_default' => $row['resource_default'], 'updated_at' => $row['updated_at']]);
             }
         }
     }
@@ -69,9 +70,13 @@ final class ResourceDefaultViewTest extends VectorTestCase
         $this->view($h, 'Refused', shared: true, resourceDefault: true)->assertStatus(403);
 
         // a plain shared view is still anyone's to save
-        $plain = $this->view($h, 'Plain', shared: true, resourceDefault: false)->assertStatus(201)->json();
-        self::assertIsArray($plain);
-        $this->client->delete("/vector/views/tags/{$plain['data']['id']}", headers: $h)->assertStatus(204);
+        try {
+            $plain = $this->view($h, 'Plain', shared: true, resourceDefault: false)->assertStatus(201)->json();
+            self::assertIsArray($plain);
+            $this->client->delete("/vector/views/tags/{$plain['data']['id']}", headers: $h)->assertStatus(204);
+        } finally {
+            $this->vectorQuery()->table('vector_views')->where('resource', '=', 'tags')->where('owner_id', '=', '903')->delete();
+        }
     }
 
     /** @param array<string, string> $headers */

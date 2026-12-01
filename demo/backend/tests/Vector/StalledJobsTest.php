@@ -18,13 +18,7 @@ final class StalledJobsTest extends VectorTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->vectorQuery()->table('vector_settings')->where('group', '=', 'jobs')->delete();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->vectorQuery()->table('vector_settings')->where('group', '=', 'jobs')->delete();
-        parent::tearDown();
+        $this->setSettingsAside('jobs');
     }
 
     public function testARunningJobSilentForLongerThanTheSettingIsStalledAndCanBeReaped(): void

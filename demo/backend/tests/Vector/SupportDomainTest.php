@@ -168,13 +168,19 @@ final class SupportDomainTest extends VectorTestCase
     public function testActionsExportGlobalSearchAndMcpOnTheSupportConnection(): void
     {
         $h = $this->adminHeaders();
-        $open = $this->support()->table('tickets')->select('id')->where('status', '=', 'open')->where('is_escalated', '=', false)->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get();
+        // the columns escalating changes, as stored, put back whatever the test does
+        $open = $this->support()->table('tickets')->select('id', 'is_escalated', 'priority', 'updated_at', 'version')->where('status', '=', 'open')->where('is_escalated', '=', false)->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $open);
         self::assertCount(2, $ids);
 
-        $this->client->post('/vector/r/tickets/actions/escalate-tickets', body: ['ids' => $ids], headers: $h)->assertOk()->assertJsonPath('affected', 2);
-        self::assertSame(2, $this->support()->table('tickets')->whereIn('id', $ids)->where('is_escalated', '=', true)->where('priority', '=', 'urgent')->count());
-        $this->support()->table('tickets')->whereIn('id', $ids)->update(['is_escalated' => false, 'priority' => 'normal']);
+        try {
+            $this->client->post('/vector/r/tickets/actions/escalate-tickets', body: ['ids' => $ids], headers: $h)->assertOk()->assertJsonPath('affected', 2);
+            self::assertSame(2, $this->support()->table('tickets')->whereIn('id', $ids)->where('is_escalated', '=', true)->where('priority', '=', 'urgent')->count());
+        } finally {
+            foreach ($open as $row) {
+                $this->support()->table('tickets')->where('id', '=', $row['id'])->update(array_diff_key($row, ['id' => true]));
+            }
+        }
 
         $csv = $this->client->get('/vector/r/tickets/export', query: ['filter' => ['status' => 'closed'], 'columns' => 'number,subject,team,status'], headers: $h)->assertOk()->body();
         self::assertStringStartsWith("\xEF\xBB\xBFNumber,Subject,Team,Status\r\n", $csv);
