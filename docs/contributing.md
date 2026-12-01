@@ -52,9 +52,9 @@ the change:
 docker compose exec app composer update kinetis/vector kinetis/vector-ai
 ```
 
-`kinetis/vector-ai` requires `kinetis/vector` `^0.22`; the demo requires
-the path-installed `kinetis/vector` as `dev-main as 0.22.0` so it
-satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.7.0`
+`kinetis/vector-ai` requires `kinetis/vector` `^0.23`; the demo requires
+the path-installed `kinetis/vector` as `dev-main as 0.23.0` so it
+satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.8.0`
 so it resolves at its released version too.
 
 ## Migrations
