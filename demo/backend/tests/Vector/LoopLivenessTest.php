@@ -22,8 +22,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class LoopLivenessTest extends VectorTestCase
 {
-    /** How long the lock is held: fifteen of LoopLiveness's 20 ms sentinel intervals. */
-    private const int HOLD_MS = 300;
+    /**
+     * How long the lock is held: fifty of LoopLiveness's 20 ms sentinel
+     * intervals. The request starts once the holder says it holds the
+     * lock, and all it does before its first statement on `products`
+     * (verifying the token, opening its scope, its other statements)
+     * counts against this, so it is long enough to leave a slow worker
+     * or a run under coverage still waiting on the lock.
+     */
+    private const int HOLD_MS = 1000;
 
     private ?int $productId = null;
 
@@ -110,8 +117,9 @@ final class LoopLivenessTest extends VectorTestCase
 
     protected function tearDown(): void
     {
+        // a statement, not a request: a failing request here would hide why the test itself failed
         if ($this->productId !== null) {
-            $this->client->request('DELETE', "/vector/r/products/{$this->productId}", headers: $this->adminHeaders(), query: ['force' => '1'])->assertStatus(204);
+            (new Query($this->link()))->table('products')->where('id', '=', $this->productId)->delete();
         }
 
         parent::tearDown();
