@@ -1,0 +1,5 @@
+# Project-scoped MCP servers for Codex. No credentials are forwarded,
+# and nothing here approves a tool call in advance.
+[mcp_servers.orbitron]
+command = "./bin/orbitron-mcp"
+args = []
