@@ -4,47 +4,44 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
+use Kinetis\Persistence\Contract\MysqlLink;
+use Kinetis\QueryBuilder\Query;
+
 /** Filters, search, grouping, summaries, cursor pagination and export against the seeded products. */
 final class ListGrammarTest extends VectorTestCase
 {
+    /**
+     * The operators ResourceServiceTest does not cover, each checked against
+     * the count the database gives for the same predicate, on rows that
+     * exist: an enum's equality and exclusion, a money lower bound, a null
+     * check, a day as the upper bound of a timestamp, a relation's id list
+     * and a boolean.
+     */
     public function testFiltersCompileToTypedPredicates(): void
     {
-        $active = $this->client->get('/vector/r/products', query: ['filter' => ['status' => 'active'], 'perPage' => 200], headers: $this->adminHeaders())
-            ->assertOk()->json();
-        self::assertIsArray($active);
-        self::assertGreaterThan(0, $active['total']);
-        self::assertSame(['active'], array_values(array_unique(array_column($active['data'], 'status'))));
+        $live = fn (): Query => $this->shop()->table('products')->where('deleted_at', '=', null);
+        $day = substr((string) $live()->whereRaw('released_at IS NOT NULL')->orderBy('released_at', 'ASC')->value('released_at'), 0, 10);
+        $categories = array_map('intval', array_column($this->shop()->table('categories')->select('id')->whereIn('slug', ['headphones', 'speakers'])->get(), 'id'));
+        self::assertCount(2, $categories, 'the seed has the Headphones and Speakers categories');
 
-        $notActive = $this->client->get('/vector/r/products', query: ['filter' => ['status' => ['nin' => 'active,archived']]], headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($notActive);
-        self::assertSame(['draft'], array_values(array_unique(array_column($notActive['data'], 'status'))));
+        $cases = [
+            [['status' => 'active'], $live()->where('status', '=', 'active')],
+            [['status' => ['nin' => 'active,archived']], $live()->whereRaw("status NOT IN ('active', 'archived')")],
+            [['priceCents' => ['gte' => '50000']], $live()->where('price_cents', '>=', 50000)],
+            [['releasedAt' => ['null' => '']], $live()->whereRaw('released_at IS NULL')],
+            [['releasedAt' => ['lte' => $day]], $live()->whereRaw('released_at <= ?', ["{$day} 23:59:59.999999"])],
+            [['category' => ['in' => implode(',', $categories)]], $live()->whereIn('category_id', $categories)],
+            [['isFeatured' => 'true'], $live()->where('is_featured', '=', 1)],
+        ];
 
-        $pricey = $this->client->get('/vector/r/products', query: ['filter' => ['priceCents' => ['gte' => '50000']], 'sort' => 'priceCents', 'perPage' => 5], headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($pricey);
-        self::assertGreaterThanOrEqual(50000, $pricey['data'][0]['priceCents'] ?? 50000);
-
-        $between = $this->client->get('/vector/r/products', query: ['filter' => ['stock' => ['between' => '10,20']], 'perPage' => 200], headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($between);
-
-        foreach ($between['data'] as $row) {
-            self::assertGreaterThanOrEqual(10, $row['stock']);
-            self::assertLessThanOrEqual(20, $row['stock']);
+        foreach ($cases as [$filter, $query]) {
+            $name = json_encode($filter, JSON_THROW_ON_ERROR);
+            $expected = $query->count();
+            self::assertGreaterThan(0, $expected, $name);
+            $listed = $this->client->get('/vector/r/products', query: ['filter' => $filter, 'perPage' => 1], headers: $this->adminHeaders())->assertOk()->json();
+            self::assertIsArray($listed);
+            self::assertSame($expected, $listed['total'], $name);
         }
-
-        $unreleased = $this->client->get('/vector/r/products', query: ['filter' => ['releasedAt' => ['null' => '']], 'perPage' => 200], headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($unreleased);
-        self::assertSame([null], array_values(array_unique(array_column($unreleased['data'], 'releasedAt'))));
-
-        $day = $this->client->get('/vector/r/products', query: ['filter' => ['releasedAt' => ['lte' => '2026-01-01']], 'perPage' => 1], headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($day);
-
-        $byCategory = $this->client->get('/vector/r/products', query: ['filter' => ['category' => ['in' => '13,14']], 'perPage' => 200], headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($byCategory);
-        self::assertEmpty(array_diff(array_unique(array_map(static fn (array $r): int => $r['category']['id'], $byCategory['data'])), [13, 14]));
-
-        $featured = $this->client->get('/vector/r/products', query: ['filter' => ['isFeatured' => 'true'], 'perPage' => 200], headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($featured);
-        self::assertSame([true], array_values(array_unique(array_column($featured['data'], 'isFeatured'))));
     }
 
     public function testFilterRefusalsAre422(): void
@@ -131,5 +128,13 @@ final class ListGrammarTest extends VectorTestCase
         self::assertMatchesRegularExpression('/^SKU-\d{5},/', $lines[1]);
 
         $this->client->get('/vector/r/products/export', query: ['format' => 'ods'], headers: $this->adminHeaders())->assertValidationError('format');
+    }
+
+    private function shop(): Query
+    {
+        $link = $this->app->get(MysqlLink::class);
+        self::assertInstanceOf(MysqlLink::class, $link);
+
+        return new Query($link);
     }
 }

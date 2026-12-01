@@ -66,7 +66,13 @@ final class SupportDomainTest extends VectorTestCase
             self::assertNull($ticket['assignee']);
         }
 
-        $this->client->get('/vector/r/tickets', query: ['filter' => ['dueAt' => ['lte' => '2026-01-01']], 'perPage' => 1], headers: $h)->assertOk();
+        // a day as the upper bound of a timestamp takes the whole day, on a day some ticket is due
+        $due = substr((string) $this->support()->table('tickets')->where('deleted_at', '=', null)->whereRaw('due_at IS NOT NULL')->orderBy('due_at', 'ASC')->value('due_at'), 0, 10);
+        $dueBy = $this->support()->table('tickets')->where('deleted_at', '=', null)->whereRaw('due_at <= ?', ["{$due} 23:59:59.999999"])->count();
+        self::assertGreaterThan(0, $dueBy);
+        $listed = $this->client->get('/vector/r/tickets', query: ['filter' => ['dueAt' => ['lte' => $due]], 'perPage' => 1], headers: $h)->assertOk()->json();
+        self::assertIsArray($listed);
+        self::assertSame($dueBy, $listed['total']);
 
         // grouping, summaries, cursor pages
         $grouped = $this->client->get('/vector/r/tickets', query: ['group' => 'status', 'perPage' => 200, 'summaries' => '1'], headers: $h)->assertOk()->json();
