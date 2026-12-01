@@ -4,9 +4,61 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
+use Kinetis\Config\Config;
+use Kinetis\Container\AppScope;
+use Kinetis\Vector\Registry\VectorRegistry;
+
 /** Dashboards and widgets: every card type, ranges, resource cards and the per-worker cache. */
 final class WidgetsTest extends VectorTestCase
 {
+    /** The test whose revenue card caches per account, as a widget declaring cacheShared() false does. */
+    private const string PER_ACCOUNT = 'testAWidgetCachedPerAccountIsComputedAgainForAnotherAccount';
+
+    protected function registerTestDoubles(AppScope $app, Config $config): void
+    {
+        parent::registerTestDoubles($app, $config);
+
+        if ($this->name() !== self::PER_ACCOUNT) {
+            return;
+        }
+
+        $registry = $app->get(VectorRegistry::class);
+        self::assertInstanceOf(VectorRegistry::class, $registry);
+        $data = $registry->toArray();
+
+        foreach ($data['dashboards']['main']['widgets'] as $i => $widget) {
+            if ($widget['name'] === 'revenue-stat') {
+                $data['dashboards']['main']['widgets'][$i]['cacheShared'] = false;
+            }
+        }
+
+        $app->instance(VectorRegistry::class, VectorRegistry::fromArray($data));
+    }
+
+    /**
+     * A widget cached per account answers another account with a result
+     * computed for it, never the first account's memo; a shared one
+     * answers every account from the one memo.
+     */
+    public function testAWidgetCachedPerAccountIsComputedAgainForAnotherAccount(): void
+    {
+        $other = ['Authorization' => 'Bearer ' . $this->tokenFor('990002')];
+        $answer = function (string $widget, array $headers): array {
+            $json = $this->client->get("/vector/dashboards/main/widgets/{$widget}", query: ['range' => '1y'], headers: $headers)->assertOk()->json();
+            self::assertIsArray($json);
+
+            return $json['data'];
+        };
+
+        self::assertFalse($answer('revenue-stat', $this->adminHeaders())['cached']);
+        self::assertTrue($answer('revenue-stat', $this->adminHeaders())['cached'], 'the same account is served from its memo');
+        self::assertFalse($answer('revenue-stat', $other)['cached'], 'another account is computed for');
+        self::assertTrue($answer('revenue-stat', $other)['cached'], 'and then has a memo of its own');
+
+        self::assertFalse($answer('orders-trend', $this->adminHeaders())['cached']);
+        self::assertTrue($answer('orders-trend', $other)['cached'], 'a shared widget serves every account from one memo');
+    }
+
     public function testTheDashboardListsItsCardsAndEachComputesForARange(): void
     {
         $this->client->get('/vector/schema', headers: $this->adminHeaders())->assertOk()->assertJsonPath('dashboards.0.name', 'main')->assertJsonPath('dashboards.0.label', 'Overview');
