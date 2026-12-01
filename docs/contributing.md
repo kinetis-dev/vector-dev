@@ -313,6 +313,15 @@ Infection runs the PHPUnit suite against each mutant and fails below the
 `backend/infection.queues.json5`. The last runs only the queue
 dashboard's tests (`tests/Vector/Queues`).
 
+`infection` runs PHPUnit on `backend/phpunit.xml`, the published demo's,
+whose `<source>` is the demo's `src/` alone. `infection:vector` and
+`infection:queues` run it on `backend/phpunit.monorepo/phpunit.xml`
+(their `phpUnit.configDir`), the same configuration with Vector's
+sources in `<source>`: Infection keeps that element as it is for its
+initial run, so a source directory it leaves out has no coverage and
+none of its mutants run. The monorepo file is export-ignored; keep the
+rest of it in step with `backend/phpunit.xml`.
+
 The mutated tests write to the databases, so each Infection worker runs
 on stores of its own. Infection numbers its worker processes in
 `TEST_TOKEN`, and when that is set `backend/tests/bootstrap.php` points
