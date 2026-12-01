@@ -7,6 +7,8 @@
 | `VECTOR_DB_CONNECTION` | The connection Vector's own tables live on; `default` when unset. See {doc}`databases`. |
 | `VECTOR_QUEUE` | The queue name Vector's jobs are pushed to; `default` when unset. |
 | `VECTOR_QUEUE_CONNECTION` | A named queue connection for Vector's jobs; its backend is `QUEUE_<NAME>_CONNECTION`. Unset, the application's queue. |
+| `VECTOR_QUEUES` | The queues the queue dashboard watches, comma-separated, in the order it shows them; `default` when unset. A name outside `kinetis/queue`'s grammar stops the boot. See {doc}`queues`. |
+| `VECTOR_QUEUE_METRICS` | Whether the queue dashboard records and serves per-minute job metrics; on when unset. `false`, `0`, `off` or `no` turns them off; any value other than those and `true`, `1`, `on`, `yes` stops the boot. See {doc}`queues`. |
 | `VECTOR_STORAGE_CONNECTION` | A named storage connection (`FILESYSTEM_<NAME>_*`) for uploads. Unset, the application's `FilesystemOperator` (`FILESYSTEM_DRIVER`). See {doc}`files`. |
 | `VECTOR_CURRENCY` | The ISO 4217 code a `Currency` field starts from when it declares no `default()` (and allows the code). An invalid code stops the boot. |
 | `VECTOR_EXPORT_FORMATS` | The export formats offered, `csv,xlsx` by default. CSV is always offered; XLSX only where `openspout/openspout` and PHP's `zip` extension are installed and a queue runs Vector's jobs. An unknown format stops the boot. An empty value is the default; `csv` offers CSV alone. |
