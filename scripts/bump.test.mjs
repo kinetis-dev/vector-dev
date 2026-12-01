@@ -284,7 +284,7 @@ test("bump vector-ui: the decoupled admin's dependency and its lock specifier mo
         assert.deepEqual(result.alsoBump, ['vector', 'vector-demo'])
         assert.equal(JSON.parse(read('demo/frontend/package.json')).dependencies['@kinetis/vector-ui'], '0.9.1')
         assert.equal(read('pnpm-lock.yaml'), lock.replace('specifier: 0.9.0', 'specifier: 0.9.1'))
-        assert.match(read('pnpm-lock.yaml'), /packages\/vector-ui:\n    dependencies:\n      '@kinetis\/vector-ui':\n        specifier: 0\.0\.1/, 'another importer keeps its own')
+        assert.match(read('pnpm-lock.yaml'), /packages\/vector-ui:\n {4}dependencies:\n {6}'@kinetis\/vector-ui':\n {8}specifier: 0\.0\.1/, 'another importer keeps its own')
         assert.deepEqual(read('demo/backend/composer.json'), demoFiles()['demo/backend/composer.json'], 'the UI is not a Composer requirement')
         assert.deepEqual(checkConsistency(parseManifest(read('packages.manifest.json')), treeReader(repo)), [])
     } finally {
@@ -293,7 +293,7 @@ test("bump vector-ui: the decoupled admin's dependency and its lock specifier mo
 })
 
 test('bump vector-demo: its manifest entry and CHANGELOG only', () => {
-    const { repo, read, done } = scratch(withDemo, demoFiles())
+    const { repo, done } = scratch(withDemo, demoFiles())
 
     try {
         assert.deepEqual(bump(repo, 'vector-demo', 'patch', { date: '2026-12-01' }), {
