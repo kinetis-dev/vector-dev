@@ -36,6 +36,7 @@ jobs:
       php: ${{ steps.filter.outputs.php }}
       node: ${{ steps.filter.outputs.node }}
       docs: ${{ steps.filter.outputs.docs }}
+      demo: ${{ steps.filter.outputs.demo }}
     steps:
       # dorny/paths-filter needs a real checkout for a push trigger (it
       # diffs against the previous commit with plain git there, while a
@@ -69,6 +70,12 @@ jobs:
               - '.github/workflows/ci.yml'
             docs:
               - 'docs/**'
+              - '.github/workflows/ci.yml'
+            demo:
+              - 'demo/**'
+              - 'packages/vector/**'
+              - 'packages/vector-ai/**'
+              - 'packages.manifest.json'
               - '.github/workflows/ci.yml'
 
   php:
@@ -313,6 +320,146 @@ jobs:
           .github/scripts/php vendor/bin/phpunit --fail-on-skipped
           --filter 'FailedJobsNotInstalledTest|QueuesUnconfiguredTest|QueuesWidgetTest|DemoQueueDashboardPolicyTest'
           tests/Vector/Queues
+
+  demo-mirror:
+    needs: changes
+    # Every push to main runs it, as the php job; a pull request when the
+    # demo or a package it installs changed.
+    if: github.event_name == 'push' || needs.changes.outputs.demo == 'true'
+    name: The published demo, on its own
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The php job's services, images and credentials (see there).
+    services:
+      mysql:
+        image: mysql:9.7
+        env:
+          MYSQL_DATABASE: vector
+          MYSQL_USER: vector
+          MYSQL_PASSWORD: vector
+          MYSQL_ROOT_PASSWORD: vector
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pvector"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: vector_admin
+          POSTGRES_USER: vector
+          POSTGRES_PASSWORD: vector
+        options: >-
+          --health-cmd="pg_isready -U vector -d vector_admin"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+      redis:
+        image: redis:8-alpine
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+    env:
+      VECTOR_PHP_IMAGE: vector-php:8.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Join the service network
+        run: echo "VECTOR_CI_NETWORK=${{ job.services.mysql.network }}" >> "$GITHUB_ENV"
+
+      - name: Restore Composer downloads
+        # Restore only: this install resolves without a lock, and must not
+        # save that cache under the key the php job shares.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/composer-cache
+          key: composer-${{ hashFiles('demo/backend/composer.monorepo.lock') }}
+          restore-keys: composer-
+
+      - name: Build the demo's PHP image
+        # As the php job builds it; PHP_VERSION is that job's 8.4 php-image.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.4.27 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
+
+      - name: Build the mirror as its archive ships it
+        # The tree of demo/ is the tree of kinetis-dev/vector-demo's
+        # subtree split, and git archive leaves out what demo/.gitattributes
+        # marks export-ignore, as the archive `composer create-project`
+        # downloads does. It goes outside the checkout, so nothing of the
+        # monorepo around it is there to lean on.
+        run: |
+          mirror="$RUNNER_TEMP/vector-demo"
+          mkdir -p "$mirror"
+          git archive HEAD:demo | tar -x -C "$mirror"
+          test ! -e "$mirror/e2e"
+          test ! -e "$mirror/backend/composer.monorepo.json"
+          echo "VECTOR_DEMO_MIRROR=$mirror" >> "$GITHUB_ENV"
+
+      - name: Run PHP in the mirror only
+        # As .github/scripts/php, but the container sees the mirror alone,
+        # at /workspace/demo as the demo's own docker-compose.yml mounts
+        # it, and this commit's packages read-only at /monorepo/packages,
+        # where only the path repositories below point: any other path
+        # into the monorepo fails.
+        run: |
+          cat > "$RUNNER_TEMP/mirror-php" <<'SCRIPT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker run --rm --network "$VECTOR_CI_NETWORK" \
+              -e COMPOSER_AUTH -e COMPOSER_CACHE_DIR=/tmp/composer-cache \
+              -e JWT_SECRET -e FILESYSTEM_ROOT=/tmp/vector-storage \
+              -v "$VECTOR_DEMO_MIRROR":/workspace/demo \
+              -v "$GITHUB_WORKSPACE/packages":/monorepo/packages:ro \
+              -v "$RUNNER_TEMP/composer-cache":/tmp/composer-cache \
+              -w /workspace/demo/backend --entrypoint "" "$VECTOR_PHP_IMAGE" "$@"
+          SCRIPT
+          chmod +x "$RUNNER_TEMP/mirror-php"
+          echo "MIRROR_PHP=$RUNNER_TEMP/mirror-php" >> "$GITHUB_ENV"
+
+      - name: Validate the published composer.json
+        run: $MIRROR_PHP composer validate --strict
+
+      - name: Install this commit's packages at the versions the demo requires
+        # Those versions are not on Packagist until this commit releases
+        # them, so path repositories serve the packages under the exact
+        # versions packages.manifest.json states, copied rather than
+        # linked. Everything else resolves from Packagist, with no lock,
+        # as `docker compose up` resolves it after create-project.
+        run: |
+          # shellcheck disable=SC2016 # JavaScript, whose ${...} are its own
+          node -e '
+            const fs = require("node:fs")
+            const manifest = JSON.parse(fs.readFileSync("packages.manifest.json", "utf8")).packages
+            const file = `${process.env.VECTOR_DEMO_MIRROR}/backend/composer.json`
+            const composer = JSON.parse(fs.readFileSync(file, "utf8"))
+            composer.repositories = ["vector", "vector-ai"].map(key => ({
+              type: "path",
+              url: `/monorepo/packages/${key}`,
+              options: { symlink: false, versions: { [manifest[key].name]: manifest[key].version } },
+            }))
+            fs.writeFileSync(file, `${JSON.stringify(composer, null, 4)}\n`)
+          '
+          $MIRROR_PHP composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare the demo databases
+        # As the php job prepares them, from the mirror's own .env.example.
+        run: |
+          cp "$VECTOR_DEMO_MIRROR/backend/.env.example" "$VECTOR_DEMO_MIRROR/backend/.env"
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+          docker exec "${{ job.services.postgres.id }}" psql -U vector -d vector_admin -c 'CREATE DATABASE vector_support OWNER vector'
+
+      - name: Migrate and seed
+        run: |
+          $MIRROR_PHP vendor/bin/kinetis migrate
+          $MIRROR_PHP vendor/bin/kinetis demo:seed
+
+      - name: PHPUnit
+        run: $MIRROR_PHP vendor/bin/phpunit
+
+      - name: PHPStan
+        run: $MIRROR_PHP composer phpstan
+
+      - name: Psalm
+        run: $MIRROR_PHP composer psalm
 
   node:
     needs: changes
