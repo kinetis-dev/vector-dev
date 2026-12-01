@@ -138,8 +138,8 @@ with the unknown-outcome error ({ref}`ai-approvals`), every proposal
 still `executing` ten minutes (`ApprovalStore::EXECUTING_MINUTES`) after
 approval, never running it; deletes proposals decided (executed,
 rejected, expired or failed) more than `--days` days ago; and deletes
-the rewrite rows of ended bulk runs (below). The demo's `scheduler`
-service runs it hourly after `vector:jobs:reap` ({doc}`/demo`). The
+the rewrite rows of ended bulk runs (below), when it runs: its schedule
+is in {ref}`ai-bulk-retention`. The
 approval endpoints apply expiry and the stale-executing rule themselves,
 whether or not it has run.
 
@@ -152,8 +152,8 @@ after `finish()` returns, so a failed save loses no proposal. The sweep
 deletes the rows of every job no longer queued or running: done (marked
 in the write that saves the file), failed, or marked failed as stalled
 by `vector:jobs:reap`. A job whose worker died stays `running` until the
-reap marks it, so schedule **`vector:jobs:reap` before
-`vector-ai:approvals:prune`**, or a dead run's rows are never deleted.
+reap marks it, so schedule `vector-ai:approvals:prune` hourly and
+**`vector:jobs:reap` before it**, or a dead run's rows are never deleted.
 
 Until then the texts are kept twice, in the rows and in the CSV on the
 job row. Vector does not re-run a failed job, so the rows let an

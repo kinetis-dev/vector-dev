@@ -24,8 +24,8 @@ migration per table, each under its own timestamp: `vector_settings`,
 `vector_queue_metrics`. It is idempotent. A later change to Vector's
 tables ships as a new migration with a later timestamp:
 `vector_write_origin` adds the `origin` column to the action log and the
-audit trail ({doc}`audit`). Run it again after every upgrade, then
-`migrate`.
+audit trail ({doc}`audit`). After an upgrade, follow
+[Upgrading](deployment.md#upgrading).
 
 `vector:install-ui` installs the hosted admin UI into `public/vector/ui`:
 the `@kinetis/vector-ui` release this `kinetis/vector` pins, downloaded

@@ -127,8 +127,7 @@ final readonly class AdminAuditPolicy implements AuditPolicyInterface
 $app->instance(AuditPolicyInterface::class, new AdminAuditPolicy());
 ```
 
-One instance answers every request a worker handles, so a policy holds
-no request state. The demo's `App\Auth\DemoAuditPolicy` lets admins
+The policy holds no request state ({ref}`one instance per worker <policy-state>`). The demo's `App\Auth\DemoAuditPolicy` lets admins
 browse ({doc}`demo`).
 
 ### What a viewer sees
@@ -212,7 +211,8 @@ vendor/bin/kinetis vector:audit:prune --days=365
 The `vector_audit_browse` and `vector_audit_resource_index` migrations
 `vector:install` publishes add the indexes the page and the prune read
 through: one on `created_at`, one on `(resource, event, id)` and one on
-`(resource, id)`. Run `kinetis migrate` after upgrading.
+`(resource, id)`; an upgrade publishes them as
+[Upgrading](deployment.md#upgrading) says.
 
 ## Revert
 

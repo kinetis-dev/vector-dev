@@ -31,9 +31,8 @@ The package needs `ext-sodium`.
    `exposedHeaders`, or the admin, on another origin, cannot say when a
    spent daily budget renews.
 
-4. Schedule `vector-ai:approvals:prune` hourly, after
-   `vector:jobs:reap`: nothing else deletes stale proposals or a bulk
-   rewrite's rows ({ref}`ai-prune`).
+4. Schedule `vector-ai:approvals:prune` ({ref}`ai-bulk-retention`):
+   nothing else deletes stale proposals or a bulk rewrite's rows.
 
 5. Configure a provider ({ref}`ai-operator`).
 
