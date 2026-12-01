@@ -18,8 +18,9 @@
 # working directory.
 # The physical host path of that directory is handed to it separately,
 # as KINETIS_ORBITRON_CHECKOUT_ROOT, and `orbitron_inspect` reports it
-# back as `checkoutRoot` for the agent to compare with `pwd -P` in
-# demo/backend. The server never reads through that path.
+# back as `checkoutRoot` for the agent to compare with `pwd -P` in the
+# application's directory: backend/ in the published demo, demo/backend
+# in the vector-dev monorepo. The server never reads through that path.
 #
 # `run` starts a one-off container that shares the `app` service's image
 # and mounts, but not its process lifecycle: restarting, recreating or
