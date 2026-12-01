@@ -61,12 +61,18 @@ final class HostedModeTest extends VectorTestCase
         self::assertIsArray($admin);
         $this->client->get('/vector/me', headers: ['Cookie' => $cookie])->assertOk()->assertJsonPath('id', (int) $admin['id']);
 
-        // a write with the token the shell handed out goes through
-        $created = $this->client->post('/vector/r/tags', body: ['name' => 'hosted-test', 'color' => '#123456'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])
-            ->assertCreated()
-            ->json();
-        self::assertIsArray($created);
-        $this->client->delete('/vector/r/tags/' . $created['data']['id'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])->assertStatus(204);
+        // a write with the token the shell handed out goes through; the tag's name is this run's own
+        $tag = 'hosted-test-' . bin2hex(random_bytes(4));
+
+        try {
+            $created = $this->client->post('/vector/r/tags', body: ['name' => $tag, 'color' => '#123456'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])
+                ->assertCreated()
+                ->json();
+            self::assertIsArray($created);
+            $this->client->delete('/vector/r/tags/' . $created['data']['id'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])->assertStatus(204);
+        } finally {
+            (new \Kinetis\QueryBuilder\Query($adminId))->table('tags')->where('name', '=', $tag)->delete();
+        }
 
         $this->client->postForm('/logout', ['_token' => $csrf], headers: ['Cookie' => $cookie])->assertStatus(303)->assertHeader('Location', '/login');
     }

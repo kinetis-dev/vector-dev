@@ -186,42 +186,48 @@ final class JobsTest extends VectorTestCase
     public function testAQueuedActionRunsInChunksAndReportsIntoItsJobRow(): void
     {
         $link = $this->link();
-        $before = (new Query($link))->table('products')->select('id', 'price_cents')->where('status', '=', 'draft')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(3)->get();
+        // the columns repricing changes, as stored, put back whatever the test does
+        $before = (new Query($link))->table('products')->select('id', 'price_cents', 'updated_at', 'version')->where('status', '=', 'draft')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(3)->get();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $before);
 
-        $queued = $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 10]], headers: $this->realAdminHeaders())
-            ->assertStatus(202)
-            ->assertJsonPath('type', 'job')
-            ->json();
-        self::assertIsArray($queued);
-        $jobId = $queued['jobId'];
+        try {
+            $queued = $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 10]], headers: $this->realAdminHeaders())
+                ->assertStatus(202)
+                ->assertJsonPath('type', 'job')
+                ->json();
+            self::assertIsArray($queued);
+            $jobId = $queued['jobId'];
 
-        // the sync queue already ran it
-        $job = $this->client->get("/vector/jobs/{$jobId}", headers: $this->realAdminHeaders())
-            ->assertOk()
-            ->assertJsonPath('data.status', 'done')
-            ->assertJsonPath('data.kind', 'action')
-            ->assertJsonPath('data.processed', 3)
-            ->assertJsonPath('data.total', 3)
-            ->json();
-        self::assertIsArray($job);
-        self::assertSame(3, $job['data']['result']['affected']);
+            // the sync queue already ran it
+            $job = $this->client->get("/vector/jobs/{$jobId}", headers: $this->realAdminHeaders())
+                ->assertOk()
+                ->assertJsonPath('data.status', 'done')
+                ->assertJsonPath('data.kind', 'action')
+                ->assertJsonPath('data.processed', 3)
+                ->assertJsonPath('data.total', 3)
+                ->json();
+            self::assertIsArray($job);
+            self::assertSame(3, $job['data']['result']['affected']);
 
-        foreach ($before as $row) {
-            $now = (int) (new Query($link))->table('products')->where('id', '=', (int) $row['id'])->value('price_cents');
-            self::assertSame((int) round((int) $row['price_cents'] * 1.1), $now);
-            (new Query($link))->table('products')->where('id', '=', (int) $row['id'])->update(['price_cents' => (int) $row['price_cents']]);
+            foreach ($before as $row) {
+                $now = (int) (new Query($link))->table('products')->where('id', '=', (int) $row['id'])->value('price_cents');
+                self::assertSame((int) round((int) $row['price_cents'] * 1.1), $now);
+            }
+
+            // a notification landed, the job lists for its actor only, and the dialog is validated before queueing
+            $inbox = $this->client->get('/vector/notifications', headers: $this->realAdminHeaders())->assertOk()->json();
+            self::assertIsArray($inbox);
+            self::assertGreaterThanOrEqual(1, $inbox['unread']);
+            self::assertStringContainsString('Reprice', $inbox['data'][0]['title']);
+            $this->client->get("/vector/jobs/{$jobId}", headers: ['Authorization' => 'Bearer ' . $this->tokenFor('42')])->assertNotFound();
+            $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 'x']], headers: $this->realAdminHeaders())->assertValidationError('percent');
+            $this->client->post('/vector/notifications/read-all', headers: $this->realAdminHeaders())->assertOk();
+            $this->client->get('/vector/me', headers: $this->realAdminHeaders())->assertOk()->assertJsonPath('unreadNotifications', 0);
+        } finally {
+            foreach ($before as $row) {
+                (new Query($link))->table('products')->where('id', '=', (int) $row['id'])->update(array_diff_key($row, ['id' => true]));
+            }
         }
-
-        // a notification landed, the job lists for its actor only, and the dialog is validated before queueing
-        $inbox = $this->client->get('/vector/notifications', headers: $this->realAdminHeaders())->assertOk()->json();
-        self::assertIsArray($inbox);
-        self::assertGreaterThanOrEqual(1, $inbox['unread']);
-        self::assertStringContainsString('Reprice', $inbox['data'][0]['title']);
-        $this->client->get("/vector/jobs/{$jobId}", headers: ['Authorization' => 'Bearer ' . $this->tokenFor('42')])->assertNotFound();
-        $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 'x']], headers: $this->realAdminHeaders())->assertValidationError('percent');
-        $this->client->post('/vector/notifications/read-all', headers: $this->realAdminHeaders())->assertOk();
-        $this->client->get('/vector/me', headers: $this->realAdminHeaders())->assertOk()->assertJsonPath('unreadNotifications', 0);
     }
 
     public function testAnExportAboveTheInlineLimitBecomesAJobWithADownload(): void
@@ -273,32 +279,34 @@ final class JobsTest extends VectorTestCase
         $mapping = $preview['mapping'];
         $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode(['SKU' => 'bogus'], JSON_THROW_ON_ERROR)])->assertStatus(422);
 
-        $queued = $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR)])
-            ->assertStatus(202)
-            ->assertJsonPath('rows', 3)
-            ->json();
-        self::assertIsArray($queued);
-        $jobId = $queued['jobId'];
+        try {
+            $queued = $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR)])
+                ->assertStatus(202)
+                ->assertJsonPath('rows', 3)
+                ->json();
+            self::assertIsArray($queued);
+            $jobId = $queued['jobId'];
 
-        $job = $this->client->get("/vector/jobs/{$jobId}", headers: $this->realAdminHeaders())
-            ->assertOk()
-            ->assertJsonPath('data.status', 'done')
-            ->assertJsonPath('data.result.created', 2)
-            ->assertJsonPath('data.result.failed', 1)
-            ->assertJsonPath('data.hasFile', true)
-            ->json();
-        self::assertIsArray($job);
-        $failed = $this->client->get("/vector/jobs/{$jobId}/download", headers: $this->realAdminHeaders())->assertOk()->body();
-        self::assertStringContainsString("IMP-{$stamp}-3", $failed);
-        self::assertStringContainsString('status', $failed);
+            $job = $this->client->get("/vector/jobs/{$jobId}", headers: $this->realAdminHeaders())
+                ->assertOk()
+                ->assertJsonPath('data.status', 'done')
+                ->assertJsonPath('data.result.created', 2)
+                ->assertJsonPath('data.result.failed', 1)
+                ->assertJsonPath('data.hasFile', true)
+                ->json();
+            self::assertIsArray($job);
+            $failed = $this->client->get("/vector/jobs/{$jobId}/download", headers: $this->realAdminHeaders())->assertOk()->body();
+            self::assertStringContainsString("IMP-{$stamp}-3", $failed);
+            self::assertStringContainsString('status', $failed);
 
-        $created = (new Query($link))->table('products')->where('sku', 'LIKE', "IMP-{$stamp}-%")->orderBy('sku', 'ASC')->get();
-        self::assertCount(2, $created);
-        self::assertSame('active', $created[1]['status']);
-        self::assertSame(1, (new Query($link))->table('product_tag')->where('product_id', '=', (int) $created[0]['id'])->count(), 'the manyToMany column attached a tag');
-        self::assertGreaterThanOrEqual(2, $this->vectorQuery()->table('vector_audit')->where('resource', '=', 'products')->where('event', '=', 'create')->whereIn('record_id', array_map(static fn (array $r): string => (string) $r['id'], $created))->count());
-
-        (new Query($link))->table('products')->where('sku', 'LIKE', "IMP-{$stamp}-%")->delete();
+            $created = (new Query($link))->table('products')->where('sku', 'LIKE', "IMP-{$stamp}-%")->orderBy('sku', 'ASC')->get();
+            self::assertCount(2, $created);
+            self::assertSame('active', $created[1]['status']);
+            self::assertSame(1, (new Query($link))->table('product_tag')->where('product_id', '=', (int) $created[0]['id'])->count(), 'the manyToMany column attached a tag');
+            self::assertGreaterThanOrEqual(2, $this->vectorQuery()->table('vector_audit')->where('resource', '=', 'products')->where('event', '=', 'create')->whereIn('record_id', array_map(static fn (array $r): string => (string) $r['id'], $created))->count());
+        } finally {
+            (new Query($link))->table('products')->where('sku', 'LIKE', "IMP-{$stamp}-%")->delete();
+        }
     }
 
     /**
@@ -372,7 +380,7 @@ final class JobsTest extends VectorTestCase
             self::assertSame($auditBefore + 3, $this->updateAudits($before), 'one audit entry per updated row');
         } finally {
             foreach ($before as $row) {
-                (new Query($link))->table('products')->where('id', '=', (int) $row['id'])->update(['price_cents' => (int) $row['price_cents']]);
+                (new Query($link))->table('products')->where('id', '=', (int) $row['id'])->update(array_diff_key($row, ['id' => true, 'sku' => true]));
             }
         }
     }
@@ -538,7 +546,7 @@ final class JobsTest extends VectorTestCase
      */
     private function products(array $skus): array
     {
-        $rows = (new Query($this->link()))->table('products')->select('id', 'sku', 'name', 'price_cents')->whereIn('sku', $skus)->get();
+        $rows = (new Query($this->link()))->table('products')->select('id', 'sku', 'name', 'price_cents', 'updated_at', 'version')->whereIn('sku', $skus)->get();
 
         return array_column($rows, null, 'sku');
     }

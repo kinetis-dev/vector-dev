@@ -23,27 +23,33 @@ final class AuditImpersonationMcpTest extends VectorTestCase
         $product = (new Query($link))->table('products')->select('id', 'stock', 'name')->where('deleted_at', '=', null)->orderBy('id', 'DESC')->first();
         self::assertIsArray($product);
         $id = (int) $product['id'];
+        // the columns the two saves change, as stored, put back whatever the test does
+        $stored = (new Query($link))->table('products')->select('stock', 'name', 'updated_at', 'version')->where('id', '=', $id)->first();
+        self::assertIsArray($stored);
 
-        $this->client->request('PATCH', "/vector/r/products/{$id}", body: ['stock' => (int) $product['stock'] + 7], headers: $this->adminHeaders())->assertOk();
-        $trail = $this->client->get("/vector/r/products/{$id}/audit", headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($trail);
-        $latest = $trail['data'][0];
-        self::assertSame('update', $latest['event']);
-        self::assertSame('1', $latest['actorId']);
-        self::assertNull($latest['impersonatorId']);
-        self::assertNull($latest['origin'], 'a write through the admin is the admin\'s own hand');
-        // the writer stamps updatedAt on every save: it is no change of its own
-        self::assertSame(['stock'], array_keys($latest['changes']));
-        self::assertSame((int) $product['stock'], $latest['changes']['stock']['from']);
-        self::assertSame((int) $product['stock'] + 7, $latest['changes']['stock']['to']);
+        try {
+            $this->client->request('PATCH', "/vector/r/products/{$id}", body: ['stock' => (int) $product['stock'] + 7], headers: $this->adminHeaders())->assertOk();
+            $trail = $this->client->get("/vector/r/products/{$id}/audit", headers: $this->adminHeaders())->assertOk()->json();
+            self::assertIsArray($trail);
+            $latest = $trail['data'][0];
+            self::assertSame('update', $latest['event']);
+            self::assertSame('1', $latest['actorId']);
+            self::assertNull($latest['impersonatorId']);
+            self::assertNull($latest['origin'], 'a write through the admin is the admin\'s own hand');
+            // the writer stamps updatedAt on every save: it is no change of its own
+            self::assertSame(['stock'], array_keys($latest['changes']));
+            self::assertSame((int) $product['stock'], $latest['changes']['stock']['from']);
+            self::assertSame((int) $product['stock'] + 7, $latest['changes']['stock']['to']);
 
-        // a save that changes nothing but the stamp records no entry; the trail is the newest 100, so the newest id tells
-        $this->client->request('PATCH', "/vector/r/products/{$id}", body: ['name' => $product['name']], headers: $this->adminHeaders())->assertOk();
-        $again = $this->client->get("/vector/r/products/{$id}/audit", headers: $this->adminHeaders())->assertOk()->json();
-        self::assertIsArray($again);
-        self::assertSame($latest['id'], $again['data'][0]['id'], 'a save that changed nothing recorded an entry');
+            // a save that changes nothing but the stamp records no entry; the trail is the newest 100, so the newest id tells
+            $this->client->request('PATCH', "/vector/r/products/{$id}", body: ['name' => $product['name']], headers: $this->adminHeaders())->assertOk();
+            $again = $this->client->get("/vector/r/products/{$id}/audit", headers: $this->adminHeaders())->assertOk()->json();
+            self::assertIsArray($again);
+            self::assertSame($latest['id'], $again['data'][0]['id'], 'a save that changed nothing recorded an entry');
+        } finally {
+            (new Query($link))->table('products')->where('id', '=', $id)->update($stored);
+        }
 
-        (new Query($link))->table('products')->where('id', '=', $id)->update(['stock' => (int) $product['stock']]);
         $this->client->get('/vector/r/products/999999/audit', headers: $this->adminHeaders())->assertNotFound();
     }
 
