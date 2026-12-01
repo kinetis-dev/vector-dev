@@ -184,8 +184,7 @@ final class AuditImpersonationMcpTest extends VectorTestCase
 
     public function testTheMcpToolsAnswerWithTheSamePoliciesAsTheRoutes(): void
     {
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $list = $this->client->raw('POST', '/mcp', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], JSON_THROW_ON_ERROR), $headers)->assertOk()->json();
+        $list = $this->mcpRequest('tools/list')->assertOk()->json();
         self::assertIsArray($list);
         $names = array_column($list['result']['tools'], 'name');
 
@@ -200,7 +199,7 @@ final class AuditImpersonationMcpTest extends VectorTestCase
         self::assertSame('object', $schemas['vector_update']['properties']['values']['type']);
         self::assertSame('object', $schemas['vector_run_action']['properties']['values']['type']);
 
-        $query = $this->call($headers, 'vector_query', ['resource' => 'products', 'filter' => ['status' => 'archived'], 'sort' => '-priceCents', 'perPage' => 3]);
+        $query = $this->mcpCall('vector_query', ['resource' => 'products', 'filter' => ['status' => 'archived'], 'sort' => '-priceCents', 'perPage' => 3]);
         self::assertFalse($query['isError'] ?? false, $query['content'][0]['text'] ?? '');
         $page = json_decode($query['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR);
         self::assertIsArray($page);
@@ -208,51 +207,36 @@ final class AuditImpersonationMcpTest extends VectorTestCase
         self::assertSame(['archived'], array_values(array_unique(array_column($page['data'], 'status'))));
 
         // a queued action rebuilds its admin in the job, so it runs as a real user
-        $realHeaders = [...$this->realAdminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $action = $this->call($realHeaders, 'vector_run_action', ['resource' => 'products', 'action' => 'reprice-products', 'ids' => array_map('strval', array_column($page['data'], 'id')), 'values' => ['percent' => 0]]);
+        $realHeaders = $this->realAdminHeaders();
+        $action = $this->mcpCall('vector_run_action', ['resource' => 'products', 'action' => 'reprice-products', 'ids' => array_map('strval', array_column($page['data'], 'id')), 'values' => ['percent' => 0]], $realHeaders);
         self::assertFalse($action['isError'] ?? false, $action['content'][0]['text'] ?? '');
         self::assertSame('job', json_decode($action['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR)['type'] ?? null, 'the dialog values reached the queued action');
-        $missing = $this->call($realHeaders, 'vector_run_action', ['resource' => 'products', 'action' => 'reprice-products', 'ids' => array_map('strval', array_column($page['data'], 'id'))]);
+        $missing = $this->mcpCall('vector_run_action', ['resource' => 'products', 'action' => 'reprice-products', 'ids' => array_map('strval', array_column($page['data'], 'id'))], $realHeaders);
         self::assertTrue($missing['isError'], 'without values the dialog is incomplete');
 
-        $widget = $this->call($headers, 'vector_widget', ['widget' => 'orders-by-status', 'range' => '30d']);
+        $widget = $this->mcpCall('vector_widget', ['widget' => 'orders-by-status', 'range' => '30d']);
         self::assertFalse($widget['isError'] ?? false);
 
-        $bad = $this->call($headers, 'vector_query', ['resource' => 'products', 'filter' => ['bogus' => '1']]);
+        $bad = $this->mcpCall('vector_query', ['resource' => 'products', 'filter' => ['bogus' => '1']]);
         self::assertTrue($bad['isError']);
         self::assertStringContainsString('not a filterable field', $bad['content'][0]['text']);
 
-        $created = $this->call($headers, 'vector_create', ['resource' => 'tags', 'values' => ['name' => 'mcp-' . bin2hex(random_bytes(2)), 'color' => '#101010']]);
+        $created = $this->mcpCall('vector_create', ['resource' => 'tags', 'values' => ['name' => 'mcp-' . bin2hex(random_bytes(2)), 'color' => '#101010']]);
         self::assertFalse($created['isError'] ?? false, $created['content'][0]['text'] ?? '');
         $tag = json_decode($created['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR);
         self::assertIsArray($tag);
-        $invalid = $this->call($headers, 'vector_update', ['resource' => 'tags', 'id' => (string) $tag['data']['id'], 'values' => ['color' => 'not-a-colour', 'bogus' => 1]]);
+        $invalid = $this->mcpCall('vector_update', ['resource' => 'tags', 'id' => (string) $tag['data']['id'], 'values' => ['color' => 'not-a-colour', 'bogus' => 1]]);
         self::assertTrue($invalid['isError']);
         self::assertStringContainsString('bogus', $invalid['content'][0]['text']);
-        $list = $this->call($headers, 'vector_create', ['resource' => 'tags', 'values' => ['a', 'b']]);
+        $list = $this->mcpCall('vector_create', ['resource' => 'tags', 'values' => ['a', 'b']]);
         self::assertTrue($list['isError'], 'a JSON array is not an object of values');
-        $deleted = $this->call($headers, 'vector_delete', ['resource' => 'tags', 'id' => (string) $tag['data']['id']]);
+        $deleted = $this->mcpCall('vector_delete', ['resource' => 'tags', 'id' => (string) $tag['data']['id']]);
         self::assertFalse($deleted['isError'] ?? false);
 
-        $denied = $this->call([...$this->editorHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'], 'vector_resources', []);
+        $denied = $this->mcpCall('vector_resources', [], $this->editorHeaders());
         self::assertTrue($denied['isError']);
         self::assertStringContainsString('no access', $denied['content'][0]['text']);
 
-        $this->client->raw('POST', '/mcp', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], JSON_THROW_ON_ERROR), ['MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'])->assertStatus(401);
-    }
-
-    /**
-     * @param array<string, string> $headers
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function call(array $headers, string $tool, array $arguments): array
-    {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
-
-        return $response['result'];
+        $this->mcpRequest('tools/list', auth: [])->assertStatus(401);
     }
 }

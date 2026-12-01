@@ -23,14 +23,13 @@ final class McpDescribeSnapshotTest extends VectorTestCase
 
     public function testNoDescriptionCarriesMetadataAndAllMatchTheSnapshot(): void
     {
-        $headers = ['Authorization' => 'Bearer ' . $this->issue('1', true), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $index = $this->call($headers, 'vector_resources', [])['resources'];
+        $index = $this->mcpTool('vector_resources', [])['resources'];
         self::assertIsArray($index);
         $answers = [];
 
         foreach (array_column($index, 'slug') as $slug) {
             self::assertIsString($slug);
-            $answers[$slug] = $this->call($headers, 'vector_describe', ['resource' => $slug]);
+            $answers[$slug] = $this->mcpTool('vector_describe', ['resource' => $slug]);
         }
 
         self::assertNotEmpty($answers);
@@ -55,26 +54,5 @@ final class McpDescribeSnapshotTest extends VectorTestCase
         foreach ($value as $key => $child) {
             self::assertNoMetaKey($child, "{$path}.{$key}");
         }
-    }
-
-    /**
-     * The tool's text, exactly as an agent receives it, decoded.
-     *
-     * @param array<string, string> $headers
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function call(array $headers, string $tool, array $arguments): array
-    {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        $result = $response['result'] ?? null;
-        self::assertIsArray($result);
-        self::assertFalse($result['isError'] ?? false);
-        $decoded = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-
-        return $decoded;
     }
 }

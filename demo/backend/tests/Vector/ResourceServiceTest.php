@@ -591,7 +591,6 @@ final class ResourceServiceTest extends VectorTestCase
     public function testEveryPathSearchesAlike(): void
     {
         $h = $this->realAdminHeaders();
-        $mcp = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
 
         foreach ([['products', 'Laptop', 'sku'], ['products', 'Rapid', 'sku'], ['tickets', 'Billing', 'number'], ['tickets', 'damaged', 'number']] as [$slug, $q, $key]) {
             $listed = $this->json("/vector/r/{$slug}", ['q' => $q, 'perPage' => 200, 'sort' => 'id', 'columns' => $key], $h)['data'];
@@ -632,11 +631,7 @@ final class ResourceServiceTest extends VectorTestCase
             });
 
             // the MCP tool
-            $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'vector_query', 'arguments' => ['resource' => $slug, 'q' => $q, 'sort' => 'id', 'perPage' => 200]]], JSON_THROW_ON_ERROR);
-            $result = $this->client->raw('POST', '/mcp', $body, $mcp)->assertOk()->json();
-            self::assertIsArray($result);
-            self::assertFalse($result['result']['isError'] ?? false);
-            self::assertSame($ids, array_column(json_decode($result['result']['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR)['data'], 'id'), "{$slug} ?q={$q}: vector_query");
+            self::assertSame($ids, array_column($this->mcpTool('vector_query', ['resource' => $slug, 'q' => $q, 'sort' => 'id', 'perPage' => 200])['data'], 'id'), "{$slug} ?q={$q}: vector_query");
 
             // global search: the newest matches
             self::assertSame(array_slice(array_reverse($ids), 0, 5), array_column($this->search($q, $slug), 'id'), "{$slug} ?q={$q}: global search");

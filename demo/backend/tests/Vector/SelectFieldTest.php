@@ -437,24 +437,6 @@ final class SelectFieldTest extends VectorTestCase
         self::fail("No schema carries {$property}.");
     }
 
-    /**
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function mcpTool(string $tool, array $arguments): array
-    {
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        $result = $response['result'] ?? self::fail(json_encode($response, JSON_THROW_ON_ERROR));
-        self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
-        $decoded = json_decode($result['content'][0]['text'], true, 64, JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-
-        return $decoded;
-    }
-
     /** @return array{0: int, 1: string|null} */
     private function product(): array
     {

@@ -219,8 +219,7 @@ final class OpenApiVisibilityTest extends VectorTestCase
      */
     public function testTheMcpSchemaResourceOmitsAnActionThePolicyRefuses(): void
     {
-        $headers = ['Authorization' => 'Bearer ' . $this->tokenFor(self::RESTRICTED), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $read = $this->client->raw('POST', '/mcp', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/read', 'params' => ['uri' => 'vector://schema']], JSON_THROW_ON_ERROR), $headers)->assertOk()->json();
+        $read = $this->mcpRequest('resources/read', ['uri' => 'vector://schema'], ['Authorization' => 'Bearer ' . $this->tokenFor(self::RESTRICTED)])->assertOk()->json();
         self::assertIsArray($read);
         $schema = json_decode($read['result']['contents'][0]['text'], true, 64, JSON_THROW_ON_ERROR);
         self::assertIsArray($schema);

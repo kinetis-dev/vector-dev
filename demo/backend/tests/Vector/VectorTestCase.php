@@ -14,6 +14,7 @@ use Kinetis\QueryBuilder\Query;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\Queue\SyncQueue;
 use Kinetis\Testing\ApplicationTestCase;
+use Kinetis\Testing\TestResponse;
 
 /**
  * Boots the demo application against its seeded MySQL. Tokens are
@@ -147,6 +148,56 @@ abstract class VectorTestCase extends ApplicationTestCase
         }
 
         return $this->supportManager->builder();
+    }
+
+    /**
+     * A JSON-RPC request to the MCP endpoint, with the protocol's headers,
+     * as the seeded admin unless $auth names other headers (`[]` sends
+     * none).
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, string>|null $auth
+     */
+    protected function mcpRequest(string $method, array $params = [], ?array $auth = null): TestResponse
+    {
+        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, ...($params === [] ? [] : ['params' => $params])], JSON_THROW_ON_ERROR);
+
+        return $this->client->raw('POST', '/mcp', $body, [...($auth ?? $this->adminHeaders()), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json']);
+    }
+
+    /**
+     * An MCP tool call's result, a refusal (`isError`) included.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, string>|null $auth as mcpRequest() takes it
+     * @return array<string, mixed>
+     */
+    protected function mcpCall(string $tool, array $arguments, ?array $auth = null): array
+    {
+        $response = $this->mcpRequest('tools/call', ['name' => $tool, 'arguments' => (object) $arguments], $auth)->assertOk()->json();
+        self::assertIsArray($response);
+        self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
+        self::assertIsArray($response['result']);
+
+        return $response['result'];
+    }
+
+    /**
+     * A successful MCP tool call's answer, decoded; fails when the tool
+     * reports an error.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, string>|null $auth as mcpRequest() takes it
+     * @return array<string, mixed>
+     */
+    protected function mcpTool(string $tool, array $arguments, ?array $auth = null): array
+    {
+        $result = $this->mcpCall($tool, $arguments, $auth);
+        self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
+        $decoded = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+
+        return $decoded;
     }
 
     /** A builder on the connection Vector's own tables live on. */

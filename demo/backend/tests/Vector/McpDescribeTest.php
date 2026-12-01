@@ -15,7 +15,7 @@ final class McpDescribeTest extends VectorTestCase
 {
     public function testTheIndexListsSlugLabelAndGroupOnly(): void
     {
-        $index = $this->tool($this->mcp($this->adminHeaders()), 'vector_resources', [])['resources'];
+        $index = $this->mcpTool('vector_resources', [])['resources'];
         $bySlug = array_column($index, null, 'slug');
 
         self::assertSame(['slug' => 'products', 'label' => 'Products', 'group' => 'Catalog'], $bySlug['products']);
@@ -26,7 +26,7 @@ final class McpDescribeTest extends VectorTestCase
 
     public function testADescriptionStatesWhatACallCanDoWithEachField(): void
     {
-        $products = $this->tool($this->mcp($this->adminHeaders()), 'vector_describe', ['resource' => 'products']);
+        $products = $this->mcpTool('vector_describe', ['resource' => 'products']);
         $fields = array_column($products['fields'], null, 'name');
 
         self::assertSame(['field' => 'id', 'type' => 'int'], $products['key']);
@@ -69,8 +69,8 @@ final class McpDescribeTest extends VectorTestCase
 
     public function testRequiredIsExactlyWhatTheWriterDemands(): void
     {
-        $headers = $this->mcp($this->adminHeaders());
-        $fields = array_column($this->tool($headers, 'vector_describe', ['resource' => 'products'])['fields'], null, 'name');
+        $headers = $this->adminHeaders();
+        $fields = array_column($this->mcpTool('vector_describe', ['resource' => 'products'], $headers)['fields'], null, 'name');
         $required = array_keys(array_filter($fields, static fn (array $f): bool => ($f['required'] ?? false) === true));
         $stamp = bin2hex(random_bytes(3));
 
@@ -80,7 +80,7 @@ final class McpDescribeTest extends VectorTestCase
             $values[$name] = $this->valueFor($headers, $fields[$name], "{$name}-{$stamp}");
         }
 
-        $created = $this->call($headers, 'vector_create', ['resource' => 'products', 'values' => $values]);
+        $created = $this->mcpCall('vector_create', ['resource' => 'products', 'values' => $values], $headers);
         self::assertFalse($created['isError'] ?? false, 'the required fields alone make a valid record: ' . ($created['content'][0]['text'] ?? ''));
         $id = json_decode($created['content'][0]['text'], true, 32, JSON_THROW_ON_ERROR)['data']['id'];
 
@@ -90,7 +90,7 @@ final class McpDescribeTest extends VectorTestCase
             self::assertIsString($dropped);
             $without = $values;
             unset($without[$dropped]);
-            $refused = $this->call($headers, 'vector_create', ['resource' => 'products', 'values' => [...$without, 'sku' => "x-{$stamp}", 'slug' => "x-{$stamp}"]]);
+            $refused = $this->mcpCall('vector_create', ['resource' => 'products', 'values' => [...$without, 'sku' => "x-{$stamp}", 'slug' => "x-{$stamp}"]], $headers);
             self::assertTrue($refused['isError']);
             self::assertStringContainsString($dropped, $refused['content'][0]['text']);
         } finally {
@@ -100,7 +100,7 @@ final class McpDescribeTest extends VectorTestCase
 
     public function testADescriptionIsInTheCallersLanguage(): void
     {
-        $german = $this->tool($this->mcp($this->headersIn('de')), 'vector_describe', ['resource' => 'products']);
+        $german = $this->mcpTool('vector_describe', ['resource' => 'products'], $this->headersIn('de'));
 
         self::assertSame('Produkte', $german['label']);
         self::assertSame('Preis', array_column($german['fields'], 'label', 'name')['priceCents']);
@@ -108,7 +108,7 @@ final class McpDescribeTest extends VectorTestCase
 
     public function testAnUnknownResourceIsAnError(): void
     {
-        $unknown = $this->call($this->mcp($this->adminHeaders()), 'vector_describe', ['resource' => 'nope']);
+        $unknown = $this->mcpCall('vector_describe', ['resource' => 'nope']);
 
         self::assertTrue($unknown['isError']);
     }
@@ -126,7 +126,7 @@ final class McpDescribeTest extends VectorTestCase
         }
 
         if (isset($field['relation'])) {
-            $page = $this->tool($headers, 'vector_query', ['resource' => $field['relation']['resource'], 'perPage' => 1]);
+            $page = $this->mcpTool('vector_query', ['resource' => $field['relation']['resource'], 'perPage' => 1], $headers);
 
             return $page['data'][0]['id'];
         }
@@ -139,46 +139,5 @@ final class McpDescribeTest extends VectorTestCase
             'datetime' => '2026-01-01T00:00:00.000Z',
             default => substr($text, 0, 30),
         };
-    }
-
-    /**
-     * @param array<string, string> $headers
-     * @return array<string, string>
-     */
-    private function mcp(array $headers): array
-    {
-        return [...$headers, 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-    }
-
-    /**
-     * A tool's answer, decoded; fails when the tool reports an error.
-     *
-     * @param array<string, string> $headers
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function tool(array $headers, string $tool, array $arguments): array
-    {
-        $result = $this->call($headers, $tool, $arguments);
-        self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
-        $decoded = json_decode($result['content'][0]['text'], true, 64, JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-
-        return $decoded;
-    }
-
-    /**
-     * @param array<string, string> $headers
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function call(array $headers, string $tool, array $arguments): array
-    {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
-
-        return $response['result'];
     }
 }

@@ -211,8 +211,7 @@ final class AuditBrowserTest extends AuditTestCase
         self::assertFalse($entries[$plainGone]['linked']);
 
         // the MCP tool reads the same page
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $result = $this->call($headers, 'vector_audit', ['resource' => 'tags', 'record' => '2000000003']);
+        $result = $this->mcpCall('vector_audit', ['resource' => 'tags', 'record' => '2000000003']);
         $page = json_decode($result['content'][0]['text'], true, 32, JSON_THROW_ON_ERROR);
         self::assertIsArray($page);
         self::assertSame([[]], array_column($page['data'], 'changes'));
@@ -288,8 +287,7 @@ final class AuditBrowserTest extends AuditTestCase
         $this->row(['record_id' => (string) $hidden]);
         $shown = $this->row(['record_id' => (string) $visible, 'changes' => ['name' => ['from' => 'a', 'to' => 'b'], 'color' => ['from' => '#000000', 'to' => '#ffffff']]]);
 
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $result = $this->call($headers, 'vector_audit', ['actor' => $this->actor, 'resource' => 'tags', 'limit' => 10]);
+        $result = $this->mcpCall('vector_audit', ['actor' => $this->actor, 'resource' => 'tags', 'limit' => 10]);
         self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
         $page = json_decode($result['content'][0]['text'], true, 32, JSON_THROW_ON_ERROR);
         self::assertIsArray($page);
@@ -297,24 +295,9 @@ final class AuditBrowserTest extends AuditTestCase
         self::assertSame([$shown], array_column($page['data'], 'id'));
         self::assertSame(['name'], array_keys($page['data'][0]['changes']));
 
-        $invalid = $this->call($headers, 'vector_audit', ['record' => '1']);
+        $invalid = $this->mcpCall('vector_audit', ['record' => '1']);
         self::assertTrue($invalid['isError']);
         self::assertStringContainsString('requires_one_resource', $invalid['content'][0]['text']);
-    }
-
-    /**
-     * @param array<string, string> $headers
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function call(array $headers, string $tool, array $arguments): array
-    {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
-
-        return $response['result'];
     }
 
     private function customer(): int

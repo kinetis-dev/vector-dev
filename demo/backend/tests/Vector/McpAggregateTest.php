@@ -305,7 +305,7 @@ final class McpAggregateTest extends VectorTestCase
     {
         $this->policy->denyViewAny = true;
 
-        $result = $this->call('vector_aggregate', ['resource' => 'orders', 'metrics' => [['fn' => 'count']]]);
+        $result = $this->mcpCall('vector_aggregate', ['resource' => 'orders', 'metrics' => [['fn' => 'count']]]);
 
         self::assertTrue($result['isError'] ?? false);
         self::assertStringNotContainsString('"groups"', $result['content'][0]['text']);
@@ -339,7 +339,7 @@ final class McpAggregateTest extends VectorTestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('refusedAggregates')]
     public function testARefusedAggregateIsAToolErrorTheCallerCanCorrectFrom(array $arguments, string $message): void
     {
-        $result = $this->call('vector_aggregate', $arguments);
+        $result = $this->mcpCall('vector_aggregate', $arguments);
 
         self::assertTrue($result['isError'] ?? false, 'answered: ' . ($result['content'][0]['text'] ?? ''));
         self::assertStringContainsString($message, $result['content'][0]['text']);
@@ -357,7 +357,7 @@ final class McpAggregateTest extends VectorTestCase
         ];
 
         foreach ($refused as [$tool, $arguments]) {
-            $result = $this->call($tool, $arguments);
+            $result = $this->mcpCall($tool, $arguments);
             self::assertTrue($result['isError'] ?? false, "{$tool} answered: " . ($result['content'][0]['text'] ?? ''));
         }
 
@@ -369,7 +369,7 @@ final class McpAggregateTest extends VectorTestCase
     public function testAFieldNoReadPathShowsIsRefusedAsAGroupKey(): void
     {
         // placedAt is on the forms only: the list cannot read it, so neither can an aggregate
-        $listed = $this->call('vector_query', ['resource' => 'orders', 'fields' => ['placedAt']]);
+        $listed = $this->mcpCall('vector_query', ['resource' => 'orders', 'fields' => ['placedAt']]);
         self::assertTrue($listed['isError'] ?? false, 'vector_query answered: ' . ($listed['content'][0]['text'] ?? ''));
 
         $this->assertRefused(['resource' => 'orders', 'groupBy' => [['field' => 'placedAt', 'bucket' => 'day']], 'metrics' => [['fn' => 'count']]], '"placedAt" is not a listable field of orders');
@@ -420,7 +420,7 @@ final class McpAggregateTest extends VectorTestCase
             foreach (['with', 'only', 'without'] as $trashed) {
                 $filter = ['trashed' => $trashed];
                 $count = $this->aggregate('products', ['filter' => $filter, 'metrics' => [['fn' => 'count']]])['groups'][0]['metrics']['count'];
-                $list = $this->tool('vector_query', ['resource' => 'products', 'filter' => $filter, 'perPage' => 1]);
+                $list = $this->mcpTool('vector_query', ['resource' => 'products', 'filter' => $filter, 'perPage' => 1]);
                 self::assertSame($list['total'], $count, "trashed: {$trashed}");
             }
 
@@ -434,7 +434,7 @@ final class McpAggregateTest extends VectorTestCase
     {
         $all = $this->aggregate('products', ['metrics' => [['fn' => 'count']]], filtered: false)['groups'][0]['metrics']['count'];
         $searched = $this->aggregate('products', ['q' => 'SKU-0001', 'metrics' => [['fn' => 'count']]], filtered: false)['groups'][0]['metrics']['count'];
-        $list = $this->tool('vector_query', ['resource' => 'products', 'q' => 'SKU-0001', 'perPage' => 1]);
+        $list = $this->mcpTool('vector_query', ['resource' => 'products', 'q' => 'SKU-0001', 'perPage' => 1]);
 
         self::assertSame($list['total'], $searched);
         self::assertLessThan($all, $searched);
@@ -511,7 +511,7 @@ final class McpAggregateTest extends VectorTestCase
     public function testAProjectionCarriesOnlyTheNamedFieldsAndItsAbsenceChangesNothing(): void
     {
         $filter = ['number' => ['like' => $this->stamp]];
-        $projected = $this->tool('vector_query', ['resource' => 'orders', 'filter' => $filter, 'sort' => 'number', 'fields' => ['number', 'totalCents']]);
+        $projected = $this->mcpTool('vector_query', ['resource' => 'orders', 'filter' => $filter, 'sort' => 'number', 'fields' => ['number', 'totalCents']]);
 
         self::assertCount(7, $projected['data']);
         foreach ($projected['data'] as $row) {
@@ -520,17 +520,17 @@ final class McpAggregateTest extends VectorTestCase
         self::assertSame([10000, 15000, 25000, 100000, 40000, 50000, 10000], array_column($projected['data'], 'totalCents'));
 
         // a computed field's sources are read to compute it, and left out
-        $line = $this->tool('vector_query', ['resource' => 'order-lines', 'perPage' => 1, 'fields' => ['lineTotal']])['data'][0];
+        $line = $this->mcpTool('vector_query', ['resource' => 'order-lines', 'perPage' => 1, 'fields' => ['lineTotal']])['data'][0];
         self::assertSame(['id', 'lineTotal'], array_values(array_diff(array_keys($line), ['_version'])));
 
         // without fields: exactly the admin's own list of the same request
-        $whole = $this->tool('vector_query', ['resource' => 'orders', 'filter' => $filter, 'sort' => 'number', 'perPage' => 5]);
+        $whole = $this->mcpTool('vector_query', ['resource' => 'orders', 'filter' => $filter, 'sort' => 'number', 'perPage' => 5]);
         $list = $this->client->get('/vector/r/orders', query: ['filter' => $filter, 'sort' => 'number', 'perPage' => 5], headers: $this->adminHeaders())->assertOk()->json();
         self::assertSame($list, $whole);
         self::assertArrayHasKey('customer', $whole['data'][0]);
 
         // a field the resource does not publish is refused
-        $unknown = $this->call('vector_query', ['resource' => 'orders', 'fields' => ['number', 'nope']]);
+        $unknown = $this->mcpCall('vector_query', ['resource' => 'orders', 'fields' => ['number', 'nope']]);
         self::assertTrue($unknown['isError'] ?? false);
         self::assertStringContainsString('"nope"', $unknown['content'][0]['text']);
     }
@@ -565,7 +565,7 @@ final class McpAggregateTest extends VectorTestCase
     /** @param array<string, mixed> $arguments */
     private function assertRefused(array $arguments, string $message): void
     {
-        $result = $this->call('vector_aggregate', $arguments);
+        $result = $this->mcpCall('vector_aggregate', $arguments);
 
         self::assertTrue($result['isError'] ?? false, 'answered: ' . ($result['content'][0]['text'] ?? ''));
         self::assertStringContainsString($message, $result['content'][0]['text']);
@@ -584,36 +584,7 @@ final class McpAggregateTest extends VectorTestCase
             $arguments['filter'] = ['number' => ['like' => $this->stamp]];
         }
 
-        return $this->tool('vector_aggregate', ['resource' => $resource, ...$arguments]);
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function tool(string $tool, array $arguments): array
-    {
-        $result = $this->call($tool, $arguments);
-        self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
-        $decoded = json_decode($result['content'][0]['text'], true, 64, JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-
-        return $decoded;
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function call(string $tool, array $arguments): array
-    {
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
-
-        return $response['result'];
+        return $this->mcpTool('vector_aggregate', ['resource' => $resource, ...$arguments]);
     }
 }
 

@@ -588,9 +588,7 @@ final class JsonObjectFieldTest extends VectorTestCase
      */
     private function mcp(string $tool, array $arguments): stdClass
     {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $response = json_decode($this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->body(), false, 512, JSON_THROW_ON_ERROR);
+        $response = json_decode($this->mcpRequest('tools/call', ['name' => $tool, 'arguments' => (object) $arguments])->assertOk()->body(), false, 512, JSON_THROW_ON_ERROR);
         self::assertInstanceOf(stdClass::class, $response);
         self::assertObjectHasProperty('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
         self::assertFalse($response->result->isError ?? false, $response->result->content[0]->text ?? '');

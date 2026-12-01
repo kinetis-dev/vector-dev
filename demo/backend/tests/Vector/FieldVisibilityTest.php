@@ -181,9 +181,7 @@ final class FieldVisibilityTest extends VectorTestCase
 
     public function testAHiddenFieldIsNotDescribedToAnAgent(): void
     {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'vector_describe', 'arguments' => ['resource' => 'customers']]], JSON_THROW_ON_ERROR);
-        $result = $this->client->raw('POST', '/mcp', $body, [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'])->assertOk()->json()['result'];
-        $names = array_column(json_decode($result['content'][0]['text'], true, 64, JSON_THROW_ON_ERROR)['fields'], 'name');
+        $names = array_column($this->mcpTool('vector_describe', ['resource' => 'customers'])['fields'], 'name');
 
         self::assertContains('name', $names);
         self::assertNotContains('email', $names);

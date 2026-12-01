@@ -75,12 +75,7 @@ final class ObjectInputsTest extends VectorTestCase
 
     public function testAnMcpActionRunHandsTheHandlerObjects(): void
     {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'vector_run_action', 'arguments' => ['resource' => 'products', 'action' => 'reports-its-inputs', 'values' => self::sent()]]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'])->assertOk()->json();
-        self::assertIsArray($response);
-        self::assertFalse($response['result']['isError'] ?? false, $response['result']['content'][0]['text'] ?? '');
-        $answer = json_decode($response['result']['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR);
-        self::assertIsArray($answer);
+        $answer = $this->mcpTool('vector_run_action', ['resource' => 'products', 'action' => 'reports-its-inputs', 'values' => self::sent()]);
         self::assertSame(self::expected(), $answer['message']);
     }
 

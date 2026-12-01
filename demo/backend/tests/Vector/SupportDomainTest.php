@@ -192,12 +192,7 @@ final class SupportDomainTest extends VectorTestCase
         self::assertIsArray($results);
         self::assertContains('tickets', array_column($results['results'], 'resource'));
 
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'vector_query', 'arguments' => ['resource' => 'tickets', 'filter' => ['priority' => ['in' => 'urgent,high']], 'perPage' => 3]]], JSON_THROW_ON_ERROR);
-        $call = $this->client->raw('POST', '/mcp', $body, [...$h, 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'])->assertOk()->json();
-        self::assertIsArray($call);
-        self::assertFalse($call['result']['isError'] ?? false);
-        $page = json_decode($call['result']['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR);
-        self::assertIsArray($page);
+        $page = $this->mcpTool('vector_query', ['resource' => 'tickets', 'filter' => ['priority' => ['in' => 'urgent,high']], 'perPage' => 3], $h);
         self::assertSame([], array_diff(array_column($page['data'], 'priority'), ['urgent', 'high']));
     }
 
