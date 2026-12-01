@@ -157,6 +157,43 @@ describe('VxResourceTable, uncounted and by cursor', () => {
         wrapper.unmount()
     })
 
+    it('stays on the page shown when a step back to the first answers after a reload of it', async () => {
+        let release!: () => void
+        let answered!: () => void
+        const held = new Promise<void>((resolve) => { release = resolve })
+        const sent = new Promise<void>((resolve) => { answered = resolve })
+        let holdFirst = false
+        const list = endpoint('/vector/r/tags', async (request) => {
+            const page = Number(query(request).page)
+            if (page === 1 && holdFirst) {
+                holdFirst = false
+                await held
+                setTimeout(answered)
+            }
+
+            return { body: { data: page === 1 ? rows([1, 2]) : rows([3]), currentPage: page, perPage: 2, total: null, lastPage: null, hasMore: page === 1 } }
+        })
+        const wrapper = await mount({ withoutCount: true }, list)
+        await button(wrapper, 'Next page').trigger('click')
+        await vi.waitFor(() => expect(wrapper.text()).toContain('Tag 3'))
+
+        // back to the first page, held; meanwhile the page shown, the second, is reloaded and answers
+        holdFirst = true
+        await button(wrapper, 'Previous page').trigger('click')
+        await vi.waitFor(() => expect(holdFirst).toBe(false))
+        await refreshNuxtData('vector.list.tags')
+        await flushPromises()
+        expect(query(list.requests.at(-1)!).page).toBe('2')
+
+        release()
+        await sent
+        await flushPromises()
+        expect(wrapper.text()).toContain('Page 2')
+        expect(wrapper.text()).toContain('Tag 3')
+        expect(wrapper.text()).not.toContain('Tag 1')
+        wrapper.unmount()
+    })
+
     it('selects all matching records of an uncounted list without a number', async () => {
         const list = endpoint('/vector/r/tags', () => ({ body: { data: rows([1, 2]), currentPage: 1, perPage: 2, total: null, lastPage: null, hasMore: true } }))
         const wrapper = await mount({ withoutCount: true }, list)
