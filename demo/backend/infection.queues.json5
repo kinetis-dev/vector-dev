@@ -19,6 +19,9 @@
         "directories": ["../../packages/vector/src/Queues"]
     },
     "testFramework": "phpunit",
+    // phpunit.monorepo/phpunit.xml, whose <source> includes the directory
+    // above: as infection.vector.json5.
+    "phpUnit": { "configDir": "phpunit.monorepo" },
     // dots for the namespace separators, which Infection would unescape
     "testFrameworkOptions": "--filter 'Tests.Vector.Queues.'",
     // Infection stops its initial run at the first line on STDERR

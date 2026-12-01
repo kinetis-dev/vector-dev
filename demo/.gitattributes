@@ -11,3 +11,5 @@
 /backend/psalm.monorepo.xml export-ignore
 /backend/infection.vector.json5 export-ignore
 /backend/infection.queues.json5 export-ignore
+/backend/phpunit.monorepo export-ignore
+/backend/phpunit.monorepo/** export-ignore
