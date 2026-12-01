@@ -12,6 +12,11 @@ use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
+use Kinetis\Orm\Attributes\BelongsTo;
+use Kinetis\Orm\Attributes\Entity;
+use Kinetis\Orm\Attributes\HasMany;
+use Kinetis\Orm\Attributes\Id as EntityId;
+use Kinetis\Orm\Exception\MappingException;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
@@ -472,39 +477,18 @@ final class RepeaterTest extends VectorTestCase
     }
 
     /**
-     * The ORM already refuses a relationship across connections; the
-     * compiler refuses it again for a repeater, whose save is one
-     * transaction, should metadata ever carry one.
+     * A repeater saves its rows with the parent in one transaction, so a
+     * child lives on its parent's connection: the metadata of an owned
+     * #[HasMany] to an entity on another connection is refused before any
+     * resource compiles over it.
      */
     public function testAChildOnAnotherConnectionIsRefused(): void
     {
-        $entities = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class))->toArray()['entities'];
-
-        // order lines as if they lived on the support database: the repeater could not save them with their order
-        foreach ($entities as $i => $entity) {
-            if ($entity['class'] === OrderLine::class) {
-                $entities[$i]['connection'] = 'support';
-            }
-        }
-
-        $metadata = new \ReflectionClass(MetadataRegistry::class)->newInstanceWithoutConstructor();
-        (function () use ($entities): void {
-            // the registry's own scope, which is where its constructor would have set it
-            /** @phpstan-ignore property.readOnlyAssignOutOfClass */
-            $this->entities = $entities;
-        })->call($metadata);
-        $orders = new #[Resource(Order::class, slug: 'repeating-orders')] class extends VectorResource {
-            public function fields(): array
-            {
-                return [Id::make(), Repeater::make('lines')->relationship('lines', PlainOrderLines::class)];
-            }
-        };
-
         try {
-            (new ResourceCompiler($metadata, [$orders::class, PlainOrderLines::class]))->compile();
-            self::fail('compiled a repeater whose rows live on another connection');
-        } catch (ResourceCompileException $e) {
-            self::assertStringContainsString('edits App\\Domain\\OrderLine on the "support" connection, but App\\Domain\\Order lives on "default"; a repeater saves its rows with the parent in one transaction', $e->getMessage());
+            MetadataRegistry::fromClasses([CrossConnectionParent::class, CrossConnectionChild::class]);
+            self::fail('mapped an owned relationship across two connections');
+        } catch (MappingException $e) {
+            self::assertStringContainsString('App\\Tests\\Vector\\CrossConnectionChild is on the "support" connection and App\\Tests\\Vector\\CrossConnectionParent on the "default" connection, and a relationship never spans two connections', $e->getMessage());
         }
     }
 
@@ -635,3 +619,30 @@ final class PlainOrders extends VectorResource {}
 #[Resource(OrderLine::class, slug: 'plain-order-lines')]
 final class PlainOrderLines extends VectorResource {}
 
+/** A parent on the default connection owning children on the support connection; never stored, only mapped. */
+#[Entity(table: 'cross_connection_parents')]
+final class CrossConnectionParent
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    /** @var list<CrossConnectionChild> */
+    #[HasMany(target: CrossConnectionChild::class, mappedBy: 'parent', owned: true)]
+    public array $children;
+}
+
+/** A child on the support connection of a parent on the default one; never stored, only mapped. */
+#[Entity(table: 'cross_connection_children', connection: 'support')]
+final class CrossConnectionChild
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    #[BelongsTo]
+    public CrossConnectionParent $parent;
+
+    public function __construct(CrossConnectionParent $parent)
+    {
+        $this->parent = $parent;
+    }
+}
