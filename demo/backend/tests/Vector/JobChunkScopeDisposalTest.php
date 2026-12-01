@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Auth\DemoActor;
-use App\Tests\Vector\Fixtures\RecordingLogger;
+use App\Tests\Fixtures\RecordingLogger;
 use Kinetis\Container\RequestScope;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Vector\Auth\ActorContext;

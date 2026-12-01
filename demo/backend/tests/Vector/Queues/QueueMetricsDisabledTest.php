@@ -7,7 +7,7 @@ namespace App\Tests\Vector\Queues;
 use App\Tests\Vector\Queues\Fixtures\FailingJob;
 use App\Tests\Vector\Queues\Fixtures\OtherJob;
 use App\Tests\Vector\Queues\Fixtures\RecordingLink;
-use App\Tests\Vector\Fixtures\RecordingLogger;
+use App\Tests\Fixtures\RecordingLogger;
 use App\Tests\Vector\Queues\Fixtures\ScriptedQueue;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;

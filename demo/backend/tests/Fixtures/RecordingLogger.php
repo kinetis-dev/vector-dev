@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Vector\Fixtures;
+namespace App\Tests\Fixtures;
 
 use Psr\Log\AbstractLogger;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use App\Tests\Vector\Fixtures\RecordingLogger;
+use App\Tests\Fixtures\RecordingLogger;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;

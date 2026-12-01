@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector\Ai;
 
 use App\Auth\DemoActor;
-use App\Tests\Vector\Fixtures\RecordingLogger;
+use App\Tests\Fixtures\RecordingLogger;
 use App\Vector\Widgets\LowStockTable;
 use Generator;
 use Kinetis\Container\RequestScope;
