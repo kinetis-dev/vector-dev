@@ -44,10 +44,18 @@ the changed files against it:
   too: `bump.mjs vector-ui` moves `packages/vector/resources/ui.json`,
   which is a `packages/vector` change.
 - A change under `packages/vector-ai` bumps `vector-ai`.
+- A change under `demo/`, or under any package, bumps `vector-demo`
+  too: the demo includes every package's path and releases with each.
+- `bump.mjs` keeps the demo's requirements on the new versions: exactly
+  in `demo/backend/composer.json` (`vector`, `vector-ai`) and
+  `demo/frontend/package.json` with `pnpm-lock.yaml` (`vector-ui`). On
+  a `vector` or `vector-ai` minor bump it also moves the
+  `dev-main as 0.X.0` alias in `demo/backend/composer.monorepo.json`;
+  then update `demo/backend/composer.monorepo.lock` in the stack
+  (`docker compose exec app composer update kinetis/vector kinetis/vector-ai`).
 - A `vector` minor bump also moves `kinetis/vector`'s `^0.x` constraint
-  in `packages/vector-ai/composer.json` (so `vector-ai` is bumped too)
-  and the demo's alias, `"kinetis/vector": "dev-main as 0.X.0"` in
-  `demo/backend/composer.json`.
+  in `packages/vector-ai/composer.json` by hand (so `vector-ai` is
+  bumped too).
 
 Then run the versions check against the same base:
 
@@ -72,13 +80,16 @@ node scripts/validate-monorepo.mjs
 
 ## 5. Tests and static analysis of the touched packages
 
-From `demo/`, in the Docker stack (`AGENTS.md`, `docs/contributing.md`):
+From `demo/`, in the Docker stack started with the monorepo's overlay
+(`COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml`;
+`AGENTS.md`, `docs/contributing.md`):
 
 PHP, when `packages/vector`, `packages/vector-ai` or `demo/backend`
 changed:
 
 ```sh
 docker compose exec app composer validate --strict
+docker compose exec app composer validate --strict composer.json
 docker compose exec app vendor/bin/phpunit
 docker compose exec -e VECTOR_TEST_DB_CONNECTION=default app vendor/bin/phpunit
 docker compose exec app composer phpstan

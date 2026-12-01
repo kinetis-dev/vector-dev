@@ -13,7 +13,11 @@ project only; every other spec runs in both.
 
 ## Running it
 
-From `demo/`, with the stack up, migrated and seeded (see the root
+The suite is the Vector repository's own: the published demo
+(`kinetis/vector-demo`) leaves it out, and its `e2e` service is in the
+monorepo's overlay. From `demo/`, with
+`COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml` exported
+(docs/contributing.md), the stack up, migrated and seeded (see the root
 README), and the hosted bundle built and installed once:
 
 ```sh

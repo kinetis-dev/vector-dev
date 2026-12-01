@@ -217,3 +217,12 @@ $app->instance(ScriptedReplies::class, ScriptedReplies::of([
 A run ending in a proposal has a write tool among its `toolCalls`. The
 turn telling the model how the person decided ends with
 `Assistant::OUTCOME_PROMPT`, which a reply can be keyed by.
+
+A message nothing is scripted for, and a run past its last turn, gets
+the replies' fallback: `ScriptedProvider::UNSCRIPTED`, *No reply is
+scripted for this message.*, unless `fallback:` names another. The demo
+answers with the sentences it does script:
+
+```php
+ScriptedReplies::of([...], fallback: 'Try "paid orders over 500" on the Orders list.')
+```

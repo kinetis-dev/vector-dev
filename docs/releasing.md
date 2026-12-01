@@ -10,6 +10,13 @@ Vector ships three products, each at its own version:
   [`kinetis-dev/vector-ai`](https://github.com/kinetis-dev/vector-ai),
   which Packagist serves as `kinetis/vector-ai` ({doc}`ai`).
 
+Beside them, the demo application, `demo/` ({doc}`demo`), is released
+the same way: it is published to the mirror
+[`kinetis-dev/vector-demo`](https://github.com/kinetis-dev/vector-demo),
+which Packagist serves as the Composer project `kinetis/vector-demo`
+(`composer create-project --no-install kinetis/vector-demo vector`).
+Below, "product" covers it too.
+
 Each Composer product has a mirror of its own, listed in `MIRRORS` in
 `scripts/release.mjs`. The release plan refuses a product the manifest
 lists with neither a mirror there nor npm, so adding a Composer product
@@ -52,6 +59,25 @@ entry lists under `includes`. `kinetis/vector` includes
 release, and the admin warns when it runs another. A change to the UI
 therefore releases `kinetis/vector` too, naming the new UI release.
 
+`kinetis/vector-demo` includes `packages/vector`, `packages/vector-ai`
+and `packages/vector-ui`: it releases on every release, and requires
+the latest of each exactly.
+
+- `demo/backend/composer.json` requires `kinetis/vector` and
+  `kinetis/vector-ai` at exactly their manifest versions, with no
+  repository, so the published demo installs them from Packagist.
+- `demo/frontend/package.json` requires exactly the manifest's
+  `@kinetis/vector-ui`, the release `kinetis/vector` pins. In this
+  repository pnpm links the workspace package for it
+  (`linkWorkspacePackages`); the published demo gets it from npm.
+- `demo/backend/composer.monorepo.json`, which only this repository's
+  stack reads ({doc}`contributing`), requires the two path packages as
+  `dev-main as X.Y.0`, each at its manifest's minor version.
+
+`scripts/validate-versions.mjs` checks all three, and `bump.mjs` moves
+them, so the demo never names a release other than the one cut beside
+it.
+
 ## Bumping in the pull request
 
 A pull request that changes anything under `packages/vector` bumps
@@ -62,11 +88,18 @@ package and `vector` for the pin that names it:
 ```console
 node scripts/bump.mjs vector-ui minor
 node scripts/bump.mjs vector patch
+node scripts/bump.mjs vector-demo patch
 ```
 
+A pull request that changes anything under `packages/vector-ai` bumps
+`vector-ai`, and one that changes anything under `demo/`, or any
+package, bumps `vector-demo`: the demo includes every package's path,
+so each package release is a demo release too.
+
 Each bump is its own choice of `patch` or `minor`, with its own
-CHANGELOG entry. `bump.mjs vector-ui` prints the reminder to bump
-`vector` too, but does not bump it for you.
+CHANGELOG entry. `bump.mjs` prints the reminder to bump each product
+that includes the one bumped (`vector` for `vector-ui`, `vector-demo`
+for every package), but does not bump it for you.
 
 One change needs no bump: a `package.json` under a product's path whose
 only difference is in `devDependencies` entries for the test and
@@ -87,8 +120,23 @@ release it.
 
 `bump.mjs` moves the product's version in `packages.manifest.json` one
 step. For `vector-ui` it also writes the version into
-`packages/vector-ui/package.json` and into the pin,
-`packages/vector/resources/ui.json`. A Composer product's
+`packages/vector-ui/package.json`, into the pin,
+`packages/vector/resources/ui.json`, into the demo's
+`demo/frontend/package.json` and into `pnpm-lock.yaml`'s specifier for
+it. For `vector` and `vector-ai` it writes the version into the demo's
+`demo/backend/composer.json`, and on a minor bump moves the
+`dev-main as X.Y.0` alias in `demo/backend/composer.monorepo.json`
+too, then prints the lock update that needs, run in the monorepo's
+stack:
+
+```console
+docker compose exec app composer update kinetis/vector kinetis/vector-ai
+```
+
+A `vector` minor bump also leaves `kinetis/vector-ai`'s `^0.Y`
+requirement of it behind: move it in `packages/vector-ai/composer.json`
+in the same pull request, with a `vector-ai` bump of its own, before
+updating the lock. A Composer product's
 `composer.json` has no version, and must not get one: Packagist reads it
 from the mirror's tag. It turns the product's `## [Unreleased]` CHANGELOG section into
 `## [X.Y.Z] - <today>` under a fresh, empty `## [Unreleased]`. It
@@ -115,7 +163,12 @@ when that is set, and `HEAD^` otherwise.
   `## [<version>]` section; each directory an `includes` lists exists;
   and `packages/vector/resources/ui.json` is exactly
   `{"package":"@kinetis/vector-ui","version":"X.Y.Z"}`, at the version
-  in `packages/vector-ui/package.json`.
+  in `packages/vector-ui/package.json`; and the demo's requirements are
+  the manifest's versions, exactly in `demo/backend/composer.json` (with
+  no repository) and `demo/frontend/package.json`, and as
+  `dev-main as X.Y.0` in `demo/backend/composer.monorepo.json`, which
+  otherwise matches `composer.json` but for its repositories and
+  scripts.
 - **History**, against the base (the pull request's merge base with its
   target, or what `main` pointed to before a push):
   - a product with files changed under its path, or under a directory
@@ -142,7 +195,7 @@ Each push to `main` runs the release:
 | Decide what this round publishes | Reads the manifest, `package.json`, every CHANGELOG and the UI pin at the pushed commit and checks them again. Asks each Composer product's mirror whether tag `v<version>` exists, and npm whether `@kinetis/vector-ui@<version>` exists. Puts each release's notes, its CHANGELOG section, on the run's summary page. |
 | Wait for every required workflow on this commit | Only when the round publishes something, and never on a rehearsal. Runs `scripts/release-gate.mjs`, which polls this commit's push runs on `main` every 20 seconds for up to 90 minutes, and fails as soon as a required workflow ends in anything but success. |
 | Publish @kinetis/vector-ui | Only when `@kinetis/vector-ui`'s version is not on npm yet. Builds the hosted bundle into `packages/vector-ui/dist/static` with `scripts/build-hosted-bundle.mjs --version=X.Y.Z`, the package's version, then runs `npm publish --provenance --tag latest` from `packages/vector-ui`, in the `npm-release` environment. The package's `prepack` refuses a missing bundle or one built for another version. |
-| Split and push the mirror | One job per Composer product whose version is not on its mirror yet, one at a time in the manifest's order (`kinetis/vector` first, which `kinetis/vector-ai` requires), and only after the npm job succeeded or had nothing to do. Splits the product's path and writes its mirror's `main` and its `vX.Y.Z` tag. One mirror's failure does not stop the next; re-run the failed job. |
+| Split and push the mirror | One job per Composer product whose version is not on its mirror yet, one at a time in the manifest's order (`kinetis/vector` first, which `kinetis/vector-ai` requires, then `kinetis/vector-ai`, then `kinetis/vector-demo`, which requires both), and only after the npm job succeeded or had nothing to do. Splits the product's path and writes its mirror's `main` and its `vX.Y.Z` tag. One mirror's failure does not stop the next; re-run the failed job. |
 
 Nothing is published before the gate passes. The required workflows are
 `ci.yml`, `versions.yml`, `monorepo-validate.yml`, `semgrep.yml`,
@@ -158,6 +211,15 @@ runs on a push that changes `packages.manifest.json` for that reason.
 The gate reads the runs with the job's own token and `actions: read`;
 `pnpm test:scripts` fails when a file in `.github/workflows/` is neither
 required nor excluded.
+
+So a round goes out in the order its products depend on each other:
+`@kinetis/vector-ui` to npm, then the `kinetis/vector` and
+`kinetis/vector-ai` mirrors, then the `kinetis/vector-demo` mirror,
+whose release requires exactly the versions published before it.
+Packagist reads each mirror's new tag through its webhook, usually
+within a minute, so `composer create-project kinetis/vector-demo` of a
+release made seconds ago can briefly fail to find the packages it
+requires; it succeeds once Packagist has read the tags.
 
 A push that changes no version publishes nothing and succeeds. npm goes
 first, so a `kinetis/vector` tag never names a UI that cannot be
@@ -229,13 +291,15 @@ S. The hosted bundle is not in the mirrors: it ships in
 **GitHub (`kinetis-dev/vector-dev`).**
 
 - Each mirror exists before the first release that names its product:
-  `kinetis-dev/vector` and `kinetis-dev/vector-ai`, public, created
+  `kinetis-dev/vector`, `kinetis-dev/vector-ai` and
+  `kinetis-dev/vector-demo`, public, created
   empty (no README, licence or `.gitignore`, so the first split lands as
   a fast-forward). The plan reads every mirror, so a missing one fails
   the whole round, not only its own product.
 - The repository secret `RELEASE_DEPLOY_TOKEN` is one fine-grained
   personal access token with *Contents: read and write* on the mirrors,
-  `kinetis-dev/vector` and `kinetis-dev/vector-ai`, and nothing else. The workflow hands it, through a credential helper that is
+  `kinetis-dev/vector`, `kinetis-dev/vector-ai` and
+  `kinetis-dev/vector-demo`, and nothing else. The workflow hands it, through a credential helper that is
   removed afterwards, as the password for the username `x-access-token`.
   Only two operations get it: the plan's read of the mirrors' tags, and
   the writes to the mirrors.
@@ -264,7 +328,7 @@ or the environment breaks publishing until the publisher on npm is
 updated to match. A new or changed publisher stays pending until a
 publish validates it, and lapses if none does by the date npm shows.
 
-**Packagist (`kinetis/vector`, `kinetis/vector-ai`).** For each Composer package, after its
+**Packagist (`kinetis/vector`, `kinetis/vector-ai`, `kinetis/vector-demo`).** For each Composer package, after its
 mirror's first release, so the repository has a `composer.json` to read:
 
 1. Submit `https://github.com/kinetis-dev/vector` on packagist.org.
@@ -294,7 +358,10 @@ before writing.
   the push: the newer version needs this one published first.
 - **A failed mirror** does not stop another product's mirror after it:
   the mirror jobs run one at a time but do not fail fast. Re-run the
-  failed mirror job; the others need nothing redone.
+  failed mirror job; the others need nothing redone. Until it succeeds,
+  a `kinetis/vector-demo` release published after it requires a
+  version Packagist does not have, and its `create-project` fails to
+  resolve.
 - **The gate** failed: fix `main` with a new pull request. Its merge
   commit runs every workflow again and its release publishes the
   versions still not out. When the failure was transient, re-run the
