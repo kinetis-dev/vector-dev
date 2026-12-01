@@ -7,6 +7,62 @@
    "og:url": "https://kinetis.dev/vector/docs/actions.html",
    "title": "Actions - Kinetis Vector"
   },
+  "ai.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai.html",
+   "description": "kinetis/vector-ai adds AI to the admin: The assistant answers questions about your data ( The assistant) and, where allowed, proposes changes a person approves( Changes the assistant proposes)., Pl...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai.html",
+   "title": "AI - Kinetis Vector"
+  },
+  "ai/assistant.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai/assistant.html",
+   "description": "The sparkle button in the app bar opens the assistant in a drawer beside the page; ⌘J(Ctrl+J on Windows and Linux) toggles it from anywhere, its own input included. It reads data with Vector’s own ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai/assistant.html",
+   "title": "The assistant - Kinetis Vector"
+  },
+  "ai/data-and-access.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai/data-and-access.html",
+   "description": "Who may use the AI features, and what any of them may send a model. The access policy: Kinetis\\VectorAi\\Auth\\AiAccessInterface decides who may use each feature, canUse($user, Feature $feature), and...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai/data-and-access.html",
+   "title": "Data and access - Kinetis Vector"
+  },
+  "ai/endpoints.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai/endpoints.html",
+   "description": "Status codes are in Status codes. The filter endpoint: A plain-language filter is POST /vector/ai/filters/{resource}, with a body of at most 16 KiB:,, Field, Rule,,, text, Required, at most 500 cha...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai/endpoints.html",
+   "title": "The endpoints - Kinetis Vector"
+  },
+  "ai/filters.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai/filters.html",
+   "description": "An admin types the records they want ( orders over $500 from last week that haven’t shipped) into the field with a sparkle icon beside a list’s search, and the list filters at once. The answer goes...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai/filters.html",
+   "title": "Plain-language filters - Kinetis Vector"
+  },
+  "ai/operations.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai/operations.html",
+   "description": "What every AI call records and how it fails, then pruning, safeguards and testing. Usage and failures: Every call is a row of vector_ai_usage: the actor and impersonator, the feature, the provider ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai/operations.html",
+   "title": "Operations - Kinetis Vector"
+  },
+  "ai/setup.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai/setup.html",
+   "description": "Installing kinetis/vector-ai, then configuring its providers, settings and keys. Installation: The package needs ext-sodium. Install the package and its tables: vector-ai:install publishes the migr...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai/setup.html",
+   "title": "Setup - Kinetis Vector"
+  },
+  "ai/writing-help.html": {
+   "canonical": "https://kinetis.dev/vector/docs/ai/writing-help.html",
+   "description": "Writing help rewrites, shortens, corrects or translates a field’s text into the input. The person reviews it and saves the form as their own edit; the server never writes it. The writing menu: The ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/ai/writing-help.html",
+   "title": "Writing help - Kinetis Vector"
+  },
   "audit.html": {
    "canonical": "https://kinetis.dev/vector/docs/audit.html",
    "description": "The audit trail: Every write through Vector (create, update, delete, restore, attach, detach, actions, bulk and inline edits, imports, repeater rows) is recorded in vector_audit with the actor, and...",
@@ -98,6 +154,230 @@
    "og:url": "https://kinetis.dev/vector/docs/fields.html",
    "title": "Fields - Kinetis Vector"
   },
+  "fields/belongs-to.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/belongs-to.html",
+   "description": "BelongsTo is a relation to one record of another resource, belongsTo in the descriptor. It shows the target’s title and edits with a searchable picker. titleField() overrides which field names the ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/belongs-to.html",
+   "title": "BelongsTo - Kinetis Vector"
+  },
+  "fields/boolean-group.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/boolean-group.html",
+   "description": "BooleanGroup holds named on/off options, booleanGroup in the descriptor, shown as one cell and edited as one group of checkboxes, in a bool column each or in one JSON column. A flag group holds sev...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/boolean-group.html",
+   "title": "BooleanGroup - Kinetis Vector"
+  },
+  "fields/boolean.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/boolean.html",
+   "description": "Boolean holds true or false, boolean in the descriptor. A Boolean field on the product form: a switch labelled Featured, turned on A Boolean field on the product form: a switch labelled Featured, t...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/boolean.html",
+   "title": "Boolean - Kinetis Vector"
+  },
+  "fields/code.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/code.html",
+   "description": "Code holds source text (a snippet of HTML or CSS, a query, a configuration), code in the descriptor. It keeps the text in a string property (a TEXT column, as a Text field would) and edits it in a ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/code.html",
+   "title": "Code - Kinetis Vector"
+  },
+  "fields/color.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/color.html",
+   "description": "Color holds a colour in a string column, color in the descriptor; searchable() is allowed. The value is a#RRGGBB colour, unless the field declares a pattern of its own. A Color field on a label...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/color.html",
+   "title": "Color - Kinetis Vector"
+  },
+  "fields/computed.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/computed.html",
+   "description": "Computed shows a value your resource calculates, such as a line total or a full name, on the list and the record page, computed in the descriptor. It is a read-only value a method of the resource c...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/computed.html",
+   "title": "Computed - Kinetis Vector"
+  },
+  "fields/country.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/country.html",
+   "description": "Country holds an ISO 3166-1 alpha-2 country code, or several, country in the descriptor. It is a select preset over the assigned codes, searchable by default: A Country field on a customer profile&...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/country.html",
+   "title": "Country - Kinetis Vector"
+  },
+  "fields/currency.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/currency.html",
+   "description": "Currency holds an ISO 4217 code in a string column, currency in the descriptor, chosen from a searchable list that names each code in the UI’s language ( EUR · Euro). The list holds every code, or ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/currency.html",
+   "title": "Currency - Kinetis Vector"
+  },
+  "fields/date-range.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/date-range.html",
+   "description": "DateRange edits two properties of the entity as one period, dateRange in the descriptor,{\"from\": …, \"to\": …} on the wire: A DateRange field on the product form: Promotion, with ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/date-range.html",
+   "title": "DateRange - Kinetis Vector"
+  },
+  "fields/date-time.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/date-time.html",
+   "description": "DateTime holds an instant, datetime in the descriptor: ISO 8601 on the wire, in UTC. minDate() and maxDate() bound it; see Date bounds. A DateTime field on an order's form: an outlined date an...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/date-time.html",
+   "title": "DateTime - Kinetis Vector"
+  },
+  "fields/date.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/date.html",
+   "description": "Date holds a calendar day, date in the descriptor: YYYY-MM-DD on the wire, with no time or zone. minDate() and maxDate() bound it; see Date bounds. See Databases for DATE columns. A Date field on a...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/date.html",
+   "title": "Date - Kinetis Vector"
+  },
+  "fields/email.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/email.html",
+   "description": "Email holds an e-mail address in a string column, email in the descriptor; searchable() is allowed. The value must be an address, unless the field declares an e-mail, URL or pattern rule of its own...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/email.html",
+   "title": "Email - Kinetis Vector"
+  },
+  "fields/file.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/file.html",
+   "description": "File holds an uploaded file’s storage key, file in the descriptor. The form uploads a picked file at once, and a stored file is served as a download. A File field on a ticket reply's form: an ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/file.html",
+   "title": "File - Kinetis Vector"
+  },
+  "fields/has-many.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/has-many.html",
+   "description": "HasMany is a relation to the related records of another resource, hasMany in the descriptor. It shows a count in lists and a panel on the record page. A has-many’s rows edited inside the parent’s f...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/has-many.html",
+   "title": "HasMany - Kinetis Vector"
+  },
+  "fields/has-one.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/has-one.html",
+   "description": "HasOne is a relation to one related record of another resource, hasOne in the descriptor. It shows that record’s title in lists and on the record page, and is never on a form. A HasOne field on a c...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/has-one.html",
+   "title": "HasOne - Kinetis Vector"
+  },
+  "fields/id.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/id.html",
+   "description": "Id is the record’s identifier, id in the descriptor. It is read-only and sortable, and never on a form. An Id field on a product record page: the label ID above the value 1 An Id field on a product...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/id.html",
+   "title": "Id - Kinetis Vector"
+  },
+  "fields/image.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/image.html",
+   "description": "Image holds an uploaded image’s storage key, image in the descriptor. It accepts raster formats only. An Image field on the product form: the product's picture beside an Image input accepting ...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/image.html",
+   "title": "Image - Kinetis Vector"
+  },
+  "fields/json.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/json.html",
+   "description": "Json holds a JSON object or array in a JSON column, json in the descriptor, on a stdClass,?stdClass, array|stdClass or array|stdClass|null property (an array one is refused); see JSON columns. A Js...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/json.html",
+   "title": "Json - Kinetis Vector"
+  },
+  "fields/key-value.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/key-value.html",
+   "description": "KeyValue holds a JSON object of text values in a JSON column, keyValue in the descriptor, on any property Json takes (a?stdClass one, typically), edited as key/value rows. columns('Attribute&#...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/key-value.html",
+   "title": "KeyValue - Kinetis Vector"
+  },
+  "fields/many-to-many.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/many-to-many.html",
+   "description": "ManyToMany is a relation to any number of records of another resource, manyToMany in the descriptor. It shows a count in lists and a panel on the record page, and is edited in the form, or attached...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/many-to-many.html",
+   "title": "ManyToMany - Kinetis Vector"
+  },
+  "fields/markdown.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/markdown.html",
+   "description": "Markdown holds Markdown text for technical content, markdown in the descriptor, edited visually or as source; toolbar([...]) sets the editor’s toolbar. A Markdown field on a ticket reply's for...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/markdown.html",
+   "title": "Markdown - Kinetis Vector"
+  },
+  "fields/money.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/money.html",
+   "description": "Money holds an amount in the currency’s minor units (cents, whole yen), money in the descriptor. The currency is fixed with currency() or read from a field with currencyField(); see Money and curre...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/money.html",
+   "title": "Money - Kinetis Vector"
+  },
+  "fields/number.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/number.html",
+   "description": "Number holds a number, number in the descriptor. decimals(n) sets how many decimals it keeps and step() the input’s step. A Number field on the product form: an outlined input labelled Weight (kg),...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/number.html",
+   "title": "Number - Kinetis Vector"
+  },
+  "fields/password.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/password.html",
+   "description": "Password holds a password in a string column, password in the descriptor. A Password field on a user's form: an empty New password input, with the hint Leave empty to keep the current password...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/password.html",
+   "title": "Password - Kinetis Vector"
+  },
+  "fields/repeater.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/repeater.html",
+   "description": "Repeater holds rows edited inside the record’s form, repeater in the descriptor: a JSON list of objects of declared fields, or an owned has-many relation’s child records. It edits them in one of tw...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/repeater.html",
+   "title": "Repeater - Kinetis Vector"
+  },
+  "fields/rich-text.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/rich-text.html",
+   "description": "RichText holds formatted content (headings, lists, links, tables, images), richtext in the descriptor. It gives authors a word-processor-like editor (Tiptap, on ProseMirror) and stores what they wr...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/rich-text.html",
+   "title": "RichText - Kinetis Vector"
+  },
+  "fields/select.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/select.html",
+   "description": "Select holds a choice among fixed options, select in the descriptor: one of a fixed set of options, or several with multiple(): A Select field on the product form: a select labelled Status, showing...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/select.html",
+   "title": "Select - Kinetis Vector"
+  },
+  "fields/slug.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/slug.html",
+   "description": "Slug holds a URL-friendly name in a string column, slug in the descriptor; searchable() is allowed. Slug::from('name') derives the slug from another field. A Slug field on the product for...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/slug.html",
+   "title": "Slug - Kinetis Vector"
+  },
+  "fields/tag.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/tag.html",
+   "description": "Tag holds free-text tags in a JSON list column, tag in the descriptor, an array or?array property, shown as chips and edited in a chips input: A Tag field on the product form: Keywords, with eco an...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/tag.html",
+   "title": "Tag - Kinetis Vector"
+  },
+  "fields/text.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/text.html",
+   "description": "Text holds a line of text in a string column, string in the descriptor. searchable() is allowed. A Text field on the product form: an outlined input labelled Name, holding Rapid Headphones 1 A Text...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/text.html",
+   "title": "Text - Kinetis Vector"
+  },
+  "fields/textarea.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/textarea.html",
+   "description": "Textarea holds long text, text in the descriptor, edited in a wide input. A Textarea field on an order's form: a wide input labelled Notes, holding a delivery note A Textarea field on an order...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/textarea.html",
+   "title": "Textarea - Kinetis Vector"
+  },
+  "fields/url.html": {
+   "canonical": "https://kinetis.dev/vector/docs/fields/url.html",
+   "description": "Url holds a web address in a string column, url in the descriptor; searchable() is allowed. The value must be an absolute http(s) URL, unless the field declares an e-mail, URL or pattern rule of it...",
+   "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
+   "og:url": "https://kinetis.dev/vector/docs/fields/url.html",
+   "title": "Url - Kinetis Vector"
+  },
   "files.html": {
    "canonical": "https://kinetis.dev/vector/docs/files.html",
    "description": "File and Image fields hold the storage key of an uploaded file. They need kinetis/storage with a filesystem configured; without one the form edits the key as plain text. Uploading: The form uploads...",
@@ -149,7 +429,7 @@
   },
   "limits.html": {
    "canonical": "https://kinetis.dev/vector/docs/limits.html",
-   "description": "Bounds:,, Bound, Default,,, Records per page ( maxPerPage()), 200,, Records in one bulk operation or action ( bulkLimit()), 1 000,, Rows in an inline export ( exportLimit()), 10 000,, Rows in a que...",
+   "description": "Bounds:,, Bound, Default,,, Records per page ( maxPerPage()), 200,, Offset page number ( page); a cursor pages past it, 10 000,, Records in one bulk operation or action ( bulkLimit()), 1 000,, Iden...",
    "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
    "og:url": "https://kinetis.dev/vector/docs/limits.html",
    "title": "Limits and guarantees - Kinetis Vector"
@@ -170,7 +450,7 @@
   },
   "queues.html": {
    "canonical": "https://kinetis.dev/vector/docs/queues.html",
-   "description": "Vector has a queue dashboard, in the spirit of Laravel Horizon. It shows the size of each queue and, with kinetis/queue-failed-jobs, the jobs the worker gave up on, which can be browsed, retried, f...",
+   "description": "Vector has a queue dashboard. It shows the size of each queue and, with kinetis/queue-failed-jobs, the jobs the worker gave up on, which can be browsed, retried, forgotten and pruned. It can clear ...",
    "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
    "og:url": "https://kinetis.dev/vector/docs/queues.html",
    "title": "Queue dashboard - Kinetis Vector"
@@ -236,6 +516,14 @@
   "excluded": [],
   "locs": [
    "https://kinetis.dev/vector/docs/actions.html",
+   "https://kinetis.dev/vector/docs/ai.html",
+   "https://kinetis.dev/vector/docs/ai/assistant.html",
+   "https://kinetis.dev/vector/docs/ai/data-and-access.html",
+   "https://kinetis.dev/vector/docs/ai/endpoints.html",
+   "https://kinetis.dev/vector/docs/ai/filters.html",
+   "https://kinetis.dev/vector/docs/ai/operations.html",
+   "https://kinetis.dev/vector/docs/ai/setup.html",
+   "https://kinetis.dev/vector/docs/ai/writing-help.html",
    "https://kinetis.dev/vector/docs/audit.html",
    "https://kinetis.dev/vector/docs/authentication.html",
    "https://kinetis.dev/vector/docs/authorization.html",
@@ -249,6 +537,38 @@
    "https://kinetis.dev/vector/docs/demo.html",
    "https://kinetis.dev/vector/docs/deployment.html",
    "https://kinetis.dev/vector/docs/fields.html",
+   "https://kinetis.dev/vector/docs/fields/belongs-to.html",
+   "https://kinetis.dev/vector/docs/fields/boolean-group.html",
+   "https://kinetis.dev/vector/docs/fields/boolean.html",
+   "https://kinetis.dev/vector/docs/fields/code.html",
+   "https://kinetis.dev/vector/docs/fields/color.html",
+   "https://kinetis.dev/vector/docs/fields/computed.html",
+   "https://kinetis.dev/vector/docs/fields/country.html",
+   "https://kinetis.dev/vector/docs/fields/currency.html",
+   "https://kinetis.dev/vector/docs/fields/date-range.html",
+   "https://kinetis.dev/vector/docs/fields/date-time.html",
+   "https://kinetis.dev/vector/docs/fields/date.html",
+   "https://kinetis.dev/vector/docs/fields/email.html",
+   "https://kinetis.dev/vector/docs/fields/file.html",
+   "https://kinetis.dev/vector/docs/fields/has-many.html",
+   "https://kinetis.dev/vector/docs/fields/has-one.html",
+   "https://kinetis.dev/vector/docs/fields/id.html",
+   "https://kinetis.dev/vector/docs/fields/image.html",
+   "https://kinetis.dev/vector/docs/fields/json.html",
+   "https://kinetis.dev/vector/docs/fields/key-value.html",
+   "https://kinetis.dev/vector/docs/fields/many-to-many.html",
+   "https://kinetis.dev/vector/docs/fields/markdown.html",
+   "https://kinetis.dev/vector/docs/fields/money.html",
+   "https://kinetis.dev/vector/docs/fields/number.html",
+   "https://kinetis.dev/vector/docs/fields/password.html",
+   "https://kinetis.dev/vector/docs/fields/repeater.html",
+   "https://kinetis.dev/vector/docs/fields/rich-text.html",
+   "https://kinetis.dev/vector/docs/fields/select.html",
+   "https://kinetis.dev/vector/docs/fields/slug.html",
+   "https://kinetis.dev/vector/docs/fields/tag.html",
+   "https://kinetis.dev/vector/docs/fields/text.html",
+   "https://kinetis.dev/vector/docs/fields/textarea.html",
+   "https://kinetis.dev/vector/docs/fields/url.html",
    "https://kinetis.dev/vector/docs/files.html",
    "https://kinetis.dev/vector/docs/forms.html",
    "https://kinetis.dev/vector/docs/genindex.html",
