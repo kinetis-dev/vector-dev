@@ -78,7 +78,8 @@ so an upload in a form not saved yet survives. A file is kept while:
 
 Keys outside `vector/`, folders of fields the registry no longer
 declares, and files whose names Vector did not generate are never
-touched. Run it from a scheduler, for example nightly with cron:
+touched. Run it from your scheduler ({ref}`scheduling <scheduling>`), for example
+nightly with cron:
 
 ```console
 30 3 * * * cd /srv/app && vendor/bin/kinetis vector:files:prune >> var/log/vector-prune.log 2>&1

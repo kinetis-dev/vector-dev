@@ -51,14 +51,7 @@ export function useVectorJobs() {
         if (!import.meta.client) return
 
         const response = await asFile(() => api.raw(`/vector/jobs/${job.id}/download`, { responseType: 'blob' }))
-        const url = URL.createObjectURL(response._data as Blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = job.fileName ?? `job-${job.id}`
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        saveBlob(response._data as Blob, filenameOf(response.headers.get('content-disposition')) ?? job.fileName ?? `job-${job.id}`)
     }
 
     return { list, show, watch, download }

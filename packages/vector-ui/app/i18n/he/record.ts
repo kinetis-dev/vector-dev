@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(בהתחזות על ידי {impersonator})',
         noChanges: 'לא תועדו שינויים בשדות.',
         empty: 'אין שינויים מתועדים.',
+        everyChange: 'הצגת כל השינויים בדף הביקורת',
         revert: 'החזרה',
         revertLabel: 'החזרת שינוי זה',
         revertTitle: 'להחזיר את השינוי?',

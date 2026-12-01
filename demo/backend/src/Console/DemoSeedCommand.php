@@ -24,7 +24,9 @@ use Kinetis\Vector\Files\VectorStorage;
 
 /**
  * Fills the demo domain with a deterministic data set. `--fresh` empties
- * the tables first; `--scale=N` multiplies the row counts.
+ * the tables first; `--scale=N` (1 to 100) multiplies the row counts.
+ * Rows are written BATCH at a time and let go of, so memory stays flat
+ * whatever the scale.
  *
  * Product images are real files in Vector's storage, under the key shape
  * an upload gets, so they show and download like uploaded ones. Run it as
@@ -54,14 +56,42 @@ final readonly class DemoSeedCommand
     /** A colour per top-level category, for the product images. */
     private const array PALETTE = ['Audio' => [21, 101, 192], 'Computing' => [46, 125, 50], 'Home' => [180, 83, 9]];
 
+    /**
+     * Vector's tables `--fresh` empties: the audit trail, the action log,
+     * saved views, jobs and their notifications, AI approvals, rewrites
+     * and usage, and the queue metrics. Settings, preferences and stored
+     * AI keys are configuration, and stay.
+     */
+    private const array RECORDED = [
+        'vector_audit', 'vector_action_events', 'vector_views', 'vector_jobs', 'vector_notifications',
+        'vector_ai_approvals', 'vector_ai_rewrites', 'vector_ai_usage', 'vector_queue_metrics',
+    ];
+
+    /** The rows written at a time: after each batch the entity manager lets go of what it holds, so memory stays flat. */
+    public const int BATCH = 100;
+
+    /** The largest --scale: 15,000 products, 40,000 orders and 30,000 tickets. */
+    public const int MAX_SCALE = 100;
+
     private const array CITIES = [['Amsterdam', 'NL'], ['Berlin', 'DE'], ['Lisbon', 'PT'], ['Tel Aviv', 'IL'], ['Vienna', 'AT'], ['Dublin', 'IE'], ['Prague', 'CZ'], ['Oslo', 'NO']];
 
+    /**
+     * $output and $errors are injectable (defaulting to STDOUT and STDERR)
+     * for testability, typed mixed because PHP has no native resource
+     * type: a #[Command] method takes zero parameters or exactly one
+     * CommandArguments.
+     *
+     * @param resource $output
+     * @param resource $errors
+     */
     public function __construct(
         private EntityManager $entities,
         private SupportSeeder $support,
         private VectorStorage $storage,
         private MysqlLink $db,
         private VectorDatabase $vector,
+        private mixed $output = STDOUT,
+        private mixed $errors = STDERR,
     ) {}
 
     /**
@@ -77,18 +107,24 @@ final readonly class DemoSeedCommand
         return new User(self::E2E_EMAIL, 'E2E Admin', 'password', true);
     }
 
-    #[Command('demo:seed', description: 'Fills the demo domain with sample data (--fresh, --scale=N)')]
+    #[Command('demo:seed', description: 'Fills the demo domain with sample data (--fresh, --scale=1..100)')]
     public function seed(CommandArguments $arguments): int
     {
-        $scale = max(1, (int) ($arguments->option('scale') ?? '1'));
+        $scale = self::scale($arguments);
+
+        if ($scale === null) {
+            fwrite($this->errors, '--scale takes a whole number from 1 to ' . self::MAX_SCALE . ".\n");
+
+            return 1;
+        }
 
         if ($arguments->hasOption('fresh')) {
             $this->truncate();
             $this->support->truncate();
 
-            // the audit trail and action log describe records that are gone, and ids start from 1 again:
-            // cleared where Vector's tables live, and in the MySQL copy the test suite also runs against
-            foreach (['vector_audit', 'vector_action_events'] as $table) {
+            // what the admin recorded about records that are gone, whose ids the new ones take: cleared
+            // where Vector's tables live, and in the MySQL copy the test suite also runs against
+            foreach (self::RECORDED as $table) {
                 $this->vector->query()->table($table)->whereRaw('1 = 1')->delete();
                 (new \Kinetis\QueryBuilder\Query($this->db))->table($table)->whereRaw('1 = 1')->delete();
             }
@@ -101,7 +137,7 @@ final readonly class DemoSeedCommand
                 // a database seeded before the end-to-end suite had an account of its own: add just that
                 $this->entities->persist(self::e2eAccount());
                 $this->entities->flush();
-                echo 'Added the end-to-end suite\'s account, ' . self::E2E_EMAIL . ".\n";
+                fwrite($this->output, 'Added the end-to-end suite\'s account, ' . self::E2E_EMAIL . ".\n");
 
                 return 0;
             }
@@ -113,7 +149,7 @@ final readonly class DemoSeedCommand
                 return $this->seedSupport($scale);
             }
 
-            fwrite(STDERR, "The demo tables already hold data. Run with --fresh to replace it.\n");
+            fwrite($this->errors, "The demo tables already hold data. Run with --fresh to replace it.\n");
 
             return 1;
         }
@@ -152,11 +188,18 @@ final readonly class DemoSeedCommand
 
         $this->entities->flush();
 
-        $products = [];
+        // ids, not the entities: the manager lets go of what it holds after every batch, and what a
+        // row needs it reads again by id
+        $categoryIds = array_map(static fn (Category $category): int => (int) $category->id(), $categories);
+        $tagIds = array_map(static fn (Tag $tag): int => (int) $tag->id(), $tags);
+        $this->entities->clear();
+
+        $productIds = [];
+        $batch = [];
         $productCount = 150 * $scale;
 
         for ($i = 1; $i <= $productCount; $i++) {
-            $category = $categories[array_rand($categories)];
+            $category = $this->entities->repository(Category::class)->findOrFail($categoryIds[array_rand($categoryIds)]);
             $name = self::ADJECTIVES[array_rand(self::ADJECTIVES)] . ' ' . $category->name() . ' ' . $i;
             $product = new Product(
                 sku: sprintf('SKU-%05d', $i),
@@ -203,18 +246,21 @@ final readonly class DemoSeedCommand
             $chosen = [];
 
             for ($t = 0; $t < $tagCount; $t++) {
-                $tag = $tags[array_rand($tags)];
-                $chosen[spl_object_id($tag)] = $tag; // a join collection is a set: one object at most once
+                $tagId = $tagIds[array_rand($tagIds)];
+                $chosen[$tagId] = $this->entities->repository(Tag::class)->findOrFail($tagId); // a join collection is a set: one tag at most once
             }
 
             $product->tag(array_values($chosen));
             $this->entities->persist($product);
-            $products[] = $product;
+            $batch[] = $product;
+
+            if ($i % self::BATCH === 0 || $i === $productCount) {
+                $productIds = [...$productIds, ...$this->write($batch)];
+                $batch = [];
+            }
         }
 
-        $this->entities->flush();
-
-        $customers = [];
+        $customerIds = [];
         $customerCount = 80 * $scale;
 
         for ($i = 1; $i <= $customerCount; $i++) {
@@ -237,20 +283,23 @@ final readonly class DemoSeedCommand
             }
 
             $this->entities->persist($customer);
-            $customers[] = $customer;
-        }
+            $batch[] = $customer;
 
-        $this->entities->flush();
+            if ($i % self::BATCH === 0 || $i === $customerCount) {
+                $customerIds = [...$customerIds, ...$this->write($batch)];
+                $batch = [];
+            }
+        }
 
         $orderCount = 400 * $scale;
 
         for ($i = 1; $i <= $orderCount; $i++) {
             $placedAt = new DateTimeImmutable('-' . mt_rand(0, 365) . ' days -' . mt_rand(0, 86399) . ' seconds', $utc);
-            $order = new Order(sprintf('ORD-%06d', $i), $customers[array_rand($customers)], 'EUR', $placedAt);
+            $order = new Order(sprintf('ORD-%06d', $i), $this->entities->repository(Customer::class)->findOrFail($customerIds[array_rand($customerIds)]), 'EUR', $placedAt);
             $lineCount = mt_rand(1, 5);
 
             for ($l = 0; $l < $lineCount; $l++) {
-                $order->add($products[array_rand($products)], mt_rand(1, 4));
+                $order->add($this->entities->repository(Product::class)->findOrFail($productIds[array_rand($productIds)]), mt_rand(1, 4));
             }
 
             $roll = mt_rand(1, 10);
@@ -266,16 +315,14 @@ final readonly class DemoSeedCommand
 
             $this->entities->persist($order);
 
-            if ($i % 100 === 0) {
-                $this->entities->flush();
+            if ($i % self::BATCH === 0 || $i === $orderCount) {
+                $this->write([]);
             }
         }
 
-        $this->entities->flush();
-
-        echo "Seeded 3 users, " . count($categories) . " leaf categories, " . count($tags) . " tags, {$productCount} products, {$customerCount} customers and {$orderCount} orders.\n";
+        fwrite($this->output, "Seeded 3 users, " . count($categoryIds) . " leaf categories, " . count($tagIds) . " tags, {$productCount} products, {$customerCount} customers and {$orderCount} orders.\n");
         $this->seedSupport($scale);
-        echo "Log in with admin@vector.local / password.\n";
+        fwrite($this->output, "Log in with admin@vector.local / password.\n");
 
         return 0;
     }
@@ -287,9 +334,37 @@ final readonly class DemoSeedCommand
             $this->entities->builder()->table('customers')->select('id', 'email')->orderBy('id', 'ASC')->get(),
         );
         $seeded = $this->support->seed($scale, $customers);
-        echo "Seeded the support desk on PostgreSQL: {$seeded['teams']} teams, {$seeded['agents']} agents, {$seeded['labels']} labels and {$seeded['tickets']} tickets.\n";
+        fwrite($this->output, "Seeded the support desk on PostgreSQL: {$seeded['teams']} teams, {$seeded['agents']} agents, {$seeded['labels']} labels and {$seeded['tickets']} tickets.\n");
 
         return 0;
+    }
+
+    /** --scale's value, 1 without it, or null for one out of range. */
+    private static function scale(CommandArguments $arguments): ?int
+    {
+        if (!$arguments->hasOption('scale')) {
+            return 1;
+        }
+
+        $value = $arguments->option('scale') ?? '';
+
+        return preg_match('/^\d{1,3}$/D', $value) === 1 && (int) $value >= 1 && (int) $value <= self::MAX_SCALE ? (int) $value : null;
+    }
+
+    /**
+     * Writes what is persisted and lets go of every entity the manager
+     * holds, so the seed's memory stays flat at any scale.
+     *
+     * @param list<Product|Customer> $written
+     * @return list<int> the ids $written were given
+     */
+    private function write(array $written): array
+    {
+        $this->entities->flush();
+        $ids = array_map(static fn (Product|Customer $entity): int => (int) $entity->id(), $written);
+        $this->entities->clear();
+
+        return $ids;
     }
 
     private function truncate(): void

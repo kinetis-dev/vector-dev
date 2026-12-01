@@ -8,16 +8,9 @@ use App\Auth\DemoActor;
 use App\Domain\Product;
 use App\Domain\Support\Ticket;
 use App\Domain\Support\TicketReply;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Attributes\Resource;
@@ -52,8 +45,6 @@ final class JsonObjectFieldTest extends VectorTestCase
 {
     use InteractsWithVector;
 
-    private ?EntityManager $supportManager = null;
-
     #[\Override]
     protected function registerTestDoubles(AppScope $app, Config $config): void
     {
@@ -61,7 +52,7 @@ final class JsonObjectFieldTest extends VectorTestCase
         $registry = $app->get(VectorRegistry::class);
         self::assertInstanceOf(VectorRegistry::class, $registry);
         $data = $registry->toArray();
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         // each on its own: two resources over one entity in one compile would ask which one relations link to
         foreach ([[ObjectTickets::class], [RequiredObjectTickets::class], [RepliedTickets::class, ObjectReplies::class]] as $classes) {
@@ -184,7 +175,7 @@ final class JsonObjectFieldTest extends VectorTestCase
     /** A resource with no fields of its own derives a JSON field for a property that keeps objects. */
     public function testADerivedFieldOfAStdClassPropertyIsJson(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $derived = new #[Resource(Product::class, slug: 'derived-object-products')] class extends VectorResource {};
         $field = array_column((new ResourceCompiler($metadata, [$derived::class]))->compile()['derived-object-products']['fields'], null, 'name')['attributes'];
 
@@ -496,33 +487,6 @@ final class JsonObjectFieldTest extends VectorTestCase
         self::assertSame($stored[$first] === null ? null : self::canonical($stored[$first]), $this->storedReplyMetadata($first), 'nothing was written');
     }
 
-    #[\Override]
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
     /** @return array{0: int, 1: string|null} */
     private function ticket(): array
     {
@@ -621,9 +585,7 @@ final class JsonObjectFieldTest extends VectorTestCase
      */
     private function mcp(string $tool, array $arguments): stdClass
     {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $response = json_decode($this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->body(), false, 512, JSON_THROW_ON_ERROR);
+        $response = json_decode($this->mcpRequest('tools/call', ['name' => $tool, 'arguments' => (object) $arguments])->assertOk()->body(), false, 512, JSON_THROW_ON_ERROR);
         self::assertInstanceOf(stdClass::class, $response);
         self::assertObjectHasProperty('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
         self::assertFalse($response->result->isError ?? false, $response->result->content[0]->text ?? '');

@@ -27,6 +27,7 @@ final class InstallCommandTest extends TestCase
         '20261119000102_vector_ai_usage',
         '20261120000101_vector_ai_approvals',
         '20261121000101_vector_ai_rewrites',
+        '20261130000101_vector_ai_approvals_sweep',
     ];
 
     private string $root;
@@ -182,6 +183,7 @@ final class InstallCommandTest extends TestCase
             'Published migrations/' . self::MIGRATIONS[0] . ".php\n"
             . 'Published migrations/' . self::MIGRATIONS[2] . ".php\n"
             . 'Published migrations/' . self::MIGRATIONS[3] . ".php\n"
+            . 'Published migrations/' . self::MIGRATIONS[4] . ".php\n"
             . "Run `vendor/bin/kinetis migrate` to apply.\n",
             $output,
         );

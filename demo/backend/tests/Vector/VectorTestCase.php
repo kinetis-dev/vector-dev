@@ -5,18 +5,36 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use Kinetis\AuthJwt\JwtIssuer;
+use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
+use Kinetis\DatabaseBridge\OrmMetadata;
+use Kinetis\Orm\EntityManager;
+use Kinetis\Orm\Metadata\MetadataRegistry;
+use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Persistence\Contract\MysqlLink;
+use Kinetis\QueryBuilder\Query;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\Queue\SyncQueue;
 use Kinetis\Testing\ApplicationTestCase;
+use Kinetis\Testing\TestResponse;
 
 /**
  * Boots the demo application against its seeded MySQL. Tokens are
  * issued directly, so no test depends on the login endpoint, and the
  * statement counter reads MySQL's own session status on the one PDO
  * connection the test application holds.
+ *
+ * The demo is a live database a person may be using meanwhile, so every
+ * test leaves it as it found it. What a test writes through Vector's own
+ * tables is taken away after it: setUp() notes the highest id in
+ * vector_jobs, vector_notifications, vector_audit and
+ * vector_action_events, and tearDown() deletes every row above it, the
+ * jobs the SyncQueue double ran (with their files), their notifications,
+ * the audit entries and the action log the requests left. A row a person
+ * adds in the browser during a test goes with them. A settings group a
+ * test changes is set aside first (setSettingsAside()) and put back as
+ * it was stored.
  */
 abstract class VectorTestCase extends ApplicationTestCase
 {
@@ -62,11 +80,20 @@ abstract class VectorTestCase extends ApplicationTestCase
 
     private bool $viewerChose = false;
 
-    /** @var list<array<string, mixed>> the demo's Languages settings, set aside while a test runs */
+    /** The tables whose rows above the highest id setUp() saw tearDown() deletes. */
+    private const array WRITTEN = ['vector_jobs', 'vector_notifications', 'vector_audit', 'vector_action_events'];
+
+    /** @var array<string, int> each WRITTEN table's highest id when the test started */
+    private array $highestIds = [];
+
+    /** @var array<string, list<array<string, mixed>>> each settings group set aside, as stored, by name */
     private array $asideSettings = [];
 
     /** @var list<array<string, mixed>> the seeded admin's language, set aside while a test runs */
     private array $asideLanguage = [];
+
+    /** The support database's manager support() opened, closed in tearDown(). */
+    private ?EntityManager $supportManager = null;
 
     /**
      * The demo is a live database that a person may be using in a browser
@@ -79,14 +106,111 @@ abstract class VectorTestCase extends ApplicationTestCase
     {
         parent::setUp();
 
-        $this->asideSettings = $this->vectorQuery()->table('vector_settings')->where('group', '=', 'languages')->get();
-        $this->vectorQuery()->table('vector_settings')->where('group', '=', 'languages')->delete();
+        foreach (self::WRITTEN as $table) {
+            $this->highestIds[$table] = (int) $this->vectorQuery()->table($table)->max('id');
+        }
+
+        $this->setSettingsAside('languages');
         $this->asideLanguage = $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->get();
         $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->delete();
     }
 
+    /**
+     * Sets a settings group aside, as stored, until tearDown() puts it
+     * back, so the test starts from the group's defaults and whatever it
+     * saves is undone.
+     */
+    protected function setSettingsAside(string $group): void
+    {
+        $this->asideSettings[$group] ??= $this->vectorQuery()->table('vector_settings')->where('group', '=', $group)->get();
+        $this->vectorQuery()->table('vector_settings')->where('group', '=', $group)->delete();
+    }
+
+    /** The default connection's link, where the demo's shop tables live. */
+    protected function link(): MysqlLink
+    {
+        $link = $this->app->get(MysqlLink::class);
+        self::assertInstanceOf(MysqlLink::class, $link);
+
+        return $link;
+    }
+
+    /** A builder on the demo's shop tables, on the default connection. */
+    protected function shop(): Query
+    {
+        return new Query($this->link());
+    }
+
+    /** A builder on the support database (PostgreSQL), through a manager this test opens and tearDown() closes. */
+    protected function support(): Query
+    {
+        if ($this->supportManager === null) {
+            $factories = $this->app->get(OrmFactoryRegistry::class);
+            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
+            $this->supportManager = $factories->factory('support')->open();
+        }
+
+        return $this->supportManager->builder();
+    }
+
+    /**
+     * A JSON-RPC request to the MCP endpoint, with the protocol's headers,
+     * as the seeded admin unless $auth names other headers (`[]` sends
+     * none).
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, string>|null $auth
+     */
+    protected function mcpRequest(string $method, array $params = [], ?array $auth = null): TestResponse
+    {
+        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, ...($params === [] ? [] : ['params' => $params])], JSON_THROW_ON_ERROR);
+
+        return $this->client->raw('POST', '/mcp', $body, [...($auth ?? $this->adminHeaders()), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json']);
+    }
+
+    /**
+     * An MCP tool call's result, a refusal (`isError`) included.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, string>|null $auth as mcpRequest() takes it
+     * @return array<string, mixed>
+     */
+    protected function mcpCall(string $tool, array $arguments, ?array $auth = null): array
+    {
+        $response = $this->mcpRequest('tools/call', ['name' => $tool, 'arguments' => (object) $arguments], $auth)->assertOk()->json();
+        self::assertIsArray($response);
+        self::assertArrayHasKey('result', $response, json_encode($response, JSON_THROW_ON_ERROR));
+        self::assertIsArray($response['result']);
+
+        return $response['result'];
+    }
+
+    /**
+     * A successful MCP tool call's answer, decoded; fails when the tool
+     * reports an error.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, string>|null $auth as mcpRequest() takes it
+     * @return array<string, mixed>
+     */
+    protected function mcpTool(string $tool, array $arguments, ?array $auth = null): array
+    {
+        $result = $this->mcpCall($tool, $arguments, $auth);
+        self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
+        $decoded = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+
+    /** The demo's entity metadata as the application compiles it, for a resource compiled outside the registry. */
+    protected static function compiledMetadata(): MetadataRegistry
+    {
+        return MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+    }
+
     /** A builder on the connection Vector's own tables live on. */
-    protected function vectorQuery(): \Kinetis\QueryBuilder\Query
+    protected function vectorQuery(): Query
     {
         $database = $this->app->get(\Kinetis\Vector\Database\VectorDatabase::class);
         self::assertInstanceOf(\Kinetis\Vector\Database\VectorDatabase::class, $database);
@@ -120,9 +244,7 @@ abstract class VectorTestCase extends ApplicationTestCase
      */
     protected function realAdminHeaders(): array
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-        $row = (new \Kinetis\QueryBuilder\Query($link))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
+        $row = $this->shop()->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
         self::assertIsArray($row);
 
         return ['Authorization' => 'Bearer ' . $this->issue((string) $row['id'], true)];
@@ -130,10 +252,7 @@ abstract class VectorTestCase extends ApplicationTestCase
 
     protected function statementsSent(): int
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        foreach ($link->query("SHOW SESSION STATUS LIKE 'Questions'") as $row) {
+        foreach ($this->link()->query("SHOW SESSION STATUS LIKE 'Questions'") as $row) {
             return (int) $row['Value'];
         }
 
@@ -168,20 +287,30 @@ abstract class VectorTestCase extends ApplicationTestCase
 
     protected function tearDown(): void
     {
+        $this->supportManager?->close();
+        $this->supportManager = null;
+
         if ($this->viewerChose) {
             $this->client->put('/vector/preferences', body: ['locale' => null], headers: ['Authorization' => 'Bearer ' . $this->issue(self::VIEWER, true)]);
         }
 
-        // put back what setUp() set aside, whatever the test left
-        $this->vectorQuery()->table('vector_settings')->where('group', '=', 'languages')->delete();
-        $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->delete();
+        // put back what was set aside, whatever the test left
+        foreach ($this->asideSettings as $group => $rows) {
+            $this->vectorQuery()->table('vector_settings')->where('group', '=', $group)->delete();
 
-        if ($this->asideSettings !== []) {
-            $this->vectorQuery()->table('vector_settings')->insert($this->asideSettings);
+            if ($rows !== []) {
+                $this->vectorQuery()->table('vector_settings')->insert($rows);
+            }
         }
+
+        $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->delete();
 
         if ($this->asideLanguage !== []) {
             $this->vectorQuery()->table('vector_preferences')->insert($this->asideLanguage);
+        }
+
+        foreach ($this->highestIds as $table => $id) {
+            $this->vectorQuery()->table($table)->where('id', '>', $id)->delete();
         }
 
         parent::tearDown();

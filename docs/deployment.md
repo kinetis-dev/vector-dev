@@ -180,10 +180,16 @@ rebuild after changing a resource. Build the compiled cache inside the
 release or image itself: an existing valid `.kinetis-cache/compiled.php`
 is used as it is, without comparing it to the source that produced it
 (see [Caching](inv:kinetis:std:doc#caching)). Run a queue
-worker for Vector's jobs ({doc}`jobs`), and schedule
+worker for Vector's jobs ({doc}`jobs`).
+
+(scheduling)=
+Kinetis has no scheduler of its own: run Vector's maintenance commands
+from cron, a scheduled container task or your platform's scheduler.
+Schedule
 `kinetis vector:jobs:reap` and `kinetis vector:files:prune`
-({doc}`files`), and `kinetis vector:audit:prune --days=<n>` for the
-audit retention you choose ({doc}`audit`).
+({doc}`files`), and `kinetis vector:jobs:prune --days=<n>` and
+`kinetis vector:audit:prune --days=<n>` for the job and audit retention
+you choose ({doc}`jobs`, {doc}`audit`).
 
 ## Security checklist
 

@@ -52,10 +52,23 @@ the change:
 docker compose exec app composer update kinetis/vector kinetis/vector-ai
 ```
 
-`kinetis/vector-ai` requires `kinetis/vector` `^0.22`; the demo requires
-the path-installed `kinetis/vector` as `dev-main as 0.22.0` so it
-satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.7.0`
+`kinetis/vector-ai` requires `kinetis/vector` `^0.23`; the demo requires
+the path-installed `kinetis/vector` as `dev-main as 0.23.0` so it
+satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.8.0`
 so it resolves at its released version too.
+
+## Migrations
+
+kinetis/migrations records the sha256 of a migration file when it runs
+the migration, and refuses to run anything while an applied migration's
+bytes differ from that record. So a published stub
+(`packages/vector/resources/migrations/`, and vector-ai's) and a
+migration committed to the demo are immutable, comments and attributes
+included. A schema change is a new timestamped migration: a `.mysql.stub`
+and a `.pgsql.stub` in the package, and its copies in
+`demo/backend/migrations/` and `demo/backend/migrations/admin/`, as the
+existing ones are laid out. A cosmetic change to an existing migration is
+not made at all.
 
 ## Tests
 
@@ -139,7 +152,9 @@ propose changes* on through the same API, and puts the AI settings back
 after it.
 
 Each of these is made only when it is missing, so a second run adds
-nothing; `demo:seed --fresh` removes them again. Run the capture after
+nothing; `demo:seed --fresh` removes them again, since it empties
+Vector's audit trail, saved views, jobs and notifications (see
+{doc}`demo`'s Seed data for everything it empties). Run the capture after
 the flaky jobs have failed, so the *Failed jobs* tab has rows.
 
 The tickets calendar needs no data of its own: the seed dates its
@@ -153,8 +168,8 @@ an element screenshot of one field, `[data-layout-field]`, the layout's
 cell for it: its input on a demo record's form, or its value on the
 record page for a field no form edits (`Id`, `Computed`, `HasOne`,
 `HasMany`). Input add-ons such as writing help are hidden, so the images
-do not depend on the AI provider. The support desk's records are found
-by a search, since a fresh seed does not number them from 1 again. To
+do not depend on the AI provider. The support desk's records are named
+by id, like the shop's, since a fresh seed numbers both from 1. To
 capture only these:
 
 ```console
@@ -218,7 +233,7 @@ Psalm enforces it.
 
 ```console
 docker compose exec app composer infection:workers  # the workers' databases, first
-docker compose exec app composer infection          # the demo's src/, about 70 minutes
+docker compose exec app composer infection          # the demo's src/, the longest run
 docker compose exec app composer infection:vector   # Vector's Registry and Query
 docker compose exec app composer infection:queues   # Vector's queue dashboard, src/Queues/
 ```

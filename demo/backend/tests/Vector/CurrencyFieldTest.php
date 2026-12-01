@@ -5,12 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Product;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Currency;
@@ -52,6 +47,8 @@ final class CurrencyFieldTest extends VectorTestCase
     {
         $products = $this->vector($this->realAdminHeaders())->resource('products');
         $id = (int) $this->shop()->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->value('id');
+        $stored = $this->shop()->table('products')->select('currency', 'updated_at', 'version')->where('id', '=', $id)->first();
+        self::assertIsArray($stored);
 
         try {
             $products->update($id, ['currency' => ' usd '])->assertOk()->assertRecord(['currency' => 'USD']);
@@ -59,7 +56,7 @@ final class CurrencyFieldTest extends VectorTestCase
             $products->update($id, ['currency' => 'EURO'])->assertInvalid('currency', 'invalid_choice');
             $products->list(filter: ['currency' => ['in' => 'usd,GBP']], perPage: 100)->assertListed($id);
         } finally {
-            $this->shop()->table('products')->where('id', '=', $id)->update(['currency' => 'EUR']);
+            $this->shop()->table('products')->where('id', '=', $id)->update($stored);
         }
     }
 
@@ -79,7 +76,7 @@ final class CurrencyFieldTest extends VectorTestCase
 
     public function testTheCodesAndTheDefaultAreChecked(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $unknown = new #[Resource(Product::class, slug: 'currency-products')] class extends VectorResource {
             public function fields(): array
             {
@@ -105,13 +102,5 @@ final class CurrencyFieldTest extends VectorTestCase
         self::assertSame('USD', VectorDefaults::fromConfig(new Config(['VECTOR_CURRENCY' => 'usd']))->currency);
         $this->expectException(\InvalidArgumentException::class);
         VectorDefaults::fromConfig(new Config(['VECTOR_CURRENCY' => 'EURO']));
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

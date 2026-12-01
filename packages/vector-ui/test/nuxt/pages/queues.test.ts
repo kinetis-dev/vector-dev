@@ -9,7 +9,7 @@ import QueuesOverview from '#vector/app/components/Vx/Queues/Overview.vue'
 import { QUEUE_POLL_MS } from '#vector/app/utils/queues'
 import type { VectorFailedJob, VectorQueue, VectorQueuePermissions, VectorSchema } from '#vector/app/types/vector'
 import { endpoint, standaloneApi, type Received } from '../endpoints'
-import { schema } from '../fixtures'
+import { capabilities, schema } from '../fixtures'
 
 // The queue dashboard is Vector's own page: its menu entry follows the
 // descriptor's capabilities.queues, its failed-jobs tab, column and actions
@@ -17,10 +17,7 @@ import { schema } from '../fixtures'
 // capabilities.queueMetrics, and its actions call the server's
 // /vector/queues endpoints.
 
-// queueMetrics null leaves the key out, as a descriptor from a server without it would
-const capabilities = (queues: boolean, failedJobs: boolean, queueMetrics: boolean | null = true): VectorSchema['capabilities'] => ({
-    impersonation: false, queue: false, queues, failedJobs, ...(queueMetrics === null ? {} : { queueMetrics }),
-})
+const queueCapabilities = (queues: boolean, failedJobs: boolean, queueMetrics = true): VectorSchema['capabilities'] => capabilities({ queues, failedJobs, queueMetrics })
 
 const permissions = (overrides: Partial<VectorQueuePermissions> = {}): VectorQueuePermissions => ({
     view: true, retry: true, forget: true, prune: true, clear: { mail: true, reports: false }, ...overrides,
@@ -71,7 +68,7 @@ describe('the Queues menu entry', () => {
     })
 
     async function nav(queues: boolean) {
-        cleanups.push(endpoint('/vector/schema', { body: schema([], { capabilities: capabilities(queues, queues) }) }).unregister)
+        cleanups.push(endpoint('/vector/schema', { body: schema([], { capabilities: queueCapabilities(queues, queues) }) }).unregister)
         const wrapper = await mountSuspended(VectorLayout, { route: '/', slots: { default: () => h('p', 'Home') } })
         await flushPromises()
         return wrapper
@@ -116,8 +113,8 @@ describe('the Queues page', () => {
         vi.useRealTimers()
     })
 
-    async function page(failedJobs: boolean, granted: VectorQueuePermissions = permissions(), queueMetrics: boolean | null = true, failedReply: Reply = failedPage([])) {
-        useVectorSchema().schema.value = schema([], { capabilities: capabilities(true, failedJobs, queueMetrics) })
+    async function page(failedJobs: boolean, granted: VectorQueuePermissions = permissions(), queueMetrics = true, failedReply: Reply = failedPage([])) {
+        useVectorSchema().schema.value = schema([], { capabilities: queueCapabilities(true, failedJobs, queueMetrics) })
         const overview = endpoint('/vector/queues', { body: { data: rows(failedJobs ? 2 : null) } }, 'GET')
         const failed = endpoint('/vector/queues/failed', failedReply)
         const metrics = endpoint('/vector/queues/metrics', { body: { data: { from: 0, to: 0, bucketSeconds: 60, buckets: [], queues: [], classes: [] } } })
@@ -152,11 +149,8 @@ describe('the Queues page', () => {
         wrapper.unmount()
     })
 
-    it.each([
-        ['false', false],
-        ['absent', null],
-    ])('leaves out the metrics tab when capabilities.queueMetrics is %s, and never asks for the metrics', async (_, queueMetrics) => {
-        const { wrapper, metrics } = await page(true, permissions(), queueMetrics)
+    it('leaves out the metrics tab when capabilities.queueMetrics is false, and never asks for the metrics', async () => {
+        const { wrapper, metrics } = await page(true, permissions(), false)
 
         expect(wrapper.find('[data-tab="overview"]').exists()).toBe(true)
         expect(wrapper.find('[data-tab="failed"]').exists()).toBe(true)
@@ -190,7 +184,7 @@ describe('the Queues page', () => {
 
         await wrapper.find('[data-tab="metrics"]').trigger('click')
         await vi.waitFor(() => expect(metrics.requests).toHaveLength(1))
-        useVectorSchema().schema.value = schema([], { capabilities: capabilities(true, true, false) })
+        useVectorSchema().schema.value = schema([], { capabilities: queueCapabilities(true, true, false) })
         await flushPromises()
 
         expect(wrapper.find('[data-tab="metrics"]').exists()).toBe(false)
@@ -415,6 +409,32 @@ describe('the Queues page', () => {
 
         expect(prune.requests.map(r => [r.method, r.path, r.body])).toEqual([['POST', '/vector/queues/failed/prune', { days: 7 }]])
         expect(toasts()).toEqual([['Deleted 4 failure record(s).', 'success']])
+        wrapper.unmount()
+    })
+
+    it('runs one action at a time: a second click while one runs asks nothing and sends nothing', async () => {
+        let release = () => {}
+        const held = new Promise<void>((resolve) => { release = resolve })
+        const prune = endpoint('/vector/queues/failed/prune', async () => {
+            await held
+            return { body: { data: { deleted: 1, olderThanSeconds: 30 * 86400 } } }
+        }, 'POST')
+        cleanups.push(prune.unregister, release)
+        const { wrapper } = await page(true, permissions(), true, failedPage([job(ids(1)[0]!)]))
+
+        await openFailed(wrapper)
+        await wrapper.find('[data-action="prune"]').trigger('click')
+        await flushPromises()
+        useConfirm().settle(true)
+        await vi.waitFor(() => expect(prune.requests).toHaveLength(1))
+
+        await wrapper.find('[data-action="prune"]').trigger('click')
+        await flushPromises()
+        expect(useConfirm().pending.value).toBeNull()
+
+        release()
+        await vi.waitFor(() => expect(toasts()).toHaveLength(1))
+        expect(prune.requests).toHaveLength(1)
         wrapper.unmount()
     })
 

@@ -13,6 +13,8 @@ use App\Domain\Support\Ticket;
 use App\Domain\Support\TicketPriority;
 use App\Vector\Support\TicketResource;
 use DateTimeImmutable;
+use Kinetis\Config\Config;
+use Kinetis\DatabaseBridge\ConnectionFactory;
 use Kinetis\Orm\Date;
 use DateTimeZone;
 use Kinetis\Orm\EntityManager;
@@ -72,17 +74,29 @@ final readonly class SupportSeeder
 
     private const array AGENTS = ['Noa Levi', 'Tom Baker', 'Mia Chen', 'Lukas Weber', 'Sara Costa', 'Omar Haddad', 'Eva Novak', 'Liam Walsh', 'Ines Silva', 'Jonas Berg', 'Yael Cohen', 'Marta Ruiz'];
 
-    public function __construct(private EntityManagerRegistry $managers) {}
+    public function __construct(private EntityManagerRegistry $managers, private Config $config) {}
 
     public function isEmpty(): bool
     {
         return !$this->manager()->builder()->table('support_teams')->exists();
     }
 
+    /**
+     * Empties the support desk in one statement, so it is all gone or none
+     * of it is, and restarts its identities, so a fresh seed numbers its
+     * records from 1. The support schema is PostgreSQL's alone (identity
+     * columns, jsonb, GIN indexes), so there is no MySQL form. The ORM
+     * does not hand out its link, so this opens one of its own on the
+     * connection's keys and closes it after.
+     */
     public function truncate(): void
     {
-        foreach (['ticket_label', 'ticket_replies', 'tickets', 'labels', 'agents', 'support_teams'] as $table) {
-            $this->manager()->builder()->table($table)->whereRaw('1 = 1')->delete();
+        $link = ConnectionFactory::fromConfig($this->config, 'support');
+
+        try {
+            $link->execute('TRUNCATE ticket_label, ticket_replies, tickets, labels, agents, support_teams RESTART IDENTITY CASCADE');
+        } finally {
+            $link->close();
         }
     }
 
@@ -136,6 +150,20 @@ final readonly class SupportSeeder
         }
 
         $entities->flush();
+
+        // ids, not the entities: every BATCH tickets the manager lets go of what it holds, and each
+        // ticket reads what it needs again (the team's agents worked out once, in the order they were made)
+        $teamIds = array_map(static fn (Team $team): int => (int) $team->id(), $teams);
+        $membersOf = array_map(
+            static fn (Team $team): array => array_values(array_map(
+                static fn (Agent $agent): int => (int) $agent->id(),
+                array_filter($agents, static fn (Agent $agent): bool => $agent->team() === $team),
+            )),
+            $teams,
+        );
+        $labelIds = array_map(static fn (Label $label): int => (int) $label->id(), $labels);
+        $entities->clear();
+
         $count = 300 * $scale;
         $channels = Channel::cases();
         $priorities = TicketPriority::cases();
@@ -143,7 +171,8 @@ final readonly class SupportSeeder
         for ($i = 1; $i <= $count; $i++) {
             $customer = $customers === [] ? ['id' => null, 'email' => "guest{$i}@example.com"] : $customers[array_rand($customers)];
             $createdAt = new DateTimeImmutable('-' . mt_rand(0, 180) . ' days -' . mt_rand(0, 86399) . ' seconds', $utc);
-            $team = $teams[array_rand($teams)];
+            $t = array_rand($teamIds);
+            $team = $entities->repository(Team::class)->findOrFail($teamIds[$t]);
             $ticket = new Ticket(
                 sprintf('TCK-%06d', $i),
                 self::SUBJECTS[array_rand(self::SUBJECTS)] . " #{$i}",
@@ -160,17 +189,17 @@ final readonly class SupportSeeder
             $ticket->place($i);
 
             // an assignee comes from the ticket's own team, the choice the admin narrows to
-            $members = array_values(array_filter($agents, static fn (Agent $agent): bool => $agent->team() === $team));
+            $members = $membersOf[$t];
 
             if ($members !== [] && mt_rand(0, 4) !== 0) {
-                $ticket->assign($members[array_rand($members)]);
+                $ticket->assign($entities->repository(Agent::class)->findOrFail($members[array_rand($members)]));
             }
 
             $chosen = [];
 
             for ($l = mt_rand(0, 2); $l > 0; $l--) {
-                $label = $labels[array_rand($labels)];
-                $chosen[spl_object_id($label)] = $label;
+                $labelId = $labelIds[array_rand($labelIds)];
+                $chosen[$labelId] = $entities->repository(Label::class)->findOrFail($labelId);
             }
 
             $ticket->label(array_values($chosen));
@@ -200,12 +229,14 @@ final readonly class SupportSeeder
 
             $entities->persist($ticket);
 
-            if ($i % 100 === 0) {
+            if ($i % DemoSeedCommand::BATCH === 0) {
                 $entities->flush();
+                $entities->clear();
             }
         }
 
         $entities->flush();
+        $entities->clear();
 
         return ['teams' => count($teams), 'agents' => count($agents), 'labels' => count($labels), 'tickets' => $count];
     }

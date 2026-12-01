@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 
 /**
@@ -44,13 +43,5 @@ final class ProfileResourceTest extends VectorTestCase
         } finally {
             (new Query($link))->table('users')->where('id', '=', $id)->update(['name' => $editor['name']]);
         }
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }

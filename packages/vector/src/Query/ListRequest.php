@@ -40,6 +40,8 @@ final readonly class ListRequest
     public const string TRASHED_WITH = 'with';
     public const int MAX_DEPTH = 4;
     public const int MAX_CONDITIONS = 50;
+    /** The deepest offset page a list serves: past it the database would walk rows it never returns. Keyset paging (`cursor`) has no such bound. */
+    public const int MAX_PAGE = 10000;
 
     /**
      * @param list<array{field: string, order: 'asc'|'desc'}> $sort
@@ -71,6 +73,11 @@ final readonly class ListRequest
     public static function fromQueryParams(array $params, ResourceDescriptor $resource, ValueConverter $converter, ?int $perPageCap = null): self
     {
         $page = self::positiveInt($params['page'] ?? 1, 'page');
+
+        if ($page > self::MAX_PAGE) {
+            throw new InvalidListRequestException('page must be at most ' . self::MAX_PAGE . '; a cursor pages further.');
+        }
+
         $perPage = self::positiveInt($params['perPage'] ?? $resource->perPage(), 'perPage');
         $cap = min($perPageCap ?? $resource->maxPerPage(), $resource->maxPerPage());
 
@@ -510,7 +517,10 @@ final readonly class ListRequest
             throw new InvalidListRequestException("filter[{$name}][between] takes exactly two values.");
         }
 
-        if ($timestamp && is_array($value) === false && self::isDay(explode(',', $value)[1] ?? '') && $bounds[1] instanceof DateTimeImmutable) {
+        // the upper text as sent, whether the query string's `a,b` or a JSON selection's list: a day reaches its end
+        $upper = is_array($value) ? (array_values($value)[1] ?? null) : explode(',', $value)[1] ?? null;
+
+        if ($timestamp && self::isDay($upper) && $bounds[1] instanceof DateTimeImmutable) {
             $bounds[1] = self::dayEnd($bounds[1]);
         }
 

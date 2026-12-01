@@ -6,6 +6,15 @@ definePageMeta({ layout: 'vector', middleware: 'vector-auth' })
 const appConfig = useAppConfig()
 const jobs = useVectorJobs()
 const { t } = useVectorT()
+const notifications = useVectorNotifications()
+
+async function download(job: VectorJob) {
+    try {
+        await jobs.download(job)
+    } catch (error) {
+        notifications.error(vectorErrorMessage(error))
+    }
+}
 const { data, error, refresh } = await useAsyncData('vector.jobs', () => jobs.list())
 const running = computed(() => (data.value ?? []).some(j => j.status === 'queued' || j.status === 'running'))
 const { pause, resume } = useIntervalFn(() => refresh(), 3000, { immediate: false })
@@ -46,7 +55,7 @@ const color: Record<VectorJob['status'], string> = { queued: 'grey', running: 'i
                         <td><v-chip size="small" :color="color[job.status]" variant="tonal">{{ t(`jobs.status.${job.status}`) }}</v-chip></td>
                         <td class="text-end">{{ job.processed }}<template v-if="job.total !== null"> / {{ job.total }}</template></td>
                         <td>{{ formatDateTime(job.createdAt) }}</td>
-                        <td class="text-end"><v-btn v-if="job.hasFile && job.status === 'done'" size="small" variant="text" icon="mdi-download-outline" :aria-label="t('common.download')" @click.stop="jobs.download(job)" /></td>
+                        <td class="text-end"><v-btn v-if="job.hasFile && job.status === 'done'" size="small" variant="text" icon="mdi-download-outline" :aria-label="t('common.download')" @click.stop="download(job)" /></td>
                     </tr>
                     <tr v-if="!error && (data ?? []).length === 0"><td colspan="6" class="text-medium-emphasis">{{ t('jobs.empty') }}</td></tr>
                 </tbody>

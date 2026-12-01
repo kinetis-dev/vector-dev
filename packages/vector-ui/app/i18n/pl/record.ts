@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(działał w jego imieniu: {impersonator})',
         noChanges: 'Brak zarejestrowanych zmian pól.',
         empty: 'Brak zarejestrowanych zmian.',
+        everyChange: 'Zobacz wszystkie zmiany na stronie Audyt',
         revert: 'Cofnij',
         revertLabel: 'Cofnij tę zmianę',
         revertTitle: 'Cofnąć tę zmianę?',

@@ -68,10 +68,10 @@ final class AiConfigTest extends TestCase
         self::assertSame(30.0, $config->timeout);
         self::assertSame(512, $config->maxOutputTokens);
 
-        // the transports are built at boot: one per HTTP origin, one per Bedrock region
+        // the transports are built at boot: one per HTTP origin, one per Bedrock region and deadline
         $transports = AiTransports::fromConfig($config);
         self::assertSame($transports->http($openai), $transports->http($openai));
-        $transports->bedrock($config->providers['bedrock']);
+        $transports->bedrock($config->providers['bedrock'], $config->timeout);
         $transports->http($config->providers['local-llm']);
     }
 

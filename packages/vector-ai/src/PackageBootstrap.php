@@ -13,12 +13,13 @@ use Kinetis\VectorAi\Auth\CredentialsAuditSource;
 use Kinetis\VectorAi\Auth\VectorAiAccess;
 use Kinetis\VectorAi\Config\AiConfig;
 use Kinetis\VectorAi\Secrets\SecretBox;
+use Kinetis\VectorAi\Usage\UsageClock;
 
 /**
  * Wiring only, mirroring Kinetis\Vector\PackageBootstrap: binds the
  * request-neutral, immutable objects every request shares (the parsed
- * configuration, the transports built over it and the box that seals
- * provider keys) and the default access policy, which an application
+ * configuration, the transports built over it, the box that seals
+ * provider keys and the usage clock) and the default access policy, which an application
  * replaces by binding its own AiAccessInterface on AppScope. Everything
  * request-scoped (the resolver, the credential store, the ledger) is
  * built per request by the request container. The provider-key rows of
@@ -34,6 +35,7 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         $app->instance(AiConfig::class, $ai);
         $app->instance(AiTransports::class, AiTransports::fromConfig($ai));
         $app->instance(SecretBox::class, SecretBox::fromConfig($config));
+        $app->instance(UsageClock::class, new UsageClock());
 
         AuditSources::register($app, Http\CredentialsController::AUDIT_RESOURCE, CredentialsAuditSource::class);
 

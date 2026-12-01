@@ -54,11 +54,13 @@ export function applyViolations(error: unknown, values: Record<string, unknown>,
     for (const violation of violationsOf(violations)) {
         const key = String(violation.path[0] ?? '')
 
-        const message = violationText(violation)
+        const text = violationText(violation)
+        // a fragment such as "must be a valid email address." reads as a sentence, on its field or alone
+        const message = `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 
         if (key && key in values) {
             serverErrors[key] ??= []
-            serverErrors[key].push(`${message.charAt(0).toUpperCase()}${message.slice(1)}`)
+            serverErrors[key].push(message)
         } else {
             general = message
         }

@@ -44,7 +44,7 @@ final class AssistantWritesRefusedTest extends ApprovalsTestCase
     {
         $database = $this->app->get(VectorDatabase::class);
         self::assertInstanceOf(VectorDatabase::class, $database);
-        $approval = new ApprovalStore($database)->propose(self::ACTOR_PREFIX . '01', null, 'c_test', 'vector_update', $this->update($this->stock + 5), 15);
+        $approval = new ApprovalStore($database)->propose(self::ACTOR_PREFIX . '01', null, 'vector_update', $this->update($this->stock + 5), 15);
 
         $this->decide($approval->publicId())->assertStatus(403);
         $this->decide($approval->publicId(), 'reject')->assertStatus(403);

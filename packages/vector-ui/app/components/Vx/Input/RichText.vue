@@ -35,7 +35,8 @@ async function mentionItems(query: string) {
 }
 
 const extensions = richTextExtensions({ features: rich.value.features, placeholder: props.field.placeholder ?? undefined, imageSource, mentionItems, custom })
-let emitting = false
+// the value this editor last emitted: the model coming back as that is its own echo
+let emitted = model.value
 
 const editor = useEditor({
     content: model.value ? toDocument(model.value, extensions) : null,
@@ -45,17 +46,15 @@ const editor = useEditor({
     editorProps: { attributes: { 'class': 'vx-richtext-content', 'aria-label': props.field.label, 'role': 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: current }) => {
         const doc = current.getJSON()
-        emitting = true
-        model.value = isEmptyDocument(doc) ? null : JSON.stringify(doc)
+        emitted = isEmptyDocument(doc) ? null : JSON.stringify(doc)
+        model.value = emitted
     },
 })
 
 // a value set from outside (a reset, a repeater row) replaces the content
 watch(model, (value) => {
-    if (emitting) {
-        emitting = false
-        return
-    }
+    if (value === emitted) return
+    emitted = value
     editor.value?.commands.setContent(value ? toDocument(value, extensions) : null, { emitUpdate: false })
 })
 

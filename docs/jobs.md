@@ -19,7 +19,7 @@ impersonator as the request's would.
 
 ## Requirements
 
-- `kinetis/queue` 1.7 or later, with a backend (SQL, Redis, SQS or
+- `kinetis/queue` 1.10.3 or later, with a backend (SQL, Redis, SQS or
   RabbitMQ) and a worker running `kinetis queue:work`.
 - An `ActorResolverInterface` binding; see {doc}`authentication`.
 
@@ -63,16 +63,22 @@ vendor/bin/kinetis queue:work --queue=default,vector
 
 A job is pushed for one attempt and claims its row with one conditional
 write before it starts, so a message the backend delivers twice does
-not run twice. A failure is final and shown on the job. A queued action
-must still tolerate a chunk running twice: a chunk's flush and the
-progress written after it are separate statements. Every chunk is told
-its job (`ActionRequest::$jobId`), so an action can key what it keeps
-by job and record, and its `finish()` runs once after the last chunk and
-may leave the job a file ({doc}`actions`).
+not run twice. A failure is final and shown on the job. A job runs at
+most once: a redelivered message finds the row no longer `queued` and
+does nothing, and a job whose worker died is reaped, never re-run. Keep
+a chunk's writes idempotent anyway, keyed by `jobId` and record, since
+the worker can die between a chunk's flush and its progress write.
+Every chunk is told its job (`ActionRequest::$jobId`), and an action's
+`finish()` runs once after the last chunk and may leave the job a file
+({doc}`actions`).
 
 A failure the admin should read (the selection is gone, the action
 declined, a validation refusal) is reported on the row verbatim; any
 other exception is logged, and the row says only that the job failed.
+The resource and the action are looked up after the row is claimed, so
+a job whose resource or action is gone by the time a worker runs it
+(renamed or removed in a deploy) ends failed with that reason rather
+than staying queued.
 
 ## Stalled jobs
 
@@ -84,6 +90,19 @@ polling. `kinetis vector:jobs:reap`, run periodically by a scheduler,
 marks such rows failed with the reason. The row itself stays `running`
 until the reaper closes it, so a job that is in fact still running
 finishes as usual.
+
+## Pruning finished jobs
+
+Every job leaves its row, and an export its file in that row, until
+something deletes it. `kinetis vector:jobs:prune --days=<n>` deletes
+every finished row (done or failed) last updated more than `<n>` days
+ago, a thousand rows a statement, and prints how many it deleted; a
+queued or running row is never deleted. The retention is yours to
+choose, so `--days` has no default; schedule it beside the reaper:
+
+```console
+vendor/bin/kinetis vector:jobs:prune --days=30
+```
 
 ## Excel exports
 

@@ -9,7 +9,6 @@ use App\Vector\TagResource;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Validation\Constraints\Email as EmailConstraint;
 use Kinetis\Vector\Auth\AllowAllPolicy;
@@ -21,15 +20,22 @@ use Kinetis\Vector\Validation\WebUrl;
 use Kinetis\Vector\VectorResource;
 
 /**
- * The boundaries a code review found open: a record reachable by id
- * when its list is not, a relation pointed at a record outside the
- * target's scope, a write whose result the scope no longer lists, the
- * impersonator lost on the way into a job, a unique violation blamed on
- * the wrong field, and a few caps.
+ * Boundaries the admin API holds: a record is reachable by id only
+ * where its list shows it, a relation points only at a record inside the
+ * target's scope, a write whose result the scope no longer lists is
+ * refused, the impersonator rides into a job, a unique violation is
+ * reported on its own field, and a few caps.
  */
 final class ReviewBoundariesTest extends VectorTestCase
 {
     private ListingPolicy $policy;
+
+    protected function tearDown(): void
+    {
+        // the impersonations this class starts and stops are recorded in the audit
+        $this->vectorQuery()->table('vector_audit')->where('resource', '=', \Kinetis\Vector\Http\ImpersonationController::AUDIT_RESOURCE)->delete();
+        parent::tearDown();
+    }
 
     private ScopedResource $tags;
 
@@ -227,6 +233,16 @@ final class ReviewBoundariesTest extends VectorTestCase
         $this->client->get("/vector/r/products/widgets/{$widget}", query: ['range' => 'anything-' . bin2hex(random_bytes(2))], headers: $this->adminHeaders())->assertStatus(422);
     }
 
+    /** A resource the account may not list is refused as every other refusal is: a 403 with its reason. */
+    public function testTheSchemaOfAResourceTheAccountMayNotListIsRefused(): void
+    {
+        $this->policy->listable = false;
+
+        $this->client->get('/vector/schema/tags', headers: $this->adminHeaders())
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'This account may not view this resource.');
+    }
+
     public function testAnAccountHoldsABoundedNumberOfPreferences(): void
     {
         $many = [];
@@ -237,6 +253,37 @@ final class ReviewBoundariesTest extends VectorTestCase
 
         $this->client->request('PUT', '/vector/preferences', body: $many, headers: $this->adminHeaders())->assertStatus(422);
         self::assertSame([], $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', 'LIKE', 'cap.%')->get(), 'nothing of a refused request is stored');
+    }
+
+    /**
+     * The cap is the store's own, checked in the transaction that writes:
+     * a write past it stores nothing, removals count against it, and a
+     * write that stays within it after them goes through.
+     */
+    public function testThePreferenceStoreHoldsItsOwnCap(): void
+    {
+        $store = $this->app->get(PreferenceStore::class);
+        self::assertInstanceOf(PreferenceStore::class, $store);
+        $keys = static fn (int $from, int $to): array => array_fill_keys(array_map(static fn (int $i): string => "cap.{$i}", range($from, $to)), true);
+
+        try {
+            $store->put('990001', $keys(1, PreferenceStore::MAX_KEYS - 1));
+
+            try {
+                $store->put('990001', $keys(PreferenceStore::MAX_KEYS, PreferenceStore::MAX_KEYS + 1));
+                self::fail('A write past the cap was stored.');
+            } catch (\Kinetis\Validation\Exception\ValidationException $e) {
+                self::assertSame('too_many', $e->violations[0]->code);
+            }
+
+            self::assertCount(PreferenceStore::MAX_KEYS - 1, $store->all('990001'), 'nothing of the refused write is stored');
+
+            // one key removed makes room for two
+            $store->put('990001', ['cap.1' => null, ...$keys(PreferenceStore::MAX_KEYS, PreferenceStore::MAX_KEYS + 1)]);
+            self::assertCount(PreferenceStore::MAX_KEYS, $store->all('990001'));
+        } finally {
+            $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '990001')->delete();
+        }
     }
 
     /** @return array{tags: list<int>, category: int|null} */
@@ -261,14 +308,6 @@ final class ReviewBoundariesTest extends VectorTestCase
     private function ids(string $table, int $count): array
     {
         return array_map(static fn (array $row): int => (int) $row['id'], (new Query($this->link()))->table($table)->select('id')->orderBy('id', 'ASC')->limit($count)->get());
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }
 

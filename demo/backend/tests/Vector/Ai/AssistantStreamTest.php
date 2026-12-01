@@ -10,7 +10,7 @@ use Kinetis\VectorAi\Governance\ModelBoundary;
 
 /**
  * POST /vector/ai/assistant against the `fake` provider: a run streams
- * as Vercel AI SDK data-stream frames, its tool calls go through the
+ * as data-stream frames (`x-vercel-ai-ui-message-stream: v1`), its tool calls go through the
  * governance (budget, clamp, boundary, preamble), every provider call is
  * a usage row, and Accept: application/json gets the answer whole.
  */
@@ -226,8 +226,7 @@ final class AssistantStreamTest extends AssistantTestCase
         self::assertIsArray($answer);
 
         // one call answers what nine pages of vector_query could not: every order, added up by the database
-        $link = $this->app->get(\Kinetis\Persistence\Contract\MysqlLink::class);
-        self::assertInstanceOf(\Kinetis\Persistence\Contract\MysqlLink::class, $link);
+        $link = $this->link();
         $top = new \Kinetis\QueryBuilder\Query($link)->table('orders')
             ->selectRaw('customer_id, currency, SUM(total_cents) AS spent')
             ->groupBy('customer_id', 'currency')
@@ -329,7 +328,7 @@ final class AssistantStreamTest extends AssistantTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '04', 'impersonator_id' => null, 'feature' => 'assistant', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 60, 'output_tokens' => 40, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
         $this->script([self::QUESTION => 'Never sent.']);
 

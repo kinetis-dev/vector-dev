@@ -6,6 +6,10 @@ namespace Kinetis\Vector\Store;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Kinetis\Persistence\Contract\SqlTransaction;
+use Kinetis\Persistence\TransactionGuard;
+use Kinetis\Validation\Exception\ValidationException;
+use Kinetis\Validation\Violation;
 use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\QueryBuilder\Query;
 
@@ -13,14 +17,17 @@ use Kinetis\QueryBuilder\Query;
  * `vector_preferences`: per-user UI state the client wants back on
  * another device, column order and visibility per resource, density,
  * theme. Keys are `[a-z0-9.-]`, values JSON up to 16 KiB, at most
- * MAX_KEYS of them per account; every request reads them all.
+ * MAX_KEYS of them per account; every request reads them all. A write
+ * locks the account's rows, then checks the cap and writes in the same
+ * transaction, so two writes of one account run one after the other;
+ * only an account with no row yet has nothing to lock.
  */
 final readonly class PreferenceStore
 {
     public const int MAX_VALUE_BYTES = 16384;
     public const int MAX_KEYS = 500;
 
-    public function __construct(private VectorDatabase $db) {}
+    public function __construct(private VectorDatabase $db, private TransactionGuard $transactions) {}
 
     /** @return array<string, mixed> key => value */
     public function all(string $ownerId): array
@@ -34,7 +41,10 @@ final readonly class PreferenceStore
         return $preferences;
     }
 
-    /** @param array<string, mixed> $values key => value; a null value removes the key */
+    /**
+     * @param array<string, mixed> $values key => value; a null value removes the key
+     * @throws ValidationException when the account would hold more than MAX_KEYS keys
+     */
     public function put(string $ownerId, array $values): void
     {
         $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
@@ -51,13 +61,22 @@ final readonly class PreferenceStore
             $rows[] = ['owner_id' => $ownerId, 'key' => $key, 'value' => json_encode($value, JSON_THROW_ON_ERROR), 'updated_at' => $now];
         }
 
-        if ($remove !== []) {
-            $this->query()->table('vector_preferences')->where('owner_id', '=', $ownerId)->whereIn('key', $remove)->delete();
-        }
+        $this->transactions->transaction($this->db->link(), static function (SqlTransaction $transaction) use ($ownerId, $rows, $remove): void {
+            $preferences = static fn (): Query => (new Query($transaction))->table('vector_preferences');
+            $stored = array_column($preferences()->select('key')->where('owner_id', '=', $ownerId)->lockForUpdate()->get(), 'key');
 
-        if ($rows !== []) {
-            $this->query()->table('vector_preferences')->upsert($rows, ['owner_id', 'key'], ['value', 'updated_at']);
-        }
+            if (count(array_unique([...array_diff(array_map(strval(...), $stored), $remove), ...array_column($rows, 'key')])) > self::MAX_KEYS) {
+                throw ValidationException::fromViolations([new Violation([], 'too_many', 'An account holds at most ' . self::MAX_KEYS . ' preference keys.')]);
+            }
+
+            if ($remove !== []) {
+                $preferences()->where('owner_id', '=', $ownerId)->whereIn('key', $remove)->delete();
+            }
+
+            if ($rows !== []) {
+                $preferences()->upsert($rows, ['owner_id', 'key'], ['value', 'updated_at']);
+            }
+        });
     }
 
     private function query(): Query

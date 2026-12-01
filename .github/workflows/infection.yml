@@ -33,7 +33,7 @@ env:
   # ResourceCompiler.php alone is too many mutants for one job, and
   # --filter goes no finer than a file, so its two shards split it by
   # mutator: one runs only these, the other every mutator of the config
-  # but these. Measured 2026-10-18: 295 of the file's 589 mutants.
+  # but these.
   SPLIT_MUTATORS: Identical,MatchArmRemoval,LogicalNot,LogicalAnd,LogicalAndNegation,LogicalAndAllSubExprNegation,LogicalAndSingleSubExprNegation,LogicalOr,LogicalOrNegation,LogicalOrAllSubExprNegation,LogicalOrSingleSubExprNegation
 
 jobs:
@@ -59,11 +59,9 @@ jobs:
         # applies to its own shard. script is the composer script a shard
         # runs, infection:vector unless it names another; an empty files
         # mutates the whole of that script's config.
-        # Each floor sits about two points under its shard's covered MSI
-        # as measured 2026-10-20 (run 39374383118, matching a local run):
-        # 99.3%, 97.7%, 85.2% and 97.4%; the queue dashboard's as measured
-        # locally 2026-11-03, 78.9%. Mutation coverage is 100%, so
-        # MSI and covered MSI coincide.
+        # Each floor sits a little under its shard's measured covered MSI.
+        # Raise a floor when the tests improve; never lower it to make a
+        # run pass.
         shard:
           - { name: ResourceCompiler logic and identity, files: ResourceCompiler.php, mutators: split, minMsi: 97, minCoveredMsi: 97 }
           - { name: ResourceCompiler other mutators, files: ResourceCompiler.php, mutators: rest, minMsi: 95, minCoveredMsi: 95 }
@@ -102,7 +100,7 @@ jobs:
     env:
       VECTOR_PHP_IMAGE: vector-php:8.4
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Decide whether the mutated units changed
         # A pull request skips the run unless it changed the mutated
@@ -138,7 +136,7 @@ jobs:
 
       - name: Cache Composer downloads
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/composer-cache
           key: composer-${{ hashFiles('demo/backend/composer.lock') }}
@@ -228,7 +226,7 @@ jobs:
       # be diffed for mutants whose kill depends on the run.
       - name: Upload the Infection log
         if: always() && steps.scope.outputs.run == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: infection-log-${{ strategy.job-index }}
           path: demo/backend/infection.*.log

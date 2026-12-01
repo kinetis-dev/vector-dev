@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Vector\Widgets;
 
 use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\Persistence\Contract\PostgresLink;
-use Kinetis\Persistence\Contract\SqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Widgets\VectorWidget;
 use Kinetis\Vector\Widgets\WidgetRequest;
@@ -17,7 +15,7 @@ final class OrdersByStatus extends VectorWidget
 {
     private const array COLORS = ['pending' => 'warning', 'paid' => 'info', 'shipped' => 'success', 'cancelled' => 'error'];
 
-    public function __construct(private readonly SqlLink $db) {}
+    public function __construct(private readonly MysqlLink $db) {}
 
     #[\Override]
     public function label(): string
@@ -40,7 +38,7 @@ final class OrdersByStatus extends VectorWidget
     #[\Override]
     public function calculate(WidgetRequest $request): WidgetResult
     {
-        $rows = (new Query($this->db instanceof MysqlLink || $this->db instanceof PostgresLink ? $this->db : throw new \LogicException('Unsupported link.')))
+        $rows = (new Query($this->db))
             ->table('orders')
             ->select('status')
             ->selectRaw('COUNT(*) AS orders')

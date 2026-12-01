@@ -51,7 +51,6 @@ export default {
         },
         select: 'Seleccionar {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Clase de tarea',
         queue: 'Cola',
         attempts: 'Intentos',

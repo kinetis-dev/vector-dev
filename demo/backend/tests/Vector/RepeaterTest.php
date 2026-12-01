@@ -7,13 +7,15 @@ namespace App\Tests\Vector;
 use App\Domain\Customer;
 use App\Domain\Order;
 use App\Domain\OrderLine;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
+use Kinetis\Orm\Attributes\BelongsTo;
+use Kinetis\Orm\Attributes\Entity;
+use Kinetis\Orm\Attributes\HasMany;
+use Kinetis\Orm\Attributes\Id as EntityId;
+use Kinetis\Orm\Exception\MappingException;
 use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\AllowAllPolicy;
@@ -40,6 +42,9 @@ final class RepeaterTest extends VectorTestCase
 
     /** A unit price no seeded line has: the lines a test's unique index covers. */
     private const int UNIQUE_PRICE = 777_777;
+
+    /** The unique index testAFailingRowRollsBackTheRecordAndEveryOtherRow puts on order_lines for its own lines. */
+    private const string UNIQUE_INDEX = 'order_lines_quantity_repeater_test';
 
     /** A unit price no seeded line has: the lines ScopedOrderLines hides. */
     private const int HIDDEN_PRICE = 333_333;
@@ -110,7 +115,7 @@ final class RepeaterTest extends VectorTestCase
             self::assertEquals(['from' => 2, 'to' => 5], $lines->audit($rows[0]['id'])->records()[0]['changes']['quantity']);
             $audit = $this->app->get(AuditStore::class);
             self::assertInstanceOf(AuditStore::class, $audit);
-            self::assertSame('delete', $audit->trail('order-lines', (string) $rows[1]['id'])[0]['event'], 'a deleted line keeps its history');
+            self::assertSame('delete', $audit->trail('order-lines', (string) $rows[1]['id'])['entries'][0]['event'], 'a deleted line keeps its history');
 
             // an update that leaves the lines alone keeps them and the total
             $orders->update($id, ['notes' => 'Leave at the door'])->assertOk()->assertRecord(['totalCents' => 849]);
@@ -160,8 +165,10 @@ final class RepeaterTest extends VectorTestCase
             ['product' => $p2, 'quantity' => 2, 'unitPriceCents' => self::UNIQUE_PRICE],
         ]))->assertCreated()->id();
         $rows = $this->rows($id);
+        // a run killed between the CREATE and the DROP leaves the index behind, and DDL is not transactional
+        $this->dropUniqueIndex();
         // only lines at this price take part: two of them in one order may not share a quantity
-        $this->link()->execute('CREATE UNIQUE INDEX order_lines_quantity_repeater_test ON order_lines ((CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN order_id END), (CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN quantity END))');
+        $this->link()->execute('CREATE UNIQUE INDEX ' . self::UNIQUE_INDEX . ' ON order_lines ((CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN order_id END), (CASE WHEN unit_price_cents = ' . self::UNIQUE_PRICE . ' THEN quantity END))');
 
         try {
             // the record's own change, an update, a new row and a removal: the database refuses the new row at flush
@@ -173,8 +180,21 @@ final class RepeaterTest extends VectorTestCase
             self::assertNull($orders->show($id)->json()['data']['notes'], 'the record is unchanged');
             self::assertSame([[$p1, 1], [$p2, 2]], array_map(static fn (array $row): array => [$row['product']['id'], $row['quantity']], $this->rows($id)), 'every row is as it was: none updated, created or deleted');
         } finally {
-            $this->link()->execute('DROP INDEX order_lines_quantity_repeater_test ON order_lines');
+            $this->dropUniqueIndex();
             $orders->batch('delete', [$id])->assertOk();
+        }
+    }
+
+    /** Drops UNIQUE_INDEX when the shop's order_lines has it. */
+    private function dropUniqueIndex(): void
+    {
+        $listed = $this->link()->execute(
+            'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? LIMIT 1',
+            ['order_lines', self::UNIQUE_INDEX],
+        )->fetchRow();
+
+        if ($listed !== null) {
+            $this->link()->execute('DROP INDEX ' . self::UNIQUE_INDEX . ' ON order_lines');
         }
     }
 
@@ -232,23 +252,27 @@ final class RepeaterTest extends VectorTestCase
 
     /**
      * A parent holding more children than max() (stored before the limit,
-     * or written around Vector) loads every one into the form, and a save
-     * of that list is refused rather than deleting the ones past max().
+     * or written around Vector) is refused: its rows are not read past
+     * max() + 1, and a save of any list is refused rather than deleting
+     * the ones it leaves out.
      */
-    public function testChildrenPastMaxAreLoadedAndNeverDeleted(): void
+    public function testChildrenPastMaxAreRefusedAndNeverDeleted(): void
     {
         $orders = $this->vector($this->realAdminHeaders())->resource('orders');
         [$p1] = $this->productIds(1);
         $id = $orders->create($this->order(array_fill(0, 50, ['product' => $p1, 'quantity' => 1, 'unitPriceCents' => 1])))->assertCreated()->id();
 
         try {
+            $rows = $this->rows($id);
+            self::assertCount(50, $rows, 'max() rows load');
+
             foreach ([50, 51] as $position) {
                 $this->shop()->table('order_lines')->insert(['order_id' => $id, 'product_id' => $p1, 'quantity' => 2, 'unit_price_cents' => 1, 'position' => $position]);
             }
 
-            $rows = $this->rows($id);
-            self::assertCount(52, $rows, 'the form gets every child, not the first max() of them');
+            $this->client->get("/vector/r/orders/{$id}/lines/rows", headers: $this->realAdminHeaders())->assertStatus(422);
 
+            // the fifty the form held, the two past max() left out
             $orders->update($id, ['lines' => array_map(static fn (array $row): array => ['id' => $row['id'], 'product' => $p1, 'quantity' => $row['quantity'], 'unitPriceCents' => 1], $rows)])
                 ->assertInvalid('lines', 'count_out_of_range');
             self::assertSame(52, $this->shop()->table('order_lines')->where('order_id', '=', $id)->count(), 'no child was deleted');
@@ -309,7 +333,7 @@ final class RepeaterTest extends VectorTestCase
             self::assertSame([[$p2, 7, 0], [$p1, 1, 1]], array_map(fn (array $row): array => [$row['product']['id'], $row['quantity'], (int) $this->line((int) $row['id'])['position']], $this->rows($id)), 'the lines sent are written in their order');
             $audit = $this->app->get(AuditStore::class);
             self::assertInstanceOf(AuditStore::class, $audit);
-            self::assertNotContains('delete', array_column($audit->trail('order-lines', (string) $hidden), 'event'), 'no delete is recorded for it');
+            self::assertNotContains('delete', array_column($audit->trail('order-lines', (string) $hidden)['entries'], 'event'), 'no delete is recorded for it');
 
             // a save that leaves every line out removes the ones it shows, and still not the hidden one
             $orders->update($id, ['lines' => [['product' => $p1, 'quantity' => 3, 'unitPriceCents' => 100]]])->assertOk();
@@ -356,7 +380,7 @@ final class RepeaterTest extends VectorTestCase
 
     public function testARepeaterNeedsAnOwnedRelationAndEveryRequiredField(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         // a customer's orders are not owned: an order outlives a change to its customer
         $notOwned = new #[Resource(Customer::class, slug: 'repeating-customers')] class extends VectorResource {
             public function fields(): array
@@ -450,39 +474,18 @@ final class RepeaterTest extends VectorTestCase
     }
 
     /**
-     * The ORM already refuses a relationship across connections; the
-     * compiler refuses it again for a repeater, whose save is one
-     * transaction, should metadata ever carry one.
+     * A repeater saves its rows with the parent in one transaction, so a
+     * child lives on its parent's connection: the metadata of an owned
+     * #[HasMany] to an entity on another connection is refused before any
+     * resource compiles over it.
      */
     public function testAChildOnAnotherConnectionIsRefused(): void
     {
-        $entities = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class))->toArray()['entities'];
-
-        // order lines as if they lived on the support database: the repeater could not save them with their order
-        foreach ($entities as $i => $entity) {
-            if ($entity['class'] === OrderLine::class) {
-                $entities[$i]['connection'] = 'support';
-            }
-        }
-
-        $metadata = new \ReflectionClass(MetadataRegistry::class)->newInstanceWithoutConstructor();
-        (function () use ($entities): void {
-            // the registry's own scope, which is where its constructor would have set it
-            /** @phpstan-ignore property.readOnlyAssignOutOfClass */
-            $this->entities = $entities;
-        })->call($metadata);
-        $orders = new #[Resource(Order::class, slug: 'repeating-orders')] class extends VectorResource {
-            public function fields(): array
-            {
-                return [Id::make(), Repeater::make('lines')->relationship('lines', PlainOrderLines::class)];
-            }
-        };
-
         try {
-            (new ResourceCompiler($metadata, [$orders::class, PlainOrderLines::class]))->compile();
-            self::fail('compiled a repeater whose rows live on another connection');
-        } catch (ResourceCompileException $e) {
-            self::assertStringContainsString('edits App\\Domain\\OrderLine on the "support" connection, but App\\Domain\\Order lives on "default"; a repeater saves its rows with the parent in one transaction', $e->getMessage());
+            MetadataRegistry::fromClasses([CrossConnectionParent::class, CrossConnectionChild::class]);
+            self::fail('mapped an owned relationship across two connections');
+        } catch (MappingException $e) {
+            self::assertStringContainsString('App\\Tests\\Vector\\CrossConnectionChild is on the "support" connection and App\\Tests\\Vector\\CrossConnectionParent on the "default" connection, and a relationship never spans two connections', $e->getMessage());
         }
     }
 
@@ -547,22 +550,6 @@ final class RepeaterTest extends VectorTestCase
     {
         return array_map('intval', array_column($this->shop()->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit($count)->get(), 'id'));
     }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
-    }
 }
 
 /** Allows everything, except deleting an order line when the test switches it off. */
@@ -613,3 +600,30 @@ final class PlainOrders extends VectorResource {}
 #[Resource(OrderLine::class, slug: 'plain-order-lines')]
 final class PlainOrderLines extends VectorResource {}
 
+/** A parent on the default connection owning children on the support connection; never stored, only mapped. */
+#[Entity(table: 'cross_connection_parents')]
+final class CrossConnectionParent
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    /** @var list<CrossConnectionChild> */
+    #[HasMany(target: CrossConnectionChild::class, mappedBy: 'parent', owned: true)]
+    public array $children;
+}
+
+/** A child on the support connection of a parent on the default one; never stored, only mapped. */
+#[Entity(table: 'cross_connection_children', connection: 'support')]
+final class CrossConnectionChild
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    #[BelongsTo]
+    public CrossConnectionParent $parent;
+
+    public function __construct(CrossConnectionParent $parent)
+    {
+        $this->parent = $parent;
+    }
+}

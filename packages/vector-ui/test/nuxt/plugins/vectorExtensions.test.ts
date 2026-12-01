@@ -5,10 +5,10 @@ import * as components from 'vuetify/components'
 const curated = [
     'VAlert', 'VAutocomplete', 'VBtn', 'VCard', 'VCheckbox', 'VChip', 'VIcon', 'VProgressLinear', 'VRating', 'VSelect', 'VSwitch',
     'VTable', 'VTextField', 'VTextarea',
-    // added for the queue dashboard's pages
+    // for the queue dashboard's pages
     'VDialog', 'VTabs', 'VTab', 'VTabsWindow', 'VTabsWindowItem', 'VTooltip', 'VMenu', 'VList', 'VListItem', 'VExpansionPanels',
     'VExpansionPanel', 'VExpansionPanelTitle', 'VExpansionPanelText', 'VPagination', 'VDivider', 'VSkeletonLoader',
-    // added in version 2, for a shell action's side panel
+    // for a shell action's side panel
     'VNavigationDrawer', 'VToolbar', 'VProgressCircular', 'VBadge',
 ] as const
 

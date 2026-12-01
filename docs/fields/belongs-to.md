@@ -25,7 +25,4 @@ BelongsTo::to('category', CategoryResource::class)->sortable()->filterable()->se
 on {doc}`/forms`. A filterable belongs-to takes `eq ne in nin`
 ([Filter operators](../fields.md#filter-operators)).
 
-Relations to another resource are made with
-`::to('name', TargetResource::class)`, and `titleField()` overrides the
-target's title. A relation never crosses databases; a value pointing at
-another database is an ordinary field. See {doc}`/databases`. It takes the [common modifiers](../fields.md#common-modifiers) too.
+It is declared as every [relation](../fields.md#relations) is, and takes the [common modifiers](../fields.md#common-modifiers) too.

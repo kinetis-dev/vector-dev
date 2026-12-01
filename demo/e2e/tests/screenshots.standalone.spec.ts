@@ -457,13 +457,8 @@ test.describe('docs screenshots', () => {
         interface Shot {
             /** The image's name, the reference page's own: fields/<name>-light.png. */
             name: string
-            /** The page the field is on: a record's form or its record page, `{id}` the record `find` names. */
+            /** The page the field is on: a record's form or its record page. */
             path: string
-            /**
-             * The record, found by a search: a fresh seed does not number the
-             * support desk's records from 1 again, so its ids are not fixed.
-             */
-            find?: { resource: string, q: string }
             field: string
             /** The tab that holds it, when it is on one. */
             tab?: string
@@ -471,31 +466,33 @@ test.describe('docs screenshots', () => {
             fill?: string
         }
 
-        /** The Billing team, which the seed gives routing rules; a reply, the first the list shows. */
-        const TEAM = { resource: 'support-teams', q: 'Billing' }
-        const REPLY = { resource: 'ticket-replies', q: '' }
-
+        /**
+         * The support desk's records are its first: a fresh seed numbers them
+         * from 1, so agent 1 is Noa Levi, team 1 Billing (which the seed
+         * gives routing rules), label 1 refund, ticket 1 TCK-000001, and
+         * reply 1 the first reply the list shows.
+         */
         const SHOTS: Shot[] = [
             // text and contact
             { name: 'id', path: 'r/products/1', field: 'id' },
             { name: 'text', path: 'r/products/1/edit', field: 'name' },
-            { name: 'email', path: 'r/agents/{id}/edit', find: { resource: 'agents', q: 'Noa Levi' }, field: 'email' },
-            { name: 'url', path: 'r/support-teams/{id}/edit', find: TEAM, field: 'helpCenterUrl' },
+            { name: 'email', path: 'r/agents/1/edit', field: 'email' },
+            { name: 'url', path: 'r/support-teams/1/edit', field: 'helpCenterUrl' },
             { name: 'password', path: 'r/users/1/edit', field: 'passwordHash' },
             { name: 'slug', path: 'r/products/1/edit', field: 'slug' },
-            { name: 'color', path: 'r/labels/{id}/edit', find: { resource: 'labels', q: 'refund' }, field: 'color' },
+            { name: 'color', path: 'r/labels/1/edit', field: 'color' },
             { name: 'textarea', path: `r/orders/${SHIPPED_ORDER}/edit`, field: 'notes', fill: DELIVERY_NOTE },
             // structured and rich content
-            { name: 'json', path: 'r/tickets/{id}/edit', find: { resource: 'tickets', q: 'TCK-000001' }, field: 'metadata', tab: 'Details' },
+            { name: 'json', path: 'r/tickets/1/edit', field: 'metadata', tab: 'Details' },
             { name: 'rich-text', path: 'r/products/1/edit', field: 'description', tab: 'Content' },
-            { name: 'code', path: 'r/support-teams/{id}/edit', find: TEAM, field: 'routingRules' },
-            { name: 'markdown', path: 'r/ticket-replies/{id}/edit', find: REPLY, field: 'body' },
+            { name: 'code', path: 'r/support-teams/1/edit', field: 'routingRules' },
+            { name: 'markdown', path: 'r/ticket-replies/1/edit', field: 'body' },
             // numbers and dates
             { name: 'number', path: 'r/products/1/edit', field: 'weightKg' },
             { name: 'money', path: 'r/products/1/edit', field: 'priceCents' },
             { name: 'currency', path: 'r/products/1/edit', field: 'currency' },
             { name: 'boolean', path: 'r/products/1/edit', field: 'isFeatured', tab: 'Publishing' },
-            { name: 'date', path: 'r/agents/{id}/edit', find: { resource: 'agents', q: 'Noa Levi' }, field: 'joinedOn' },
+            { name: 'date', path: 'r/agents/1/edit', field: 'joinedOn' },
             { name: 'date-time', path: `r/orders/${SHIPPED_ORDER}/edit`, field: 'placedAt' },
             { name: 'date-range', path: `r/products/${PROMOTED_PRODUCT}/edit`, field: 'promotion', tab: 'Publishing' },
             // choices and lists
@@ -506,22 +503,20 @@ test.describe('docs screenshots', () => {
             { name: 'repeater', path: 'r/products/1/edit', field: 'specs', tab: 'Content' },
             { name: 'tag', path: 'r/products/1/edit', field: 'keywords', tab: 'Publishing' },
             // files, computed values and relations
-            { name: 'file', path: 'r/ticket-replies/{id}/edit', find: REPLY, field: 'attachmentKey' },
+            { name: 'file', path: 'r/ticket-replies/1/edit', field: 'attachmentKey' },
             { name: 'image', path: 'r/products/1/edit', field: 'imageKey', tab: 'Content' },
             { name: 'computed', path: 'r/order-lines/1', field: 'lineTotal' },
             { name: 'belongs-to', path: 'r/products/1/edit', field: 'category' },
             { name: 'has-one', path: 'r/customers/1', field: 'profile' },
-            { name: 'has-many', path: 'r/support-teams/{id}', find: TEAM, field: 'agents' },
+            { name: 'has-many', path: 'r/support-teams/1', field: 'agents' },
             { name: 'many-to-many', path: 'r/products/1/edit', field: 'tags', tab: 'Publishing' },
         ]
 
         test.beforeAll(() => mkdirSync(`${OUT}fields`, { recursive: true }))
 
         for (const shot of SHOTS) {
-            test(shot.name, async ({ admin: page, api }) => {
-                const found = shot.find ? (await api.search(shot.find.resource, shot.find.q))[0] : undefined
-                if (shot.find) expect(found, `a ${shot.find.resource} record matching "${shot.find.q}"`).toBeDefined()
-                await page.goto(shot.path.replace('{id}', String(found?.id)))
+            test(shot.name, async ({ admin: page }) => {
+                await page.goto(shot.path)
                 // the field alone: an input addon (writing help, say) depends on what the stack configures
                 await page.addStyleTag({ content: '.vx-input-addons { display: none !important; }' })
                 if (shot.tab) await main(page).locator(`[data-layout-tab="${shot.tab}"]`).click()

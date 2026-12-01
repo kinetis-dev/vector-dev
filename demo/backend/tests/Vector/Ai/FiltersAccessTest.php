@@ -34,7 +34,7 @@ final class FiltersAccessTest extends FiltersTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '02', 'impersonator_id' => null, 'feature' => 'filters', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 900, 'output_tokens' => 100, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
         $this->script(['paid orders' => self::answer([['field' => 'status', 'op' => 'eq', 'value' => 'paid']])]);
 

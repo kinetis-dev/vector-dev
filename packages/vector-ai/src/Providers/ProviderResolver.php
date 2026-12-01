@@ -35,7 +35,8 @@ use NeuronAI\Providers\OpenAILike;
  * over the app-scoped transport (never an empty HTTP client, which would
  * make Neuron block the worker on curl) and under the feature's own
  * deadline when it has a shorter one (Feature::timeout(); a Bedrock
- * call keeps its signing client's) (VECTOR_AI_TIMEOUT otherwise) and parallel tool calls, which
+ * call through the signing client built for it) (VECTOR_AI_TIMEOUT
+ * otherwise) and parallel tool calls, which
  * fork the worker, are never turned on. Every provider, the `fake` one
  * included, is wrapped in Neuron's InlineReasoningProvider: the reasoning
  * a model writes inline, between `<thinking>` or `<think>` tags, streams
@@ -174,7 +175,7 @@ final readonly class ProviderResolver
             ProviderType::OpenAiLike => new OpenAILike((string) $provider->baseUrl, $key, $model, ['max_tokens' => $maxTokens], false, $http()),
             ProviderType::Anthropic => new Anthropic($key, $model, '2023-06-01', $maxTokens, [], $http()),
             ProviderType::Ollama => new Ollama((string) $provider->baseUrl, $model, ['options' => ['num_predict' => $maxTokens]], $http()),
-            ProviderType::Bedrock => new BedrockProvider($this->transports->bedrock($provider), $model, ['maxTokens' => $maxTokens], $this->config->maxResponseBytes),
+            ProviderType::Bedrock => new BedrockProvider($this->transports->bedrock($provider, $seconds), $model, ['maxTokens' => $maxTokens], $this->config->maxResponseBytes),
             ProviderType::Fake => new ScriptedProvider($this->replies),
         });
     }

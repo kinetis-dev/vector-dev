@@ -6,7 +6,6 @@ namespace App\Tests\Vector;
 
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\QueueRedis\RedisQueue;
 use Kinetis\QueueRedis\RedisQueueFactory;
@@ -23,7 +22,9 @@ use Kinetis\Vector\Jobs\VectorQueue;
  *
  * The second test gives Vector a Redis backend of its own through
  * VECTOR_QUEUE_CONNECTION, on another Redis database, which shows the
- * connection's own REDIS_<NAME>_* keys are the ones honoured.
+ * connection's own REDIS_<NAME>_* keys are the ones honoured. That
+ * database is the booted cache's (REDIS_DATABASE): this process's own,
+ * a parallel mutation worker's included (tests/worker-stores.php).
  */
 final class VectorRedisQueueTest extends VectorTestCase
 {
@@ -64,12 +65,17 @@ final class VectorRedisQueueTest extends VectorTestCase
     {
         $app = $this->app;
         self::assertInstanceOf(AppScope::class, $app);
+        $booted = $app->get(Config::class);
+        self::assertInstanceOf(Config::class, $booted);
+        $database = $booted->int('REDIS_DATABASE', 0);
+        self::assertNotSame($booted->int('REDIS_JOBS_DATABASE', 0), $database, "the cache's database is not the application queue's");
         $config = new Config([
             'VECTOR_QUEUE' => self::QUEUE,
             'VECTOR_QUEUE_CONNECTION' => 'vectorjobs',
             'QUEUE_VECTORJOBS_CONNECTION' => 'redis',
-            'REDIS_VECTORJOBS_HOST' => 'redis',
-            'REDIS_VECTORJOBS_DATABASE' => '1',
+            'REDIS_VECTORJOBS_HOST' => $booted->required('REDIS_HOST'),
+            'REDIS_VECTORJOBS_PORT' => $booted->string('REDIS_PORT', '6379'),
+            'REDIS_VECTORJOBS_DATABASE' => (string) $database,
         ]);
 
         $queue = VectorQueue::fromConfig($app, $config);
@@ -86,8 +92,8 @@ final class VectorRedisQueueTest extends VectorTestCase
 
             $queue->push(new RunActionJob(0, 'products', 'reprice-products', [], '{}', '1'));
 
-            self::assertSame(1, $own->size(self::QUEUE), 'the job is on Redis database 1, where REDIS_VECTORJOBS_DATABASE points');
-            self::assertSame(0, $appQueue->size(self::QUEUE), "nothing reached the application's queue on database 0");
+            self::assertSame(1, $own->size(self::QUEUE), "the job is on the cache's database, where REDIS_VECTORJOBS_DATABASE points");
+            self::assertSame(0, $appQueue->size(self::QUEUE), "nothing reached the application's queue on its own database");
         } finally {
             $own->clear(self::QUEUE);
             $own->dispose();
@@ -97,8 +103,7 @@ final class VectorRedisQueueTest extends VectorTestCase
     /** @return list<int> */
     private function productIds(): array
     {
-        $mysql = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $mysql);
+        $mysql = $this->link();
 
         return array_map(static fn (array $r): int => (int) $r['id'], (new Query($mysql))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get());
     }

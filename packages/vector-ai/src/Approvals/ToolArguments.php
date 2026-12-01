@@ -24,7 +24,10 @@ use stdClass;
  * here is what the approval later dispatches.
  *
  * The dispatcher's resolution is private; this follows kinetis/mcp
- * v1.10's McpDispatcher::resolveFromPlan() line for line.
+ * v1.10's McpDispatcher::resolveFromPlan() line for line. That is why
+ * composer.json pins kinetis/mcp to ~1.10.0: a minor release may change
+ * the dispatcher's binding rules, so moving to one means comparing this
+ * copy with it first (ToolArgumentsTest guards the parity).
  */
 final class ToolArguments
 {

@@ -281,19 +281,24 @@ final readonly class ResourceController
         return ['data' => $record, 'permissions' => $this->service->recordPermissions($descriptor, $record)];
     }
 
-    /** @return array{data: list<array<string, mixed>>} */
+    /**
+     * The record's latest entries, and whether older ones exist (the audit page pages through them).
+     *
+     * @return array{data: list<array<string, mixed>>, hasMore: bool}
+     */
     #[Get('/{resource}/{id}/audit')]
     public function audit(string $resource, string $id): array
     {
         $descriptor = $this->service->resource($resource);
         $this->service->show($descriptor, $id); // exists and is viewable
+        $trail = $this->audit->trail($descriptor->slug(), $id);
 
         // an entry keeps only the fields this user may see, never a password, and names who made it
         return ['data' => $this->actorLabels->label(array_map(static function (array $entry) use ($descriptor): array {
             $entry['changes'] = AuditBrowser::changes($descriptor, $entry['changes']);
 
             return $entry;
-        }, $this->audit->trail($descriptor->slug(), $id)))];
+        }, $trail['entries'])), 'hasMore' => $trail['hasMore']];
     }
 
     /** @return array{data: list<array<string, mixed>>} */

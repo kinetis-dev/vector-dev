@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Testing\TestResponse;
 use Kinetis\Vector\Files\VectorStorage;
+use Kinetis\Vector\Testing\InteractsWithVector;
 
 /**
  * Uploads for file and image fields, on the demo's local storage: the
@@ -17,6 +16,8 @@ use Kinetis\Vector\Files\VectorStorage;
  */
 final class FileUploadTest extends VectorTestCase
 {
+    use InteractsWithVector;
+
     /** A 1×1 PNG. */
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -126,10 +127,7 @@ final class FileUploadTest extends VectorTestCase
 
     private function upload(string $field, string $contents, string $filename): TestResponse
     {
-        $name = addcslashes($filename, '"\\');
-        $body = "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{$name}\"\r\nContent-Type: application/octet-stream\r\n\r\n{$contents}\r\n--vector--\r\n";
-
-        return $this->client->raw('POST', "/vector/r/products/fields/{$field}/upload", $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()]);
+        return $this->vector($this->realAdminHeaders())->resource('products')->upload($field, $contents, $filename)->raw();
     }
 
     private function storage(): \League\Flysystem\FilesystemOperator
@@ -143,13 +141,5 @@ final class FileUploadTest extends VectorTestCase
     private function productId(): int
     {
         return (int) $this->shop()->table('products')->select('id')->where('deleted_at', '=', null)->where('image_key', '!=', null)->orderBy('id', 'ASC')->value('id');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

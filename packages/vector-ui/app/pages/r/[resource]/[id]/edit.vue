@@ -43,7 +43,7 @@ async function saved(record: VectorRecord, variant: SaveVariant) {
 
 <template>
     <div v-if="resource">
-        <v-breadcrumbs class="pa-0 mb-2" :items="[{ title: resource.label, to: base }, { title, to: `${base}/${id}` }, { title: t('common.edit') }]" />
+        <v-breadcrumbs class="pa-0 mb-2" :items="[{ title: resource.label, to: base }, { title, to: `${base}/${encodeURIComponent(id)}` }, { title: t('common.edit') }]" />
         <h1 class="text-h4 mb-4">{{ t('record.editTitle', { title }) }}</h1>
         <v-skeleton-loader v-if="status === 'pending'" type="article" />
         <v-alert v-else-if="error" type="error" variant="tonal" :text="vectorErrorMessage(error)" />

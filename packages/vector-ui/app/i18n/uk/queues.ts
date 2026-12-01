@@ -51,7 +51,6 @@ export default {
         },
         select: 'Вибрати {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Клас завдання',
         queue: 'Черга',
         attempts: 'Спроби',

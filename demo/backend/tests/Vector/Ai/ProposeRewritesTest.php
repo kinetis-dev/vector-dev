@@ -29,6 +29,7 @@ use Kinetis\VectorAi\Feature;
 use Kinetis\VectorAi\Writing\WritingAssistant;
 use Kinetis\VectorAi\Writing\WritingOperation;
 use NeuronAI\Exceptions\ProviderException;
+use Kinetis\Vector\Testing\InteractsWithVector;
 
 /**
  * The bulk ProposeRewrites action (the demo's TidyOrderNotes, on orders'
@@ -42,6 +43,8 @@ use NeuronAI\Exceptions\ProviderException;
  */
 final class ProposeRewritesTest extends WritingTestCase
 {
+    use InteractsWithVector;
+
     /** What a record the orders' policy here refuses to update starts with. */
     private const string LOCKED = 'LOCKED ';
 
@@ -103,8 +106,6 @@ final class ProposeRewritesTest extends WritingTestCase
             $this->shop()->table('orders')->where('id', '=', $id)->update(['notes' => $notes]);
         }
 
-        $this->vectorQuery()->table('vector_audit')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
-        $this->vectorQuery()->table('vector_action_events')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
         $this->vectorQuery()->table('vector_notifications')->where('owner_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
         $jobs = $this->vectorQuery()->table('vector_jobs')->select('id')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->get();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $jobs);
@@ -141,7 +142,7 @@ final class ProposeRewritesTest extends WritingTestCase
         self::assertSame($this->notesNow($ids), array_map(static fn (int $id): string => self::note($id), array_combine($ids, $ids)));
         $rows = fn (): int => $this->vectorQuery()->table(RewriteStore::TABLE)->where('job_id', '=', (int) $job['data']['id'])->count();
         self::assertSame(300, $rows());
-        self::assertGreaterThanOrEqual(300, $this->rewrites()->deleteEnded($this->jobStore()));
+        self::assertGreaterThanOrEqual(300, $this->rewrites()->deleteEnded());
         self::assertSame(0, $rows());
 
         $csv = $this->download((int) $job['data']['id']);
@@ -470,7 +471,7 @@ final class ProposeRewritesTest extends WritingTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '01', 'impersonator_id' => null, 'feature' => 'writing', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 999, 'output_tokens' => 0, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
 
         $job = $this->runAction('tidy-order-notes', $ids)->assertJsonPath('data.status', 'done')->json();
@@ -493,7 +494,7 @@ final class ProposeRewritesTest extends WritingTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '01', 'impersonator_id' => null, 'feature' => 'filters', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 1000 - $left, 'output_tokens' => 0, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
 
         $job = $this->runAction('tidy-order-notes', $ids)->assertJsonPath('data.status', 'done')->json();
@@ -720,16 +721,7 @@ final class ProposeRewritesTest extends WritingTestCase
     /** @return array<string, mixed> the import job of $csv, update mode keyed by id, as it ended */
     private function import(string $csv): array
     {
-        $body = '';
-
-        foreach (['mapping' => '{"id":"id","notes":"notes"}', 'mode' => 'update', 'key' => 'id'] as $name => $value) {
-            $body .= "--vector\r\nContent-Disposition: form-data; name=\"{$name}\"\r\n\r\n{$value}\r\n";
-        }
-
-        $body .= "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"proposals.csv\"\r\nContent-Type: text/csv\r\n\r\n{$csv}\r\n--vector--\r\n";
-        $queued = $this->client->raw('POST', '/vector/r/orders/import', $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->aiHeaders()])
-            ->assertStatus(202)->json();
-        self::assertIsArray($queued);
+        $queued = $this->vector($this->aiHeaders())->resource('orders')->import($csv, ['id' => 'id', 'notes' => 'notes'], 'update', 'id')->assertStatus(202)->json();
         $job = $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->aiHeaders())->assertOk()->assertJsonPath('data.status', 'done')->json();
         self::assertIsArray($job);
 

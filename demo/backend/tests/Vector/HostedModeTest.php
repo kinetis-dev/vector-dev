@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
+use Kinetis\Config\Config;
+use Kinetis\Vector\Ui\VectorUi;
+
 /**
  * Hosted mode: the application's session cookie authenticates the admin
- * API and the shell page. Runs against the UI bundle `vector:install`
- * published, so a checkout without it sees the 503 branch instead.
+ * API and the shell page. The shell serves a document of the test's own;
+ * one test checks the real bundle `vector:install-ui` publishes.
  */
 final class HostedModeTest extends VectorTestCase
 {
+    use ServesATestShell;
     use SignsInThroughTheForm;
+
+    protected function configOverrides(): array
+    {
+        return [...parent::configOverrides(), ...$this->testShell()];
+    }
 
     public function testTheShellRedirectsAnAnonymousVisitorToTheApplicationLogin(): void
     {
@@ -27,14 +36,7 @@ final class HostedModeTest extends VectorTestCase
         $this->client->post('/vector/r/tags', body: ['name' => 'hosted-test', 'color' => '#123456'], headers: ['Cookie' => $cookie])
             ->assertStatus(403);
 
-        $shell = $this->client->get('/vector/ui', headers: ['Cookie' => $cookie]);
-
-        if ($shell->getStatusCode() === 503) {
-            self::assertStringContainsString('vector:install', $shell->body());
-            self::markTestSkipped('The hosted UI is not published in this checkout.');
-        }
-
-        $shell->assertOk()->assertHeader('Cache-Control', 'no-store');
+        $shell = $this->client->get('/vector/ui', headers: ['Cookie' => $cookie])->assertOk()->assertHeader('Cache-Control', 'no-store');
         $html = $shell->body();
         self::assertStringContainsString('window.__VECTOR__ = {', $html);
         self::assertStringContainsString('"authMode":"cookie"', $html);
@@ -42,7 +44,6 @@ final class HostedModeTest extends VectorTestCase
         self::assertStringContainsString('"locale":"en"', $html, 'no preference and no choice by the administrator: English');
         self::assertStringContainsString('"csrfToken":"', $html);
         self::assertStringContainsString('"name":"Vector Admin"', $html);
-        self::assertStringContainsString('src="/vector/ui/_nuxt/', $html, 'the bundle is built for the hosted base URL');
         self::assertStringContainsString('"branding":{"title":"Vector"', $html, 'branding rides along for the first paint');
 
         // a strict CSP: the nonce is on every inline script, and on nothing else
@@ -55,18 +56,22 @@ final class HostedModeTest extends VectorTestCase
 
         $this->client->get('/vector/ui/r/products/5/edit', headers: ['Cookie' => $cookie])->assertOk();
         $this->client->get('/vector/schema', headers: ['Cookie' => $cookie])->assertOk()->assertJsonPath('resources.products.slug', 'products');
-        $adminId = $this->app->get(\Kinetis\Persistence\Contract\MysqlLink::class);
-        self::assertInstanceOf(\Kinetis\Persistence\Contract\MysqlLink::class, $adminId);
-        $admin = (new \Kinetis\QueryBuilder\Query($adminId))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
+        $admin = $this->shop()->table('users')->select('id')->where('email', '=', 'admin@vector.local')->first();
         self::assertIsArray($admin);
         $this->client->get('/vector/me', headers: ['Cookie' => $cookie])->assertOk()->assertJsonPath('id', (int) $admin['id']);
 
-        // a write with the token the shell handed out goes through
-        $created = $this->client->post('/vector/r/tags', body: ['name' => 'hosted-test', 'color' => '#123456'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])
-            ->assertCreated()
-            ->json();
-        self::assertIsArray($created);
-        $this->client->delete('/vector/r/tags/' . $created['data']['id'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])->assertStatus(204);
+        // a write with the token the shell handed out goes through; the tag's name is this run's own
+        $tag = 'hosted-test-' . bin2hex(random_bytes(4));
+
+        try {
+            $created = $this->client->post('/vector/r/tags', body: ['name' => $tag, 'color' => '#123456'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])
+                ->assertCreated()
+                ->json();
+            self::assertIsArray($created);
+            $this->client->delete('/vector/r/tags/' . $created['data']['id'], headers: ['Cookie' => $cookie, 'X-CSRF-Token' => $csrf])->assertStatus(204);
+        } finally {
+            $this->shop()->table('tags')->where('name', '=', $tag)->delete();
+        }
 
         $this->client->postForm('/logout', ['_token' => $csrf], headers: ['Cookie' => $cookie])->assertStatus(303)->assertHeader('Location', '/login');
     }
@@ -80,6 +85,28 @@ final class HostedModeTest extends VectorTestCase
 
         $again = $this->client->get('/login')->assertOk()->getHeaderLine('Content-Security-Policy');
         self::assertStringNotContainsString($nonce, $again, 'a fresh nonce per request');
+    }
+
+    /**
+     * The one check of the real built bundle: every asset its index.html
+     * loads from the hosted base URL is in the directory the shell is
+     * served from. It runs once `vector:install-ui` has published it.
+     */
+    public function testTheBuiltBundlesAssetsAreInTheServedDirectory(): void
+    {
+        $dir = VectorUi::directory(new Config([]), $this->projectRoot());
+        $index = "{$dir}/index.html";
+
+        if (!is_file($index)) {
+            self::markTestSkipped("THE REAL HOSTED UI BUNDLE WAS NOT BUILT: there is no {$index}, so nothing checked that the built assets are served. Run `vendor/bin/kinetis vector:install-ui` to run this test.");
+        }
+
+        preg_match_all('~\b(?:src|href)="/vector/ui/([^"]+)"~', (string) file_get_contents($index), $assets);
+        self::assertNotEmpty($assets[1], 'the bundle is built for the hosted base URL');
+
+        foreach ($assets[1] as $asset) {
+            self::assertFileExists("{$dir}/{$asset}");
+        }
     }
 
     public function testAnEditorSessionIsSignedInButNotAdmitted(): void

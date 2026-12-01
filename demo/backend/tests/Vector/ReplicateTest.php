@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Tag;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
+use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Fields\Id;
 use Kinetis\Vector\Fields\Text;
@@ -36,7 +34,7 @@ final class ReplicateTest extends VectorTestCase
     {
         $this->client->get('/vector/schema/products', headers: $this->adminHeaders())->assertOk()->assertJsonPath('replicable', true);
 
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $once = new #[Resource(Tag::class, slug: 'one-off-tags')] class extends VectorResource {
             public function fields(): array
             {
@@ -65,18 +63,21 @@ final class ReplicateTest extends VectorTestCase
             'name' => $record['name'] . ' (copy)', 'status' => 'draft', 'category' => $record['category']['id'], 'priceCents' => $record['priceCents'],
             'currency' => $record['currency'], 'stock' => $record['stock'], 'weightKg' => $record['weightKg'], 'isFeatured' => false,
         ];
-        $copy = $this->client->post('/vector/r/products', body: [...$values, 'sku' => 'SKU-COPY-1', 'slug' => 'copy-of-42'], headers: $this->adminHeaders())
-            ->assertCreated()->json()['data'];
+        // unique to this run, so a copy a killed run left behind never blocks the next one
+        $sku = 'SKU-COPY-' . bin2hex(random_bytes(4));
 
         try {
+            $copy = $this->client->post('/vector/r/products', body: [...$values, 'sku' => $sku, 'slug' => strtolower($sku)], headers: $this->adminHeaders())
+                ->assertCreated()->json()['data'];
             self::assertNotSame($source['id'], $copy['id']);
             self::assertSame($record['priceCents'], $copy['priceCents']);
 
             // the unique value cannot be copied as it is
-            $this->client->post('/vector/r/products', body: [...$values, 'sku' => 'SKU-00042', 'slug' => 'copy-of-42-again'], headers: $this->adminHeaders())
+            $this->client->post('/vector/r/products', body: [...$values, 'sku' => 'SKU-00042', 'slug' => strtolower($sku) . '-again'], headers: $this->adminHeaders())
                 ->assertStatus(422)->assertJsonPath('errors.0.path', ['sku']);
         } finally {
-            $this->client->request('DELETE', "/vector/r/products/{$copy['id']}", headers: $this->adminHeaders(), query: ['force' => '1'])->assertStatus(204);
+            $link = $this->link();
+            (new Query($link))->table('products')->where('sku', '=', $sku)->delete();
         }
     }
 }

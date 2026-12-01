@@ -34,7 +34,10 @@ final class ListRequestTest extends TestCase
         self::assertSame(3, $request->page);
         self::assertSame(100, $request->perPage);
         self::assertSame(7, $this->parse(['page' => 7])->page);
-        self::assertSame(999999999, $this->parse(['page' => '999999999'])->page);
+        self::assertSame(ListRequest::MAX_PAGE, $this->parse(['page' => (string) ListRequest::MAX_PAGE])->page);
+        // a deeper page would have the database walk rows it never returns
+        self::assertSame('page must be at most 10000; a cursor pages further.', $this->refusal(['page' => '10001']));
+        self::assertSame('page must be at most 10000; a cursor pages further.', $this->refusal(['page' => '999999999']));
 
         foreach ([0, -1, '0', '-1', 'x5', '5x', '1.5', '1234567890', ''] as $page) {
             self::assertSame('page must be a positive integer.', $this->refusal(['page' => $page]), var_export($page, true));
@@ -75,7 +78,7 @@ final class ListRequestTest extends TestCase
 
     public function testATrailingNewlineIsNotPartOfAnInteger(): void
     {
-        // `$` alone matches before a final newline: these once parsed as 42, -7 and page 5
+        // an integer is digits and nothing after them, a final newline included (`$` alone matches before one)
         foreach (["42\n", "-7\n"] as $cursor) {
             self::assertSame('cursor must be an identifier of this resource.', $this->refusal(['cursor' => $cursor]), json_encode($cursor, JSON_THROW_ON_ERROR));
         }
@@ -354,7 +357,9 @@ final class ListRequestTest extends TestCase
         self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => '2026-03-01,2026-03-04']));
         self::assertSame([['released_at', 'between', ['2026-03-01 10:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => '2026-03-01T10:00:00,2026-03-04']));
         self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 12:00:00.000000']]], $this->instants(['between' => '2026-03-01,2026-03-04T12:00:00']));
-        self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 00:00:00.000000']]], $this->instants(['between' => ['2026-03-01', '2026-03-04']]), 'bounds given as a list are taken as they are');
+        // bounds given as a list, as a JSON selection sends them, read the same: the whole last day is in
+        self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => ['2026-03-01', '2026-03-04']]));
+        self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 12:00:00.000000']]], $this->instants(['between' => ['2026-03-01', '2026-03-04T12:00:00']]));
 
         // a day against a column that is not an instant is a plain value
         self::assertSame([['column' => 'name', 'op' => 'eq', 'value' => '2026-03-04']], $this->parse(['filter' => ['name' => '2026-03-04']])->filters);

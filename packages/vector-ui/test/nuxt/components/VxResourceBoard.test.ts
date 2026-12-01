@@ -279,10 +279,14 @@ describe('VxResourceBoard', () => {
         expect([countOf(wrapper, 'open'), countOf(wrapper, 'closed'), countOf(wrapper, 'waiting')]).toEqual(['1', '1', '1'])
     })
 
-    /** Long enough for a write sent at once to reach the endpoint. */
+    /**
+     * Lets a write sent at once go out. The writes that must wait are then
+     * proven to have waited by the version they carry: the one the write
+     * before them returned.
+     */
     const settle = async () => {
         await flushPromises()
-        await new Promise(resolve => setTimeout(resolve, 50))
+        await flushPromises()
     }
 
     it('sends a second move of a card once the first is written, with the version it returned', async () => {

@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Support\Ticket;
-use Kinetis\Orm\EntityManager;
 use Kinetis\Orm\EntityManagerRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 
 /**
  * The support desk lives on the PostgreSQL connection "support" while the
@@ -66,7 +63,13 @@ final class SupportDomainTest extends VectorTestCase
             self::assertNull($ticket['assignee']);
         }
 
-        $this->client->get('/vector/r/tickets', query: ['filter' => ['dueAt' => ['lte' => '2026-01-01']], 'perPage' => 1], headers: $h)->assertOk();
+        // a day as the upper bound of a timestamp takes the whole day, on a day some ticket is due
+        $due = substr((string) $this->support()->table('tickets')->where('deleted_at', '=', null)->whereRaw('due_at IS NOT NULL')->orderBy('due_at', 'ASC')->value('due_at'), 0, 10);
+        $dueBy = $this->support()->table('tickets')->where('deleted_at', '=', null)->whereRaw('due_at <= ?', ["{$due} 23:59:59.999999"])->count();
+        self::assertGreaterThan(0, $dueBy);
+        $listed = $this->client->get('/vector/r/tickets', query: ['filter' => ['dueAt' => ['lte' => $due]], 'perPage' => 1], headers: $h)->assertOk()->json();
+        self::assertIsArray($listed);
+        self::assertSame($dueBy, $listed['total']);
 
         // grouping, summaries, cursor pages
         $grouped = $this->client->get('/vector/r/tickets', query: ['group' => 'status', 'perPage' => 200, 'summaries' => '1'], headers: $h)->assertOk()->json();
@@ -168,13 +171,19 @@ final class SupportDomainTest extends VectorTestCase
     public function testActionsExportGlobalSearchAndMcpOnTheSupportConnection(): void
     {
         $h = $this->adminHeaders();
-        $open = $this->support()->table('tickets')->select('id')->where('status', '=', 'open')->where('is_escalated', '=', false)->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get();
+        // the columns escalating changes, as stored, put back whatever the test does
+        $open = $this->support()->table('tickets')->select('id', 'is_escalated', 'priority', 'updated_at', 'version')->where('status', '=', 'open')->where('is_escalated', '=', false)->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $open);
         self::assertCount(2, $ids);
 
-        $this->client->post('/vector/r/tickets/actions/escalate-tickets', body: ['ids' => $ids], headers: $h)->assertOk()->assertJsonPath('affected', 2);
-        self::assertSame(2, $this->support()->table('tickets')->whereIn('id', $ids)->where('is_escalated', '=', true)->where('priority', '=', 'urgent')->count());
-        $this->support()->table('tickets')->whereIn('id', $ids)->update(['is_escalated' => false, 'priority' => 'normal']);
+        try {
+            $this->client->post('/vector/r/tickets/actions/escalate-tickets', body: ['ids' => $ids], headers: $h)->assertOk()->assertJsonPath('affected', 2);
+            self::assertSame(2, $this->support()->table('tickets')->whereIn('id', $ids)->where('is_escalated', '=', true)->where('priority', '=', 'urgent')->count());
+        } finally {
+            foreach ($open as $row) {
+                $this->support()->table('tickets')->where('id', '=', $row['id'])->update(array_diff_key($row, ['id' => true]));
+            }
+        }
 
         $csv = $this->client->get('/vector/r/tickets/export', query: ['filter' => ['status' => 'closed'], 'columns' => 'number,subject,team,status'], headers: $h)->assertOk()->body();
         self::assertStringStartsWith("\xEF\xBB\xBFNumber,Subject,Team,Status\r\n", $csv);
@@ -183,12 +192,7 @@ final class SupportDomainTest extends VectorTestCase
         self::assertIsArray($results);
         self::assertContains('tickets', array_column($results['results'], 'resource'));
 
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'vector_query', 'arguments' => ['resource' => 'tickets', 'filter' => ['priority' => ['in' => 'urgent,high']], 'perPage' => 3]]], JSON_THROW_ON_ERROR);
-        $call = $this->client->raw('POST', '/mcp', $body, [...$h, 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'])->assertOk()->json();
-        self::assertIsArray($call);
-        self::assertFalse($call['result']['isError'] ?? false);
-        $page = json_decode($call['result']['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR);
-        self::assertIsArray($page);
+        $page = $this->mcpTool('vector_query', ['resource' => 'tickets', 'filter' => ['priority' => ['in' => 'urgent,high']], 'perPage' => 3], $h);
         self::assertSame([], array_diff(array_column($page['data'], 'priority'), ['urgent', 'high']));
     }
 
@@ -250,26 +254,5 @@ final class SupportDomainTest extends VectorTestCase
         } finally {
             $scope->dispose();
         }
-    }
-
-    private ?EntityManager $supportManager = null;
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

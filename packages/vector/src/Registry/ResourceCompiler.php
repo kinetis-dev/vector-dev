@@ -6,10 +6,13 @@ namespace Kinetis\Vector\Registry;
 
 use BackedEnum;
 use Kinetis\Orm\Metadata\MetadataRegistry;
+use Kinetis\Validation\Constraint;
 use Kinetis\Vector\Actions\VectorAction;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
 use Kinetis\Vector\Exception\ResourceCompileException;
+use Kinetis\Vector\RichText\Document;
+use Kinetis\Vector\Widgets\VectorWidget;
 use Kinetis\Vector\Fields\BelongsTo;
 use Kinetis\Vector\Fields\BooleanGroup;
 use Kinetis\Vector\Fields\Boolean;
@@ -304,6 +307,21 @@ final class ResourceCompiler
     }
 
     /**
+     * Every rule names a framework constraint: any other class would be
+     * stored and never enforced.
+     *
+     * @param list<array{constraint: string, args: list<mixed>}> $rules
+     */
+    private static function checkRules(string $owner, string $name, array $rules): void
+    {
+        foreach ($rules as $rule) {
+            if (!is_a($rule['constraint'], Constraint::class, true)) {
+                throw ResourceCompileException::field($owner, $name, "has the rule {$rule['constraint']}, which is not a " . Constraint::class);
+            }
+        }
+    }
+
+    /**
      * Compiles a field that maps no entity property (an action's or a
      * settings group's input) inferring the value type from the field
      * type. A belongsTo resolves to a registered resource's slug. A
@@ -321,6 +339,8 @@ final class ResourceCompiler
         if (in_array($type, ['hasOne', 'hasMany', 'manyToMany', 'id', 'repeater', 'dateRange'], true)) {
             throw ResourceCompileException::field($owner, $field->name(), "is a {$type} field, which an action or settings group cannot ask for");
         }
+
+        self::checkRules($owner, $field->name(), $array['rules']);
 
         $required = array_any($array['rules'], static fn (array $rule): bool => str_ends_with($rule['constraint'], '\\NotBlank'));
         // a flag group is always the object of every key, false where none is ticked, never null
@@ -760,8 +780,8 @@ final class ResourceCompiler
             ?? throw ResourceCompileException::resource($class, "{$resource->entity} is not a mapped entity");
         $slug = $resource->slug ?? str_replace('_', '-', $entity['table']);
 
-        if (preg_match('/^[a-z][a-z0-9-]*$/', $slug) !== 1) {
-            throw ResourceCompileException::resource($class, "slug \"{$slug}\" must be lower-case letters, digits and dashes");
+        if (preg_match(VectorWidget::KEBAB_CASE, $slug) !== 1) {
+            throw ResourceCompileException::resource($class, "slug \"{$slug}\" must be lower-case kebab-case: letters and digits, single dashes between them");
         }
 
         foreach ($this->resources as $other => $registered) {
@@ -978,7 +998,8 @@ final class ResourceCompiler
     private function compileResource(string $class, Resource $attribute, string $slug): array
     {
         $entity = $this->entities[$attribute->entity];
-        $instance = new $class();
+        // a resource may take dependencies the request container builds: its definition needs none
+        $instance = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         // fields() may mix sections and tabs among the fields: the layout is kept apart
         ['fields' => $explicit, 'tree' => $layoutTree] = LayoutCompiler::split($instance->fields(), $class);
         $fields = $explicit === [] ? $this->derive($entity) : $explicit;
@@ -999,6 +1020,11 @@ final class ResourceCompiler
 
         if (!isset($compiledFields[$title]['column'])) {
             throw ResourceCompileException::resource($class, "title field \"{$title}\" maps no column");
+        }
+
+        // a title is labelled, searched and shown wherever the record is named: a password would be read back
+        if ($compiledFields[$title]['type'] === 'password') {
+            throw ResourceCompileException::field($class, $title, 'is a password and cannot be the title');
         }
 
         $defaultSort = self::defaultSort($instance, $compiledFields, $idField, $class);
@@ -1131,6 +1157,7 @@ final class ResourceCompiler
             }
 
             $array = $this->mapField($class, $entity, $field, $properties, $inverses, $joins);
+            self::checkRules($class, $name, $array['rules']);
             self::checkCapabilities($class, $name, $array);
             $array['operators'] = self::operatorsFor($array);
 
@@ -1251,10 +1278,6 @@ final class ResourceCompiler
 
         $slug = $this->childSlug($class, $name, $field->childResource(), $inverse['target']);
         $target = $this->entities[$inverse['target']];
-
-        if ($target['connection'] !== $entity['connection']) {
-            throw ResourceCompileException::field($class, $name, "edits {$inverse['target']} on the \"{$target['connection']}\" connection, but {$entity['class']} lives on \"{$entity['connection']}\"; a repeater saves its rows with the parent in one transaction, so both must share a connection");
-        }
 
         foreach ($field->rowFields() as $row) {
             if (!is_string($row)) {
@@ -1600,6 +1623,34 @@ final class ResourceCompiler
     }
 
     /**
+     * A password is only ever typed on a form: sorting, filtering,
+     * searching, editing in the list or showing its column would
+     * read the stored value (a hash, when hashed) back to the admin.
+     *
+     * @param array<string, mixed> $field
+     */
+    private static function checkPassword(string $class, string $name, array $field): void
+    {
+        foreach (['sortable', 'filterable', 'searchable', 'inline'] as $capability) {
+            if ($field[$capability] === true) {
+                throw ResourceCompileException::field($class, $name, "is a password and cannot be {$capability}");
+            }
+        }
+
+        /** @var list<string> $views */
+        $views = $field['views'];
+        $shown = array_intersect($views, ['index', 'show']);
+
+        if ($shown !== []) {
+            throw ResourceCompileException::field($class, $name, 'is a password and cannot be shown on ' . implode(' or ', $shown));
+        }
+
+        if (isset($field['props']['hasher'])) {
+            self::checkHasher($class, $name, $field);
+        }
+    }
+
+    /**
      * What a field type requires of one field it does not compile.
      *
      * @param array<string, mixed> $field
@@ -1611,8 +1662,13 @@ final class ResourceCompiler
             self::checkCurrency($class, $name, $field);
         }
 
-        if ($field['type'] === 'password' && isset($field['props']['hasher'])) {
-            self::checkHasher($class, $name, $field);
+        // whatever views the field is on: linkCarried() reads the relation a dotted path starts with
+        if (is_string($field['props']['currencyField'] ?? null)) {
+            self::currencyDependency($compiledFields, $name, $field['props']['currencyField'], $class);
+        }
+
+        if ($field['type'] === 'password') {
+            self::checkPassword($class, $name, $field);
         }
 
         if ($field['type'] === 'keyValue' || $field['type'] === 'json') {
@@ -1643,6 +1699,10 @@ final class ResourceCompiler
 
         if (($field['valueType'] ?? null) !== 'string') {
             throw ResourceCompileException::field($class, $name, 'is a currency field, which stores its code in a string property');
+        }
+
+        if ($codes === []) {
+            throw ResourceCompileException::field($class, $name, 'is a currency field that allows no currency');
         }
 
         if (($unknown = array_diff($codes, Currency::ISO_4217)) !== []) {
@@ -1846,7 +1906,7 @@ final class ResourceCompiler
         foreach ($entityProperties as $name => $property) {
             $writable = (isset($fields[$name]) && $creates($fields[$name])) || in_array($name, $flags, true);
             $supplied = $writable || $property['nullable'] || $property['hasDefault'] || in_array($name, $timestamps, true)
-                || $name === $entity['id'] || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true);
+                || ($name === $entity['id'] && $entity['generated']) || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true);
 
             if (!$supplied) {
                 return ['possible' => false, 'reason' => "the entity's \"{$name}\" property is required but not administered; declare a field for it or override create()"];
@@ -2059,8 +2119,9 @@ final class ResourceCompiler
         $name = $array['name'];
         $method = $array['computed']['method'] ?? throw ResourceCompileException::field($class, $name, 'is computed but names no method; call method()');
 
-        // through ReflectionClass rather than `new ReflectionMethod`: a PHPStan rule this repository runs fails on that constructor's two signatures
-        if (!method_exists($class, $method) || !(new \ReflectionClass($class))->getMethod($method)->isPublic() || (new \ReflectionClass($class))->getMethod($method)->isStatic()) {
+        $reflected = method_exists($class, $method) ? (new \ReflectionClass($class))->getMethod($method) : null;
+
+        if ($reflected === null || !$reflected->isPublic() || $reflected->isStatic()) {
             throw ResourceCompileException::field($class, $name, "is computed by {$method}(), which is not a public instance method of the resource");
         }
 
@@ -2227,6 +2288,13 @@ final class ResourceCompiler
 
         if ($field['sortable'] || $field['summary'] !== null) {
             throw ResourceCompileException::field($class, $name, 'is a rich-text field, which cannot be sorted or summarized');
+        }
+
+        // a built-in feature, or the name of an extension the application binds (NodeSpec's grammar): a typo is refused here
+        foreach ($rich['features'] as $feature) {
+            if (!in_array($feature, Document::FEATURES, true) && preg_match('/^[a-z][A-Za-z0-9]*$/D', (string) $feature) !== 1) {
+                throw ResourceCompileException::field($class, $name, "allows \"{$feature}\", which is no rich-text feature and no extension name");
+            }
         }
 
         if (in_array('image', $rich['features'], true) && ($rich['imageField'] === null || !in_array($fields[$rich['imageField']]['type'] ?? null, ['file', 'image'], true))) {

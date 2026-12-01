@@ -48,7 +48,6 @@ async function openFirst(link: string | null) {
     const item = [...document.querySelectorAll<HTMLElement>('.v-list-item')].filter(el => el.textContent?.includes('Export ready')).at(-1)!
     item.click()
     await flushPromises()
-    await new Promise(resolve => setTimeout(resolve, 50))
 }
 
 describe('VxInbox', () => {
@@ -57,16 +56,36 @@ describe('VxInbox', () => {
 
         await openFirst('/r/products')
 
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value.map(t => t.text)).toContain('Store down.'))
         expect(unhandled).toEqual([])
-        expect(useVectorNotifications().queue.value.map(t => t.text)).toContain('Store down.')
+    })
+
+    it('says so when marking everything read fails', async () => {
+        mock('/vector/notifications/read-all', { status: 500, body: { error: 'Store down.' } }, 'POST')
+        mock('/vector/notifications', { body: { data: [{ id: 5, kind: 'info', title: 'Export ready', body: null, link: null, readAt: null, createdAt: '2026-10-21T09:00:00Z' }], unread: 1 } })
+        const wrapper = await mountSuspended(VxInbox)
+        mounted.push(wrapper)
+        await flushPromises()
+        await wrapper.find('button').trigger('click')
+        await vi.waitFor(() => expect(document.body.textContent).toContain('Mark all read'))
+
+        const markAll = [...document.querySelectorAll<HTMLElement>('button')].filter(el => el.textContent?.includes('Mark all read')).at(-1)!
+        markAll.click()
+
+        await vi.waitFor(() => expect(useVectorNotifications().queue.value.map(t => t.text)).toContain('Store down.'))
+        expect(unhandled).toEqual([])
     })
 
     it('follows no link outside the admin', async () => {
         const read = mock('/vector/notifications/5/read', { body: {} }, 'POST')
         const push = vi.spyOn(useRouter(), 'push')
 
-        for (const link of ['//evil.example/phish', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', '/\t/evil.example']) {
+        for (const [index, link] of ['//evil.example/phish', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', '/\t/evil.example'].entries()) {
             await openFirst(link)
+            // marked read, then the menu closes, just before a link would be followed
+            await vi.waitFor(() => expect(read.requests).toHaveLength(index + 1))
+            await vi.waitFor(() => expect(mounted[0]!.find('button').attributes('aria-expanded')).toBe('false'))
+            await flushPromises()
             mounted.splice(0).forEach(wrapper => wrapper.unmount())
         }
 
@@ -83,6 +102,6 @@ describe('VxInbox', () => {
 
         await openFirst('/r/products/7')
 
-        expect(push).toHaveBeenCalledWith('/r/products/7')
+        await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/r/products/7'))
     })
 })

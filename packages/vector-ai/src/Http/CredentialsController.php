@@ -64,9 +64,9 @@ final readonly class CredentialsController
         return JsonResponse::create($status === [] ? new \stdClass() : $status, 200, ['Cache-Control' => 'no-store']);
     }
 
-    /** @return array<string, mixed> the provider's status after the write */
+    /** The provider's status after the write. */
     #[Put('/credentials/{provider}')]
-    public function store(string $provider, ServerRequestInterface $request): array
+    public function store(string $provider, ServerRequestInterface $request): ResponseInterface
     {
         $this->authorize();
         $configured = $this->provider($provider);
@@ -84,12 +84,12 @@ final readonly class CredentialsController
         $this->credentials->put($configured, $this->keyFrom($request), (string) $this->user->id());
         $this->recordAudit($configured, 'set');
 
-        return $this->credentials->statusFor($configured);
+        return JsonResponse::create($this->credentials->statusFor($configured), 200, ['Cache-Control' => 'no-store']);
     }
 
-    /** @return array<string, mixed> the provider's status after the removal */
+    /** The provider's status after the removal. */
     #[Delete('/credentials/{provider}')]
-    public function destroy(string $provider): array
+    public function destroy(string $provider): ResponseInterface
     {
         $this->authorize();
         $configured = $this->provider($provider);
@@ -98,7 +98,7 @@ final readonly class CredentialsController
             $this->recordAudit($configured, 'delete');
         }
 
-        return $this->credentials->statusFor($configured);
+        return JsonResponse::create($this->credentials->statusFor($configured), 200, ['Cache-Control' => 'no-store']);
     }
 
     /** Who changed $provider's key, and how: no part of the key. */

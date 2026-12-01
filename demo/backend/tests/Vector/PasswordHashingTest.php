@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\User;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
@@ -27,7 +24,7 @@ final class PasswordHashingTest extends VectorTestCase
     public function testWhatIsTypedIsStoredHashedAndNothingTypedKeepsTheHash(): void
     {
         $link = $this->link();
-        $editor = (new Query($link))->table('users')->select('id', 'password_hash')->where('email', '=', 'editor@vector.local')->first();
+        $editor = (new Query($link))->table('users')->select('id', 'name', 'password_hash')->where('email', '=', 'editor@vector.local')->first();
         self::assertIsArray($editor);
         $id = (int) $editor['id'];
 
@@ -59,13 +56,13 @@ final class PasswordHashingTest extends VectorTestCase
             $this->client->request('PATCH', "/vector/r/users/{$id}", body: ['passwordHash' => 42], headers: $this->adminHeaders())->assertValidationError('passwordHash');
             self::assertTrue(password_verify('a-new-secret-1', $this->storedHash($link, $id)), 'the stored hash is untouched');
         } finally {
-            (new Query($link))->table('users')->where('id', '=', $id)->update(['password_hash' => $editor['password_hash'], 'name' => 'Editor']);
+            (new Query($link))->table('users')->where('id', '=', $id)->update(['password_hash' => $editor['password_hash'], 'name' => $editor['name']]);
         }
     }
 
     public function testAHasherMustImplementTheInterface(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $resource = new #[Resource(User::class, slug: 'hashed-users')] class extends VectorResource {
             public function fields(): array
             {
@@ -90,13 +87,5 @@ final class PasswordHashingTest extends VectorTestCase
         self::assertIsArray($row);
 
         return (string) $row['password_hash'];
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }

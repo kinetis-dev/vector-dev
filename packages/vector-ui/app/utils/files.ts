@@ -15,3 +15,37 @@ export function dataUrl(blob: Blob): Promise<string> {
         reader.readAsDataURL(blob)
     })
 }
+
+/**
+ * The file name a Content-Disposition header gives: the UTF-8 one
+ * (`filename*=UTF-8''…`) when there is one, else the quoted ASCII
+ * fallback with its quoted-pairs (`\"`, `\\`) read back. Undefined when
+ * the header names none.
+ */
+export function filenameOf(disposition: string | null): string | undefined {
+    const encoded = disposition?.match(/filename\*=UTF-8''([^;\s]+)/i)?.[1]
+
+    if (encoded !== undefined) {
+        try {
+            return decodeURIComponent(encoded)
+        } catch {
+            // a malformed encoding: the ASCII fallback below
+        }
+    }
+
+    return disposition?.match(/filename="((?:[^"\\]|\\.)*)"/)?.[1]?.replace(/\\(.)/g, '$1')
+}
+
+/** Hands a blob to the browser as a download named $filename. */
+export function saveBlob(blob: Blob, filename: string): void {
+    if (!import.meta.client) return
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

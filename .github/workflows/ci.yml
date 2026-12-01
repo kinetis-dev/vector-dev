@@ -27,6 +27,7 @@ jobs:
   changes:
     name: Detect changed areas
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       # dorny/paths-filter lists a pull request's files through the API.
@@ -40,12 +41,12 @@ jobs:
       # diffs against the previous commit with plain git there, while a
       # pull_request uses the API). fetch-depth: 0 keeps that commit
       # present even for a multi-commit push.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'push'
         with:
           fetch-depth: 0
 
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
@@ -78,6 +79,7 @@ jobs:
     if: github.event_name == 'push' || needs.changes.outputs.php == 'true'
     name: PHP ${{ matrix.php-version }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       # the Psalm SARIF upload to code scanning
@@ -129,7 +131,7 @@ jobs:
     env:
       VECTOR_PHP_IMAGE: vector-php:${{ matrix.php-version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Join the service network
         # .github/scripts/php runs on the network GitHub created for this
@@ -137,7 +139,7 @@ jobs:
         run: echo "VECTOR_CI_NETWORK=${{ job.services.mysql.network }}" >> "$GITHUB_ENV"
 
       - name: Cache Composer downloads
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/composer-cache
           key: composer-${{ hashFiles('demo/backend/composer.lock') }}
@@ -206,7 +208,7 @@ jobs:
         # when code scanning is unavailable for the repository.
         if: always()
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: demo/backend/psalm.sarif
           category: psalm-php${{ matrix.php-version }}
@@ -221,6 +223,7 @@ jobs:
     # classes on the boot or request path fails here.
     name: PHP 8.4 without kinetis/queue-failed-jobs
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     # The php job's services, images and credentials (see there).
@@ -252,7 +255,7 @@ jobs:
     env:
       VECTOR_PHP_IMAGE: vector-php:8.4
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Join the service network
         run: echo "VECTOR_CI_NETWORK=${{ job.services.mysql.network }}" >> "$GITHUB_ENV"
@@ -260,7 +263,7 @@ jobs:
       - name: Restore Composer downloads
         # Restore only: this job's install lacks one package, and must not
         # save that cache under the key the php job shares.
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/composer-cache
           key: composer-${{ hashFiles('demo/backend/composer.lock') }}
@@ -315,13 +318,14 @@ jobs:
     if: github.event_name == 'push' || needs.changes.outputs.node == 'true'
     name: Node
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # pnpm's version comes from package.json's packageManager field.
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # package.json's engines floor, and the demo's node:26 service
           node-version: '26'
@@ -356,8 +360,9 @@ jobs:
     if: needs.changes.outputs.docs == 'true'
     name: Docs build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build Sphinx docs
         run: |

@@ -7,7 +7,7 @@ namespace App\Tests\Vector\Queues;
 use App\Tests\Vector\Queues\Fixtures\FailingJob;
 use App\Tests\Vector\Queues\Fixtures\OtherJob;
 use App\Tests\Vector\Queues\Fixtures\RecordingLink;
-use App\Tests\Vector\Queues\Fixtures\RecordingLogger;
+use App\Tests\Fixtures\RecordingLogger;
 use App\Tests\Vector\Queues\Fixtures\ScriptedQueue;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
@@ -41,12 +41,16 @@ final class QueueMetricsStoreFailureTest extends MetricsTestCase
     public function testTheListenerSwallowsAndLogsAFailedWrite(): void
     {
         $scope = $this->app->createRequestScope();
-        $listener = $scope->get(RecordJobMetrics::class);
-        self::assertInstanceOf(RecordJobMetrics::class, $listener);
 
-        // returns normally: nothing reaches the dispatcher, so nothing reaches the worker
-        $listener->succeeded(new JobSucceeded(OtherJob::class, 'qa-mail', 1, 5.0));
-        $scope->dispose();
+        try {
+            $listener = $scope->get(RecordJobMetrics::class);
+            self::assertInstanceOf(RecordJobMetrics::class, $listener);
+
+            // returns normally: nothing reaches the dispatcher, so nothing reaches the worker
+            $listener->succeeded(new JobSucceeded(OtherJob::class, 'qa-mail', 1, 5.0));
+        } finally {
+            $scope->dispose();
+        }
 
         self::assertCount(1, $this->down->statements, 'the write was attempted');
         $warnings = $this->logger->at('warning');
@@ -78,8 +82,8 @@ final class QueueMetricsStoreFailureTest extends MetricsTestCase
         self::assertCount(2, $this->logger->at('warning'));
 
         // and nothing reached the worker's own net for a throwing listener, which logs
-        // "A <Event> listener failed for job \"<class>\": <message>" at error level (kinetis/queue
-        // v1.9.0 QueueWorker::dispatch() and runBestEffort())
+        // "A <Event> listener failed for job \"<class>\": <message>" at error level (kinetis/queue's
+        // QueueWorker::dispatch() and runBestEffort())
         foreach ($this->logger->at('error') as $line) {
             self::assertDoesNotMatchRegularExpression('/^A Job(Succeeded|Released|FailedPermanently) listener failed for job "/', $line['message']);
         }

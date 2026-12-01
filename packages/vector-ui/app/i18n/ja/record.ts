@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '（{impersonator} が代理操作）',
         noChanges: '記録されたフィールドの変更はありません。',
         empty: '記録された変更はありません。',
+        everyChange: 'すべての変更を監査ログで表示',
         revert: '元に戻す',
         revertLabel: 'この変更を元に戻す',
         revertTitle: 'この変更を元に戻しますか？',

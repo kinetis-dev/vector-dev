@@ -2,16 +2,142 @@
  "actions.html": [
   "actions",
   "how-it-runs",
+  "pst-secondary-sidebar-modal",
   "responses",
+  "searchbox",
   "see-also",
   "shaping-the-action"
  ],
+ "ai.html": [
+  "ai",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
+  "see-also",
+  "setup-and-reference"
+ ],
+ "ai/assistant.html": [
+  "access-to-the-write-tools",
+  "ai-approvals",
+  "ai-assistant",
+  "approval-and-rejection",
+  "audit-and-reloads",
+  "changes-the-assistant-proposes",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
+  "the-assistant",
+  "the-conversation",
+  "the-proposal-card",
+  "the-turn-after-a-decision",
+  "the-write-tool-call",
+  "tools-and-limits"
+ ],
+ "ai/data-and-access.html": [
+  "ai-access",
+  "ai-boundary",
+  "data-and-access",
+  "data-sent-to-the-model",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
+  "the-access-policy",
+  "the-boundary-for-each-tool"
+ ],
+ "ai/endpoints.html": [
+  "ai-approval-endpoints",
+  "ai-assistant-request",
+  "ai-assistant-stream",
+  "ai-bulk-run",
+  "ai-endpoints",
+  "ai-filter-request",
+  "ai-writing-checks",
+  "ai-writing-request",
+  "bulk-rewrite-runs",
+  "capabilities-in-the-schema",
+  "pst-secondary-sidebar-modal",
+  "request-checks",
+  "searchbox",
+  "the-answer-stream",
+  "the-approval-endpoints",
+  "the-assistant-endpoint",
+  "the-endpoints",
+  "the-filter-endpoint",
+  "the-system-prompt",
+  "the-writing-endpoint"
+ ],
+ "ai/filters.html": [
+  "ai-filters",
+  "plain-language-filters",
+  "searchbox"
+ ],
+ "ai/operations.html": [
+  "ai-bulk-retention",
+  "ai-departures",
+  "ai-failures",
+  "ai-limits",
+  "ai-logging",
+  "ai-prune",
+  "ai-status",
+  "ai-testing",
+  "ai-usage",
+  "assistant-call-billing",
+  "browser-departures",
+  "bulk-rewrite-retention",
+  "limits-and-timeouts",
+  "logging",
+  "operations",
+  "provider-failures",
+  "pst-secondary-sidebar-modal",
+  "safeguards",
+  "searchbox",
+  "status-codes",
+  "testing",
+  "the-prune-command",
+  "usage-and-failures"
+ ],
+ "ai/setup.html": [
+  "ai-installation",
+  "ai-keys",
+  "ai-operator",
+  "an-administrator-enters-it-in-the-admin",
+  "how-a-stored-key-is-kept",
+  "installation",
+  "operator-configuration",
+  "provider-keys",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
+  "setup",
+  "the-ai-settings",
+  "the-key-endpoints",
+  "the-operator-sets-it-in-the-environment"
+ ],
+ "ai/writing-help.html": [
+  "ai-bulk",
+  "ai-bulk-csv",
+  "ai-writing",
+  "bulk-rewrite-proposals",
+  "eligible-fields",
+  "pst-secondary-sidebar-modal",
+  "resource-setup",
+  "review-and-import",
+  "searchbox",
+  "the-csv",
+  "the-writing-menu",
+  "writing-help"
+ ],
  "audit.html": [
   "audit-trail-and-impersonation",
+  "entries-of-no-resource",
   "impersonation",
+  "paging",
+  "pst-secondary-sidebar-modal",
+  "retention",
   "revert",
+  "searchbox",
   "see-also",
-  "the-audit-trail"
+  "the-audit-page",
+  "the-audit-trail",
+  "what-a-viewer-sees",
+  "who-made-a-change",
+  "who-may-browse-it"
  ],
  "authentication.html": [
   "authentication",
@@ -20,6 +146,8 @@
   "how-long-a-session-lasts",
   "one-api-both-modes",
   "protecting-the-sign-in",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "standalone-bearer-tokens",
   "the-mcp-middleware-group",
@@ -29,19 +157,25 @@
  "authorization.html": [
   "authorization",
   "everyone-s-default-view",
+  "everyones-default-view",
   "field-visibility",
   "listing-and-reaching",
   "membership",
   "per-record-permissions",
   "policies",
+  "pst-secondary-sidebar-modal",
   "row-scope",
-  "see-also"
+  "searchbox",
+  "see-also",
+  "the-audit-across-resources"
  ],
  "coding-agents.html": [
   "ai-coding-agents",
   "client-differences",
   "diagnostics",
   "getting-a-session-ready",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "trust-and-approval",
   "what-is-checked-in",
@@ -50,13 +184,19 @@
  "configuration.html": [
   "configuration",
   "environment-keys",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "ui-settings"
  ],
  "contributing.html": [
   "continuous-integration",
+  "documentation-screenshots",
   "layout",
+  "migrations",
   "mutation-testing",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "static-analysis-and-builds",
   "tests",
@@ -65,7 +205,9 @@
  "core-concepts.html": [
   "core-concepts",
   "one-ui-no-application-knowledge",
+  "pst-secondary-sidebar-modal",
   "request-scope",
+  "searchbox",
   "see-also",
   "the-api-is-the-authority",
   "the-descriptor",
@@ -78,18 +220,26 @@
   "custom-pages",
   "customizing-the-ui",
   "forms-in-your-own-pages",
+  "from-a-layer",
+  "host-services",
   "keeping-the-layer-at-the-pinned-release",
+  "pst-secondary-sidebar-modal",
   "rich-text-extensions",
   "runtime-extensions",
   "safety",
+  "searchbox",
   "see-also",
+  "shell-slots-window-vector-version-2",
+  "shell-slots-windowvector-version-2",
   "theming"
  ],
  "dashboards.html": [
   "dashboards",
   "dashboards-and-widgets",
   "extension-widget-types",
+  "pst-secondary-sidebar-modal",
   "resource-widgets",
+  "searchbox",
   "see-also",
   "shaping-a-widget",
   "widget-types"
@@ -99,12 +249,17 @@
   "dialect-notes",
   "entities-on-several-connections",
   "full-text-indexes",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
-  "vector-s-own-tables"
+  "vector-s-own-tables",
+  "vectors-own-tables"
  ],
  "demo.html": [
   "frankenphp-worker-mode",
+  "pst-secondary-sidebar-modal",
   "run-it",
+  "searchbox",
   "see-also",
   "seed-data",
   "the-demo-application",
@@ -122,33 +277,197 @@
   "known-limits",
   "private-registries-and-air-gapped-installs",
   "production",
+  "pst-secondary-sidebar-modal",
+  "scheduling",
+  "searchbox",
   "security-checklist",
   "see-also",
   "standalone",
   "upgrading",
-  "what-vector-install-ui-checks"
+  "what-vector-install-ui-checks",
+  "what-vectorinstall-ui-checks"
  ],
  "fields.html": [
   "catalog",
+  "choices",
   "common-modifiers",
   "computed-fields",
+  "date-bounds",
+  "dates",
   "duplicating",
   "fields",
+  "files",
   "filter-operators",
+  "how-deep-a-value-nests",
   "html-storage",
   "in-the-browser",
+  "json-columns",
   "markdown",
   "money-and-currencies",
+  "numbers-and-money",
   "on-your-own-pages",
   "passwords",
+  "pst-secondary-sidebar-modal",
   "relations",
   "rich-text",
-  "see-also"
+  "searchbox",
+  "see-also",
+  "structured-data",
+  "text"
+ ],
+ "fields/belongs-to.html": [
+  "belongsto",
+  "searchbox"
+ ],
+ "fields/boolean-group.html": [
+  "booleangroup",
+  "filters-and-sorting",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
+  "storage",
+  "strict-keys"
+ ],
+ "fields/boolean.html": [
+  "boolean",
+  "searchbox"
+ ],
+ "fields/code.html": [
+  "code",
+  "searchbox"
+ ],
+ "fields/color.html": [
+  "color",
+  "searchbox"
+ ],
+ "fields/computed.html": [
+  "computed",
+  "searchbox"
+ ],
+ "fields/country.html": [
+  "country",
+  "searchbox"
+ ],
+ "fields/currency.html": [
+  "currency",
+  "searchbox"
+ ],
+ "fields/date-range.html": [
+  "daterange",
+  "searchbox"
+ ],
+ "fields/date-time.html": [
+  "datetime",
+  "searchbox"
+ ],
+ "fields/date.html": [
+  "date",
+  "searchbox"
+ ],
+ "fields/email.html": [
+  "email",
+  "searchbox"
+ ],
+ "fields/file.html": [
+  "file",
+  "searchbox"
+ ],
+ "fields/has-many.html": [
+  "hasmany",
+  "searchbox"
+ ],
+ "fields/has-one.html": [
+  "hasone",
+  "searchbox"
+ ],
+ "fields/id.html": [
+  "id",
+  "searchbox"
+ ],
+ "fields/image.html": [
+  "cropping",
+  "image",
+  "pst-secondary-sidebar-modal",
+  "searchbox"
+ ],
+ "fields/json.html": [
+  "json",
+  "searchbox"
+ ],
+ "fields/key-value.html": [
+  "keyvalue",
+  "searchbox"
+ ],
+ "fields/many-to-many.html": [
+  "manytomany",
+  "searchbox"
+ ],
+ "fields/markdown.html": [
+  "markdown",
+  "searchbox"
+ ],
+ "fields/money.html": [
+  "money",
+  "searchbox"
+ ],
+ "fields/number.html": [
+  "number",
+  "searchbox"
+ ],
+ "fields/password.html": [
+  "password",
+  "searchbox"
+ ],
+ "fields/repeater.html": [
+  "bounds-errors-and-the-transaction",
+  "json-mode",
+  "ordering",
+  "pst-secondary-sidebar-modal",
+  "relationship-mode",
+  "repeater",
+  "searchbox"
+ ],
+ "fields/rich-text.html": [
+  "html-storage",
+  "in-the-browser",
+  "on-your-own-pages",
+  "pst-secondary-sidebar-modal",
+  "richtext",
+  "searchbox"
+ ],
+ "fields/select.html": [
+  "filters",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
+  "select",
+  "storage",
+  "strict-options"
+ ],
+ "fields/slug.html": [
+  "searchbox",
+  "slug"
+ ],
+ "fields/tag.html": [
+  "searchbox",
+  "tag"
+ ],
+ "fields/text.html": [
+  "searchbox",
+  "text"
+ ],
+ "fields/textarea.html": [
+  "searchbox",
+  "textarea"
+ ],
+ "fields/url.html": [
+  "searchbox",
+  "url"
  ],
  "files.html": [
   "cleaning-up-unused-files",
   "files-and-images",
   "good-to-know",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "serving",
   "uploading"
@@ -160,24 +479,31 @@
   "inline-editing",
   "layout",
   "optimistic-locking",
+  "pst-secondary-sidebar-modal",
   "relation-choices",
   "repeaters",
+  "searchbox",
   "see-also"
  ],
  "genindex.html": [
-  "index"
+  "index",
+  "searchbox"
  ],
  "getting-started.html": [
   "declare-a-resource",
   "getting-started",
   "install",
   "open-the-admin",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "try-the-demo",
   "wire-authentication"
  ],
  "index.html": [
   "kinetis-vector",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "start-here",
   "two-ways-to-serve-the-admin",
   "what-you-get"
@@ -187,15 +513,21 @@
   "delivery",
   "excel-exports",
   "imports",
+  "pruning-finished-jobs",
+  "pst-secondary-sidebar-modal",
   "requirements",
+  "searchbox",
   "see-also",
   "stalled-jobs",
   "where-the-jobs-go"
  ],
  "languages.html": [
   "changing-the-ui-s-messages",
+  "changing-the-uis-messages",
   "in-the-ui",
   "languages",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "switching-language",
   "translating-your-labels",
@@ -205,23 +537,35 @@
   "bounds",
   "guarantees",
   "known-limits",
-  "limits-and-guarantees"
+  "limits-and-guarantees",
+  "pst-secondary-sidebar-modal",
+  "searchbox"
  ],
  "lists.html": [
+  "board",
+  "calendar",
+  "calendar-and-board",
   "columns",
   "edit-in-place",
   "export-and-import",
   "filters",
   "group-and-summarize",
   "lists",
+  "moving-records",
   "paging",
+  "pst-secondary-sidebar-modal",
   "saved-views",
   "search-sort-and-page",
+  "searchbox",
   "see-also",
   "select-and-act"
  ],
  "mcp.html": [
+  "aggregates",
+  "mcp-aggregates",
   "mcp-tools",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "serving-them",
   "when-post-mcp-answers-401"
@@ -233,7 +577,10 @@
   "install",
   "metrics",
   "migrations",
+  "policy-state",
+  "pst-secondary-sidebar-modal",
   "queue-dashboard",
+  "searchbox",
   "see-also",
   "the-admin-page",
   "the-dashboard-card",
@@ -241,40 +588,53 @@
  ],
  "records.html": [
   "actions",
+  "audit",
   "creating-and-editing",
   "deleting-and-the-trash",
   "duplicating",
   "history",
+  "pst-secondary-sidebar-modal",
   "records",
   "related-records",
   "saving",
+  "searchbox",
   "see-also",
   "the-record-page"
  ],
  "releasing.html": [
   "bumping-in-the-pull-request",
   "one-time-setup",
+  "pst-secondary-sidebar-modal",
   "recovery",
   "rehearsing",
   "releasing",
   "releasing-on-merge",
+  "searchbox",
   "see-also",
   "the-mirror-s-history",
+  "the-mirrors-history",
   "the-versions-check",
   "versions"
  ],
  "resources.html": [
   "badges",
+  "calendar-and-board",
   "checked-at-build",
   "definition-methods",
   "derived-or-declared-fields",
   "global-search",
+  "id1",
   "listing-what-compiled",
+  "metadata-for-other-packages",
+  "pst-secondary-sidebar-modal",
   "request-time-hooks",
+  "resource-meta",
   "resources",
   "search",
+  "searchbox",
   "see-also",
-  "several-resources-over-one-entity"
+  "several-resources-over-one-entity",
+  "shell-contributors"
  ],
  "rest-api.html": [
   "duplicate",
@@ -285,32 +645,44 @@
   "language",
   "layout",
   "openapi-document",
+  "pst-secondary-sidebar-modal",
   "relation-options",
   "rest-api",
   "routes",
+  "searchbox",
   "see-also",
   "statement-bounds",
+  "the-audit",
   "the-list-grammar",
+  "validating-a-filter-without-running-it",
   "values-on-the-wire"
  ],
  "search.html": [
+  "kinetis-search-page",
   "search-results"
  ],
  "settings.html": [
   "built-in-groups",
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "settings"
  ],
  "testing.html": [
+  "pst-secondary-sidebar-modal",
+  "searchbox",
   "see-also",
   "testing-your-admin",
   "waiting-on-the-database-without-blocking"
  ],
  "using-the-admin.html": [
   "acting-as-another-user",
+  "calendar-and-board",
   "jobs",
   "notifications",
+  "pst-secondary-sidebar-modal",
   "search",
+  "searchbox",
   "see-also",
   "settings",
   "signing-in",

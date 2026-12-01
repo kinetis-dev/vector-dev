@@ -47,9 +47,12 @@ final readonly class ImportJob implements Job
 
     public function handle(JobContext $context, VectorRegistry $registry, RowMapper $mapper): void
     {
-        $descriptor = $registry->resource($this->resource);
-
-        $context->run($this->jobId, $this->actorId, "Import into {$descriptor->label()}", fn (): array => $this->import($context, $descriptor, $mapper));
+        $context->run(
+            $this->jobId,
+            $this->actorId,
+            fn (): string => "Import into {$registry->resource($this->resource)->label()}",
+            fn (): array => $this->import($context, $registry->resource($this->resource), $mapper),
+        );
     }
 
     /**
@@ -91,10 +94,6 @@ final readonly class ImportJob implements Job
 
             try {
                 $counts[$this->importRow($writer, $service, $descriptor, $mapper, $row)]++;
-
-                if ($this->mode === 'create' || $this->key === null) {
-                    continue; // a created row of a create-only import: the progress report below is not reached
-                }
             } catch (ValidationException $e) {
                 $failed[] = [...$row, 'error' => implode('; ', array_map(static fn (Violation $v): string => implode('.', array_map('strval', $v->path)) . ' ' . $v->message, $e->violations))];
                 // a refused row may still be pending (a failed flush keeps its insert, a hook's refusal

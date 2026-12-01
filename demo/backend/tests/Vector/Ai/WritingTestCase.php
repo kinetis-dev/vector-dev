@@ -44,12 +44,6 @@ abstract class WritingTestCase extends FiltersTestCase
         $app->instance(VectorRegistry::class, VectorRegistry::fromArray($data));
     }
 
-    /** @return list<array<string, mixed>> this actor's usage rows, oldest first */
-    protected function usageRows(int $actor): array
-    {
-        return $this->vectorQuery()->table('vector_ai_usage')->where('actor_id', '=', self::ACTOR_PREFIX . str_pad((string) $actor, 2, '0', STR_PAD_LEFT))->orderBy('id', 'ASC')->get();
-    }
-
     /**
      * What the fake answers writing help about each text: the text => the
      * answer; and the text => what it throws instead, for $failures.

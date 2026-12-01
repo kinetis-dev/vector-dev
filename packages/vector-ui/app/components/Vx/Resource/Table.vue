@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fieldProps, type VectorAction, type VectorCalendarView, type VectorExportFormat, type VectorField, type VectorFilterGroup, type VectorFilterQuery, type VectorFilters, type VectorListState, type VectorPage, type VectorRecord, type VectorResource, type VectorSelection, type VectorSort, type VectorSavedView } from '#vector/app/types/vector'
+import type { VectorAction, VectorCalendarView, VectorExportFormat, VectorField, VectorFilterGroup, VectorFilterQuery, VectorFilters, VectorListState, VectorPage, VectorRecord, VectorResource, VectorSelection, VectorSort, VectorSavedView } from '#vector/app/types/vector'
 import type { VectorPageStep } from '#vector/app/composables/useVectorCursorPager'
 import { type Violation, violationsOf, violationText } from '#vector/app/utils/internal/violations'
 import { CALENDAR_VIEWS, listModesOf, type VectorListLocation } from '#vector/app/utils/internal/listModes'
@@ -23,7 +23,12 @@ const { schema } = useVectorSchema()
 const { confirm } = useConfirm()
 const client = useVectorResource(() => props.resource.slug)
 const preferences = useVectorPreferences()
-await preferences.load()
+// column preferences decorate the list: when they cannot be read, the descriptor's columns show
+try {
+    await preferences.load()
+} catch (error) {
+    notifications.error(vectorErrorMessage(error))
+}
 
 // --- list state -------------------------------------------------------
 // How the list pages: by page number with a total (the default), by page
@@ -128,7 +133,7 @@ async function load(step: VectorPageStep = 'stay') {
 
     try {
         if (byCursor.value) {
-            const result = await client.listByCursor(cursor!, { perPage: itemsPerPage.value, filter: rawFilters(), q: term.value || undefined, columns: columns.value })
+            const result = await client.listByCursor(cursor!, { perPage: itemsPerPage.value, filter: wireFilters.value, q: term.value || undefined, columns: columns.value })
 
             if (id !== requestId) return
 
@@ -144,7 +149,7 @@ async function load(step: VectorPageStep = 'stay') {
         const target = step === 'first' ? 1 : page.value + pageOffset(step)
         const sort: VectorSort[] = sortBy.value.map(s => ({ field: s.key, order: s.order === 'desc' ? 'desc' : 'asc' }))
         const result: VectorPage = await client.list({
-            page: target, perPage: itemsPerPage.value, sort, filter: rawFilters(), q: term.value || undefined,
+            page: target, perPage: itemsPerPage.value, sort, filter: wireFilters.value, q: term.value || undefined,
             group: group.value ?? undefined, summaries: summaries.value, columns: columns.value,
         })
 
@@ -161,11 +166,6 @@ async function load(step: VectorPageStep = 'stay') {
     } finally {
         if (id === requestId) loading.value = false
     }
-}
-
-/** The wire form of the filters, `trashed` as the server reads it. */
-function rawFilters(): VectorFilterQuery {
-    return wireFilters.value
 }
 
 /** Back to the first page, as a changed search, filter or page size needs: once that page has arrived. */
@@ -312,7 +312,7 @@ const allMatching = ref(false)
 watch(items, () => { selected.value = selected.value.filter(id => items.value.some(i => i.id === id)); if (!selected.value.length) allMatching.value = false })
 
 const selection = computed<VectorSelection>(() => allMatching.value
-    ? { all: { filter: rawFilters(), q: term.value || undefined } }
+    ? { all: { filter: wireFilters.value, q: term.value || undefined } }
     : { ids: selected.value })
 /** How many records the selection holds; null for every match of a list that is not counted. */
 const selectionCount = computed<number | null>(() => allMatching.value ? total.value : selected.value.length)
@@ -354,7 +354,7 @@ const exportFormats = computed<VectorExportFormat[]>(() => schema.value?.capabil
 
 async function exportAs(format: VectorExportFormat) {
     try {
-        const queued = await client.exportFile({ sort: sortBy.value.map(s => ({ field: s.key, order: s.order === 'desc' ? 'desc' : 'asc' })), filter: rawFilters(), q: term.value || undefined, columns: columns.value }, format)
+        const queued = await client.exportFile({ sort: sortBy.value.map(s => ({ field: s.key, order: s.order === 'desc' ? 'desc' : 'asc' })), filter: wireFilters.value, q: term.value || undefined, columns: columns.value }, format)
 
         if (queued) {
             // an XLSX is always prepared in the background; a CSV only when it is large
@@ -378,17 +378,12 @@ function actionDone() {
 // --- rendering helpers ------------------------------------------------
 const groupField = computed(() => props.resource.fields.find(f => f.name === group.value) ?? null)
 
-/** The currency a money summary is shown in: the field's own, else the first row's, else euros. */
-function summaryCurrency(field: VectorField): string {
-    const p = fieldProps(field)
-    if (typeof p.currency === 'string') return p.currency
-    return typeof p.currencyField === 'string' ? String(items.value[0]?.[p.currencyField] ?? 'EUR') : 'EUR'
-}
-
 function formatSummary(field: VectorField, value: number | null): string {
     if (value === null) return t('common.none')
-    if (field.type === 'money') return formatMoney(Math.round(value), summaryCurrency(field))
-    return formatNumber(value, field.summary === 'avg' ? 2 : undefined)
+    if (field.type !== 'money') return formatNumber(value, field.summary === 'avg' ? 2 : undefined)
+    // the field's own currency, else the first row's; with neither, the plain amount, as the cell shows it
+    const currency = currencyOf(field, items.value[0])
+    return currency ? formatMoney(Math.round(value), currency) : formatNumber(value / 100, 2)
 }
 
 function open(record: VectorRecord) {
@@ -444,7 +439,11 @@ function discardChanges() {
     for (const key of Object.keys(cellErrors)) delete cellErrors[key]
 }
 
+const inlineForm = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(null)
+
 async function saveChanges() {
+    // a cell that fails its own rules shows why and is not sent
+    if (inlineForm.value && !(await inlineForm.value.validate()).valid) return
     const ids = Object.keys(pending)
     const list = ids.map((id) => {
         const item = items.value.find(i => String(i.id) === id)
@@ -485,7 +484,7 @@ function showChangeViolation(violation: Violation, list: { id: string | number, 
     const change = typeof index === 'number' ? list[index] : undefined
     const message = violationText(violation)
     if (change && typeof field === 'string' && field in change.values) cellErrors[cellKey(change.id, field)] = message
-    else notifications.error(field ? `${String(field)}: ${message}` : message)
+    else notifications.error(field ? `${props.resource.fields.find(f => f.name === field)?.label ?? String(field)}: ${message}` : message)
 }
 
 async function mayLeave(): Promise<boolean> {
@@ -588,102 +587,103 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
             @navigate="(to: { view: VectorCalendarView, date: string }) => emit('update:location', { ...location!, calendarView: to.view, date: to.date })"
         />
 
-        <v-data-table-server
-            v-else
-            v-model="selected"
-            v-model:items-per-page="itemsPerPage"
-            v-model:sort-by="sortBy"
-            :page="counted ? page : 1"
-            :headers="headers"
-            :items="items"
-            :items-length="counted ? total ?? 0 : items.length"
-            :loading="loading"
-            :items-per-page-options="resource.table.perPageOptions"
-            :group-by="group ? [{ key: group, order: 'asc' }] : []"
-            item-value="id"
-            show-select
-            hover
-            fixed-header
-            density="comfortable"
-            @update:page="(p: number) => { if (counted) page = p }"
-            @update:options="onOptions"
-            @click:row="(_: Event, { item }: { item: VectorRecord }) => open(item)"
-        >
-            <template v-for="field in fields" :key="field.name" #[`item.${field.name}`]="{ item }">
-                <div v-if="field.inline && isEditing(item, field)" class="vx-inline-editor" :class="{ 'vx-inline-changed': pending[String(item.id)] && field.name in pending[String(item.id)]! }" @click.stop @keydown.esc="closeUnchanged">
-                    <component
-                        :is="inputFor(field)"
-                        :model-value="pending[String(item.id)]?.[field.name] ?? editValue(item, field)"
-                        :field="field"
-                        :rules="rulesFor(field, 'update')"
-                        :error-messages="cellErrors[cellKey(item.id, field.name)] ? [cellErrors[cellKey(item.id, field.name)]!] : []"
-                        :record="item"
-                        :resource="resource.slug"
+        <v-form v-else ref="inlineForm" @submit.prevent>
+            <v-data-table-server
+                v-model="selected"
+                v-model:items-per-page="itemsPerPage"
+                v-model:sort-by="sortBy"
+                :page="counted ? page : 1"
+                :headers="headers"
+                :items="items"
+                :items-length="counted ? total ?? 0 : items.length"
+                :loading="loading"
+                :items-per-page-options="resource.table.perPageOptions"
+                :group-by="group ? [{ key: group, order: 'asc' }] : []"
+                item-value="id"
+                show-select
+                hover
+                fixed-header
+                density="comfortable"
+                @update:page="(p: number) => { if (counted) page = p }"
+                @update:options="onOptions"
+                @click:row="(_: Event, { item }: { item: VectorRecord }) => open(item)"
+            >
+                <template v-for="field in fields" :key="field.name" #[`item.${field.name}`]="{ item }">
+                    <div v-if="field.inline && isEditing(item, field)" class="vx-inline-editor" :class="{ 'vx-inline-changed': pending[String(item.id)] && field.name in pending[String(item.id)]! }" @click.stop @keydown.esc="closeUnchanged">
+                        <component
+                            :is="inputFor(field)"
+                            :model-value="pending[String(item.id)]?.[field.name] ?? editValue(item, field)"
+                            :field="field"
+                            :rules="rulesFor(field, 'update')"
+                            :error-messages="cellErrors[cellKey(item.id, field.name)] ? [cellErrors[cellKey(item.id, field.name)]!] : []"
+                            :record="item"
+                            :resource="resource.slug"
+                            :aria-label="t('list.inline.editLabel', { label: field.label })"
+                            label=""
+                            density="compact"
+                            hide-details="auto"
+                            autofocus
+                            @update:model-value="(v: unknown) => setCell(item, field, v)"
+                        />
+                    </div>
+                    <button
+                        v-else-if="field.inline && item._trashed !== true && resource.permissions.update"
+                        type="button"
+                        class="vx-inline-cell"
                         :aria-label="t('list.inline.editLabel', { label: field.label })"
-                        label=""
-                        density="compact"
-                        hide-details="auto"
-                        autofocus
-                        @update:model-value="(v: unknown) => setCell(item, field, v)"
+                        @click.stop="startEdit(item, field)"
+                        @keydown.enter.stop.prevent="startEdit(item, field)"
+                    >
+                        <VxCell :field="field" :value="item[field.name]" :record="item" :resource="resource" context="index" />
+                        <v-icon icon="mdi-pencil-outline" size="x-small" class="vx-inline-pencil" />
+                    </button>
+                    <span v-else :class="{ 'text-disabled': item._trashed === true }">
+                        <VxCell :field="field" :value="item[field.name]" :record="item" :resource="resource" context="index" />
+                    </span>
+                </template>
+
+                <template #group-header="{ item, columns: cols, toggleGroup, isGroupOpen }">
+                    <tr class="bg-surface-light">
+                        <td :colspan="cols.length" class="font-weight-medium">
+                            <v-btn size="small" variant="text" :icon="isGroupOpen(item) ? 'mdi-chevron-down' : 'mdi-chevron-right'" :aria-label="isGroupOpen(item) ? t('list.collapseGroup') : t('list.expandGroup')" :aria-expanded="isGroupOpen(item)" @click="toggleGroup(item)" />
+                            <span class="text-medium-emphasis me-2">{{ t('list.groupHeader', { label: groupField?.label ?? '' }) }}</span>
+                            <VxCell v-if="groupField" :field="groupField" :value="item.value" :record="{}" :resource="resource" context="index" />
+                            <v-chip size="x-small" class="ms-2" variant="tonal">{{ item.items.length }}</v-chip>
+                        </td>
+                    </tr>
+                </template>
+
+                <template v-if="!byCursor && summaries && Object.keys(summaryValues).length" #body.append>
+                    <tr class="font-weight-medium bg-surface-light">
+                        <td />
+                        <td v-if="group" />
+                        <td v-for="field in fields" :key="field.name" :class="numeric(field) ? 'text-end' : ''">
+                            <template v-if="field.summary && field.name in summaryValues">
+                                <span class="text-caption text-medium-emphasis me-1">{{ t(`list.summary.${field.summary}`) }}</span>{{ formatSummary(field, summaryValues[field.name] ?? null) }}
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template v-if="!counted" #bottom>
+                    <VxListPager
+                        :per-page="itemsPerPage"
+                        :per-page-options="resource.table.perPageOptions"
+                        :page="byCursor ? null : page"
+                        :has-previous="!onFirstPage"
+                        :has-next="byCursor ? cursors.hasNext.value : hasMore"
+                        :disabled="loading"
+                        @update:per-page="setPerPage"
+                        @previous="previousPage"
+                        @next="nextPage"
                     />
-                </div>
-                <button
-                    v-else-if="field.inline && item._trashed !== true && resource.permissions.update"
-                    type="button"
-                    class="vx-inline-cell"
-                    :aria-label="t('list.inline.editLabel', { label: field.label })"
-                    @click.stop="startEdit(item, field)"
-                    @keydown.enter.stop.prevent="startEdit(item, field)"
-                >
-                    <VxCell :field="field" :value="item[field.name]" :record="item" :resource="resource" context="index" />
-                    <v-icon icon="mdi-pencil-outline" size="x-small" class="vx-inline-pencil" />
-                </button>
-                <span v-else :class="{ 'text-disabled': item._trashed === true }">
-                    <VxCell :field="field" :value="item[field.name]" :record="item" :resource="resource" context="index" />
-                </span>
-            </template>
+                </template>
 
-            <template #group-header="{ item, columns: cols, toggleGroup, isGroupOpen }">
-                <tr class="bg-surface-light">
-                    <td :colspan="cols.length" class="font-weight-medium">
-                        <v-btn size="small" variant="text" :icon="isGroupOpen(item) ? 'mdi-chevron-down' : 'mdi-chevron-right'" :aria-label="isGroupOpen(item) ? t('list.collapseGroup') : t('list.expandGroup')" :aria-expanded="isGroupOpen(item)" @click="toggleGroup(item)" />
-                        <span class="text-medium-emphasis me-2">{{ t('list.groupHeader', { label: groupField?.label ?? '' }) }}</span>
-                        <VxCell v-if="groupField" :field="groupField" :value="item.value" :record="{}" :resource="resource" context="index" />
-                        <v-chip size="x-small" class="ms-2" variant="tonal">{{ item.items.length }}</v-chip>
-                    </td>
-                </tr>
-            </template>
-
-            <template v-if="!byCursor && summaries && Object.keys(summaryValues).length" #body.append>
-                <tr class="font-weight-medium bg-surface-light">
-                    <td />
-                    <td v-if="group" />
-                    <td v-for="field in fields" :key="field.name" :class="numeric(field) ? 'text-end' : ''">
-                        <template v-if="field.summary && field.name in summaryValues">
-                            <span class="text-caption text-medium-emphasis me-1">{{ t(`list.summary.${field.summary}`) }}</span>{{ formatSummary(field, summaryValues[field.name] ?? null) }}
-                        </template>
-                    </td>
-                </tr>
-            </template>
-
-            <template v-if="!counted" #bottom>
-                <VxListPager
-                    :per-page="itemsPerPage"
-                    :per-page-options="resource.table.perPageOptions"
-                    :page="byCursor ? null : page"
-                    :has-previous="!onFirstPage"
-                    :has-next="byCursor ? cursors.hasNext.value : hasMore"
-                    :disabled="loading"
-                    @update:per-page="setPerPage"
-                    @previous="previousPage"
-                    @next="nextPage"
-                />
-            </template>
-
-            <template #no-data>
-                <v-empty-state icon="mdi-database-off-outline" :title="Object.keys(filters).length || groups.length || advanced.length || term ? t('list.nothingMatches') : t('list.empty', { label: noun(resource.label) })" />
-            </template>
-        </v-data-table-server>
+                <template #no-data>
+                    <v-empty-state icon="mdi-database-off-outline" :title="Object.keys(filters).length || groups.length || advanced.length || term ? t('list.nothingMatches') : t('list.empty', { label: noun(resource.label) })" />
+                </template>
+            </v-data-table-server>
+        </v-form>
 
         <VxImportDialog v-if="importing" :resource="resource" @queued="importing = false" @cancel="importing = false" />
 

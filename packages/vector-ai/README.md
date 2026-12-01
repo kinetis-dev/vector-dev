@@ -72,7 +72,7 @@ Installing this package auto-registers, via `extra.kinetis`:
 
 - **Routes** under `/vector/ai`, in Vector's `vector` middleware group:
   `POST /vector/ai/filters/{resource}`, `POST /vector/ai/assistant`
-  (the Vercel AI SDK data-stream protocol, or JSON),
+  (the UI message stream protocol, or JSON),
   `POST /vector/ai/approvals/{id}/approve` and `/reject`,
   `POST /vector/ai/writing/{resource}/{field}`, and
   `GET /vector/ai/credentials` with `PUT` and
@@ -87,8 +87,8 @@ Installing this package auto-registers, via `extra.kinetis`:
   resources and fields are kept from the model.
 - **Bindings**, once per worker, from `PackageBootstrap`: the parsed
   configuration, one HTTP client per provider origin and one signing
-  client per Bedrock region, the box that seals provider keys and,
-  unless the application binds its own, the default
+  client per Bedrock region and deadline, the box that seals provider
+  keys, the usage clock and, unless the application binds its own, the default
   `AiAccessInterface`, which admits everyone Vector's access policy
   admits.
 

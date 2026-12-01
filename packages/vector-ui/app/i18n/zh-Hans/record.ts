@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '（由 {impersonator} 模拟登录）',
         noChanges: '没有已记录的字段更改。',
         empty: '没有已记录的更改。',
+        everyChange: '在审计页面查看全部更改',
         revert: '还原',
         revertLabel: '还原此更改',
         revertTitle: '还原此更改？',

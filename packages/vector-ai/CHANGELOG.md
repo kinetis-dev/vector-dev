@@ -5,7 +5,41 @@ All notable changes to `kinetis/vector-ai` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-01
+
+### Changed
+
+- A migration is published by `kinetis vector-ai:install`:
+  `vector_ai_approvals_sweep` (indexes on `vector_ai_approvals (status,
+  expires_at)` and `(status, decided_at)`, which the sweeps of
+  `vector-ai:approvals:prune` filter on, and the removal of the actor
+  index and of the `conversation_id` and `arguments_hash` columns, which
+  nothing reads).
+- A Bedrock call is bounded by its feature's deadline: `AiTransports`
+  builds one signing client per region and deadline
+  (`VECTOR_AI_TIMEOUT`, and each shorter `Feature::timeout()`), and
+  `AiTransports::bedrock()` takes the deadline.
+- `kinetis/vector-ai` declares `kinetis/authorization` ^1.0.9 and pins
+  `kinetis/mcp` to `~1.10.0`: its tool-argument binding copies that
+  release's dispatcher, so a new minor release is compared with the copy
+  first.
+- `PackageBootstrap` binds the `UsageClock` the `UsageLedger` stamps and
+  counts today's spend by, because the container cannot build the clock's
+  optional closure.
+- `PUT` and `DELETE /vector/ai/credentials` answer with
+  `Cache-Control: no-store`.
+- `RewriteStore::deleteEnded()` takes no argument and removes, in one
+  statement, the rewrite rows of every job that is not queued or
+  running, a job gone from `vector_jobs` included.
+- The documentation says that a provider name cannot be `default`.
+
+### Fixed
+
+- An action proposal the policy would refuse is refused when it is proposed
+  (`NOT_PERMITTED`): a `vector_run_action` proposal needs an action the
+  resource has and whose `runAction` the policy grants the user.
+- The assistant's failure is logged without its exception, its message
+  or its trace, in every environment.
 
 ## [0.7.0] - 2026-11-29
 
@@ -31,8 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Requires `kinetis/vector` ^0.21.
-- The proposal notices that pointed to a record's History now point to
-  its Audit.
+- The proposal notices point to a record's Audit.
 
 ## [0.5.1] - 2026-11-29
 
@@ -168,7 +201,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Kinetis\VectorAi\Actions\CsvStreamException`, which extends
   `\RuntimeException`, when it cannot open its memory stream: the message
   is unchanged and every existing catch still applies. The methods
-  SonarQube found too complex (the assistant's and writing help's body
+  static analysis found too complex (the assistant's and writing help's body
   checks, the assistant's run, the filter translator, the model
   boundary's write failures, aggregates and widgets, the bulk rewrites,
   the settings group, tool arguments, the governed tool and
@@ -179,10 +212,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A projected `vector_query` naming no `perPage` is given at most its resource's own `maxPerPage()`, not a size the list would refuse.
 
-- A model's reasoning written inline is no longer read as its answer:
-  what Amazon Nova and Claude 3 write between `<thinking>` and
-  `</thinking>`, and DeepSeek R1, Qwen3 and QwQ between `<think>` and
-  `</think>`, is taken out by kinetis/neuron's `InlineReasoningProvider`,
+- A model's reasoning written inline between `<thinking>` or `<think>` tags
+  is not read as its answer: it is taken out by kinetis/neuron's
+  `InlineReasoningProvider`,
   which `ProviderResolver` wraps every provider it builds in, the `fake`
   one included. So the assistant's streamed `text-delta` frames and its
   whole answer's `text`, a filter's structured answer and writing help's
@@ -219,13 +251,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused.
 - `capabilities.ai.assistantWrites` is offered only to someone the
   access policy lets use the assistant too, as the approve endpoint
-  requires; it no longer advertises proposals the server would refuse.
-- `GET /vector/schema` no longer builds an AI provider or opens a stored
+  requires; it does not advertise proposals the server would refuse.
+- `GET /vector/schema` does not build an AI provider or open a stored
   key for each feature on every request: `ProviderResolver::resolvable()`
   decides from the configuration, the settings and the stored key's
   record (`CredentialStore::stored()`). The flags are the same for a
   configured and an unconfigured provider.
-- `ProposeRewrites` no longer makes two queries per record: a chunk
+- `ProposeRewrites` does not make two queries per record: a chunk
   reads which of its records are done (`RewriteStore::doneAmong()`,
   replacing `done()`) and today's budget left once, and counts each
   call's tokens (`WritingAssistant::write()`'s new `$tokens` out
@@ -234,11 +266,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the next chunk.
 - `ModelBoundary` reads each resource as the user sees it once, for the
   life of the boundary (one request, or one chunk of a queued action,
-  which Vector now runs on a request scope of its own, so a field hidden
+  which Vector runs on a request scope of its own, so a field hidden
   mid-run is hidden in the next chunk), rather than once
   per row, search column and reference: a page of 25 rows asks the
   `viewField` policy once per field instead of 25 times.
-- The model is no longer sent the text of a refusal that failed an
+- The model is not sent the text of a refusal that failed an
   approved change: a validation, policy or hook message, which can
   quote record values and fields kept from it (`ai.send` false). It is
   told `ModelBoundary::writeFailure()` instead: for a validation
@@ -248,8 +280,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A forced delete (`vector_delete` with `force: true`) is proposed only
   when the person's policy grants `forceDelete` on the record, asked
   through the gate as Vector's own forced delete (`RecordWriter`) asks
-  it, of a live record as of a trashed one, so a live record's forced
-  delete is no longer refused because the trash's
+  it, of a live record as of a trashed one, so a live record's forced delete
+  is not refused because the trash's
   `recordPermissions()['forceDelete']` is false for it; `delete` alone
   does not let it through, and a resource that does not soft-delete has
   none.
@@ -282,18 +314,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A proposal whose arguments nest deeper than a stored proposal is read
   back with (`ApprovalStore::MAX_DEPTH`, 64, the one limit for both) is
   refused to the model as a tool error (`ProposingTool::TOO_DEEP`) and
-  never stored, and `ApprovalStore::propose()` refuses one too: before,
-  it was stored and could then never be approved or rejected.
+  never stored, and `ApprovalStore::propose()` refuses one too, so no
+  proposal is stored that could never be approved or rejected.
 - An approved change whose result nests deeper than that (an update of
   a record with deeply nested JSON) is stored with
   `ApprovalStore::TOO_DEEP` (`{"truncated": "too_deep"}`) as its result
   instead: the approval still settles, and the conversation that replays
-  it no longer fails on every read.
+  it does not fail on every read.
 - `capabilities.ai` reads the resources the descriptor already decided
   (`VisibleResources::all()`), and ModelBoundary reads a resource the
   request's `VisibleResources` already decided from it
-  (`VisibleResources::decided()`): GET /vector/schema, a 304
-  included, no longer asks each resource's `viewAny` and each field's
+  (`VisibleResources::decided()`): GET /vector/schema, a 304 included, does
+  not ask each resource's `viewAny` and each field's
   `viewField` policy a second time for `excluded` and `excludedFields`.
 - `AiShellContributor::capabilities()` answers for the user it is given:
   for the request's own user from the request's services, for anyone
@@ -359,8 +391,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The read-only assistant: `POST /vector/ai/assistant` runs one agent
   turn over Vector's five read tools (`vector_resources`,
   `vector_describe`, `vector_query`, `vector_get`, `vector_widget`) as
-  the request's user, streamed in the Vercel AI SDK data-stream protocol
-  (`Kinetis\Neuron\AgentStream`) or, with `Accept: application/json`,
+  the request's user, streamed as a data stream
+  (`x-vercel-ai-ui-message-stream: v1`, `Kinetis\Neuron\AgentStream`) or,
+  with `Accept: application/json`,
   answered whole as `{text, toolCalls}`. The conversation is the
   browser's, replayed on every turn (at most 40 messages, 64 KiB). Every
   tool call is an `Assistant\GovernedTool`: `vector_query` clamped to 25
@@ -431,7 +464,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when it threw), one log line and one usage row (`assistant-writes`).
   A conversation's `{role: "approval", id}` message tells the model the
   outcome from the row, its result through `ModelBoundary::toolResult()`,
-  which now governs the write tools' results too.
+  which governs the write tools' results too.
   `vector-ai:approvals:prune` expires stale proposals and deletes those
   decided more than `--days` (30) ago.
 

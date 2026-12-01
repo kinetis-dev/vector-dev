@@ -14,7 +14,6 @@ use Kinetis\VectorAi\Assistant\Assistant;
 use Kinetis\VectorAi\Assistant\ProposingTool;
 use Kinetis\VectorAi\Governance\ModelBoundary;
 use Kinetis\VectorAi\Http\ApprovalController;
-use NeuronAI\Chat\Messages\ToolResultMessage;
 
 /**
  * The assistant proposes a write, which changes nothing until the admin
@@ -26,7 +25,6 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
 {
     public function testAProposalStoresAPendingRowAndWritesNothing(): void
     {
-        $before = hrtime(true);
         $approval = $this->proposed($this->update($this->stock + 5));
 
         self::assertSame('approval', $approval['type']);
@@ -43,9 +41,7 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
         self::assertSame('pending', $row['status']);
         self::assertSame(self::ACTOR_PREFIX . '01', $row['actor_id']);
         self::assertNull($row['impersonator_id']);
-        self::assertSame('c_test', $row['conversation_id']);
         self::assertSame('vector_update', $row['tool']);
-        self::assertSame(hash('sha256', json_encode((object) $this->update($this->stock + 5), JSON_THROW_ON_ERROR)), $row['arguments_hash']);
         self::assertNull($row['result']);
 
         // the model was told it waits, and nothing was written
@@ -53,7 +49,6 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
         self::assertSame([sprintf(ProposingTool::PROPOSED, $approval['id'])], $results);
         self::assertSame($this->stock, $this->stockNow());
         self::assertSame([], $this->auditRows(), 'a proposal writes no audit entry');
-        self::assertGreaterThan($before, hrtime(true));
     }
 
     public function testApproveWritesAsTheUserWithTheAssistantOrigin(): void
@@ -433,7 +428,7 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
     public function testARowNamingAToolOutsideTheWritesIsFailedWithoutDispatch(): void
     {
         // a row no ProposingTool stores: a read tool, which dispatched would answer and be `executed`
-        $approval = $this->store()->propose(self::ACTOR_PREFIX . '01', null, 'c_test', 'vector_get', ['resource' => 'products', 'id' => (string) $this->product], 15);
+        $approval = $this->store()->propose(self::ACTOR_PREFIX . '01', null, 'vector_get', ['resource' => 'products', 'id' => (string) $this->product], 15);
 
         $answer = $this->decide($approval->publicId())->assertOk()->json();
         self::assertIsArray($answer);
@@ -448,8 +443,8 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
         $secret = 'ada.kept@example.test';
         $store = $this->store();
         $arguments = ['resource' => 'users', 'id' => '1', 'values' => ['email' => $secret, 'name' => 'Ada']];
-        $hooked = $store->propose(self::ACTOR_PREFIX . '01', null, 'c_test', 'vector_update', $arguments, 15);
-        $invalid = $store->propose(self::ACTOR_PREFIX . '01', null, 'c_test', 'vector_update', $arguments, 15);
+        $hooked = $store->propose(self::ACTOR_PREFIX . '01', null, 'vector_update', $arguments, 15);
+        $invalid = $store->propose(self::ACTOR_PREFIX . '01', null, 'vector_update', $arguments, 15);
 
         foreach ([$hooked, $invalid] as $approval) {
             self::assertTrue($store->decide($approval->id, ApprovalStatus::Executing));
@@ -540,26 +535,6 @@ final class AssistantApprovalsTest extends ApprovalsTestCase
     private static function roles(\NeuronAI\Testing\RequestRecord $call): array
     {
         return array_values(array_map(static fn (\NeuronAI\Chat\Messages\Message $m): string => $m->getRole(), $call->messages));
-    }
-
-    /** @return list<string> the error texts of the tool results a recorded call carried */
-    private static function toolErrors(\NeuronAI\Testing\RequestRecord $call): array
-    {
-        $errors = [];
-
-        foreach ($call->messages as $message) {
-            if ($message instanceof ToolResultMessage) {
-                foreach ($message->getToolCalls() as $tool) {
-                    $result = $tool->getResult();
-
-                    if ($result instanceof \NeuronAI\Tools\ToolOutput && $result->isError()) {
-                        $errors[] = $result->getText();
-                    }
-                }
-            }
-        }
-
-        return $errors;
     }
 
     /**

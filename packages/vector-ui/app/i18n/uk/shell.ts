@@ -6,6 +6,7 @@ export default {
     signOut: 'Вийти',
     toggleNavigation: 'Перемкнути навігацію',
     toggleTheme: 'Перемкнути тему',
+    searchShortcut: 'Ctrl+K',
     language: 'Мова: {name}',
     languageFailed: 'Не вдалося зберегти мову: {error}',
     unsupportedDescriptor: 'API публікує дескриптор версії {version}, а ця панель читає версію {supported}. {remedy}',

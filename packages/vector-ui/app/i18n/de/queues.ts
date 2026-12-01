@@ -51,7 +51,6 @@ export default {
         },
         select: '{id} auswählen',
         selection: 'Selection',
-        id: 'ID',
         class: 'Job-Klasse',
         queue: 'Warteschlange',
         attempts: 'Versuche',

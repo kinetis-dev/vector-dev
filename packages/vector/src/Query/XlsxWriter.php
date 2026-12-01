@@ -20,7 +20,8 @@ use OpenSpout\Writer\XLSX\Writer;
  * date-time a real date cell (in UTC), everything else text under the
  * same formula guard as CSV. A money value is written in major units,
  * its currency in the header when the field has one currency, or taken
- * from the row when it names its currency.
+ * from the row when it names its currency. A relation shows its label:
+ * the workbook is for reading, and an import reads the CSV export.
  *
  * Queue worker only. openspout writes the sheet into a temporary folder
  * and zips it through ZipArchive on a real file path (blocking file I/O
@@ -37,8 +38,10 @@ final class XlsxWriter
     /**
      * @param list<string> $fields
      * @param iterable<array<string, mixed>> $records
+     * @param int|null $maxBytes the most the workbook may hold; a larger one is refused before it is read back, with a LengthException that says why
+     * @throws \LengthException
      */
-    public static function document(ResourceDescriptor $resource, array $fields, iterable $records): string
+    public static function document(ResourceDescriptor $resource, array $fields, iterable $records, ?int $maxBytes = null): string
     {
         $path = tempnam(sys_get_temp_dir(), 'vector-xlsx-');
 
@@ -66,6 +69,12 @@ final class XlsxWriter
             }
 
             $writer->close();
+            clearstatcache(true, $path);
+
+            if ($maxBytes !== null && filesize($path) > $maxBytes) {
+                throw new \LengthException(sprintf('The export is larger than %d MiB, the most a job file holds. Narrow the selection or the columns.', (int) round($maxBytes / 1048576)));
+            }
+
             $contents = file_get_contents($path);
 
             return $contents === false ? throw new ExportWriteException('Could not read the XLSX export back.') : $contents;

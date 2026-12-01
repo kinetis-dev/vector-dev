@@ -6,10 +6,9 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use Kinetis\Orm\Date as Day;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
+use Kinetis\Vector\Fields\BooleanGroup;
 use Kinetis\Vector\Fields\Date;
 use Kinetis\Vector\Fields\DateRange;
 use Kinetis\Vector\Fields\Id;
@@ -115,25 +114,32 @@ final class DateRangeFieldTest extends VectorTestCase
     }
 
     /**
-     * A columns-mode flag key is a bool property and a range's end a date
-     * one, so no resource compiles to both; the check that keeps them
-     * apart is asked directly, as if one did.
+     * A columns-mode flag group never writes a range's end: its keys are
+     * bool properties and the ends are dates, so a group naming an end
+     * does not compile. A JSON-mode group writes its own property alone,
+     * so a key named like an end compiles beside the range.
      */
-    public function testAnEndAFlagGroupWritesIsRefused(): void
+    public function testAFlagGroupNeverWritesARangesEnd(): void
     {
-        $range = ['name' => 'promotion', 'type' => 'dateRange', 'range' => ['kind' => 'date', 'from' => 'promotionStartsOn', 'to' => 'promotionEndsOn']];
-        $flags = ['name' => 'contact', 'type' => 'booleanGroup', 'flags' => ['newsletter' => 'newsletter', 'promotionEndsOn' => 'promotion_ends_on']];
-
         try {
-            (new \ReflectionMethod(ResourceCompiler::class, 'checkDateRange'))->invoke(null, Product::class, $range, ['promotion' => $range, 'contact' => $flags]);
-            self::fail('an end a flag group writes was taken');
+            $this->compiled(new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn'), BooleanGroup::make('contact')->options(['promotionEndsOn' => 'Ends'])];
+                }
+            }, 'range-products');
+            self::fail('a flag group writing an end of the range compiled');
         } catch (ResourceCompileException $e) {
-            self::assertStringContainsString('maps "promotionEndsOn", which the field "contact" writes too', $e->getMessage());
+            self::assertStringContainsString('names the flag "promotionEndsOn", which is not a bool property of App\\Domain\\Product', $e->getMessage());
         }
 
-        // a flag group in JSON mode writes no property of its own
-        unset($flags['flags']);
-        (new \ReflectionMethod(ResourceCompiler::class, 'checkDateRange'))->invoke(null, Product::class, $range, ['promotion' => $range, 'contact' => $flags]);
+        $fields = array_column($this->compiled(new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn'), BooleanGroup::make('channels')->options(['promotionEndsOn' => 'Ends'])->json()];
+            }
+        }, 'range-products')['fields'], null, 'name');
+        self::assertSame(['dateRange', 'booleanGroup'], [$fields['promotion']['type'], $fields['channels']['type']]);
     }
 
     public function testWhatARangeRefusesWhereItIsDeclared(): void
@@ -377,13 +383,7 @@ final class DateRangeFieldTest extends VectorTestCase
     /** @param array<string, int> $expected */
     private function assertImported(string $csv, array $expected): void
     {
-        $mapping = json_encode(['SKU' => 'sku', 'Promotion' => 'promotion'], JSON_THROW_ON_ERROR);
-        $body = "--vector\r\nContent-Disposition: form-data; name=\"mapping\"\r\n\r\n{$mapping}\r\n"
-            . "--vector\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\nupdate\r\n"
-            . "--vector\r\nContent-Disposition: form-data; name=\"key\"\r\n\r\nsku\r\n"
-            . "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"products.csv\"\r\nContent-Type: text/csv\r\n\r\n{$csv}\r\n--vector--\r\n";
-        $queued = $this->client->raw('POST', '/vector/r/products/import', $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()])->assertStatus(202)->json();
-        self::assertIsArray($queued);
+        $queued = $this->vector($this->realAdminHeaders())->resource('products')->import($csv, ['SKU' => 'sku', 'Promotion' => 'promotion'], 'update', 'sku')->assertStatus(202)->json();
         $result = $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->realAdminHeaders())->assertOk()->json()['data']['result'] ?? null;
         self::assertIsArray($result);
 
@@ -410,13 +410,5 @@ final class DateRangeFieldTest extends VectorTestCase
         $day = static fn (mixed $v): ?string => $v === null ? null : substr((string) $v, 0, 10);
 
         return [$day($row['promotion_starts_on']), $day($row['promotion_ends_on'])];
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

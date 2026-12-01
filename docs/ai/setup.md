@@ -16,9 +16,9 @@ The package needs `ext-sodium`.
    vendor/bin/kinetis migrate
    ```
 
-   `vector-ai:install` publishes four migrations, `vector_ai_credentials`,
-   `vector_ai_usage`, `vector_ai_approvals` and `vector_ai_rewrites`, to
-   `migrations/`, or to `migrations/<name>/` with `--connection=<name>`,
+   `vector-ai:install` publishes the migrations of four tables,
+   `vector_ai_credentials`, `vector_ai_usage`, `vector_ai_approvals` and
+   `vector_ai_rewrites`, to `migrations/`, or to `migrations/<name>/` with `--connection=<name>`,
    like `vector:install`. Put them on Vector's own connection
    (`VECTOR_DB_CONNECTION`); the command warns when they differ.
 
@@ -31,9 +31,8 @@ The package needs `ext-sodium`.
    `exposedHeaders`, or the admin, on another origin, cannot say when a
    spent daily budget renews.
 
-4. Schedule `vector-ai:approvals:prune` hourly, after
-   `vector:jobs:reap`: nothing else deletes stale proposals or a bulk
-   rewrite's rows ({ref}`ai-prune`).
+4. Schedule `vector-ai:approvals:prune` ({ref}`ai-bulk-retention`):
+   nothing else deletes stale proposals or a bulk rewrite's rows.
 
 5. Configure a provider ({ref}`ai-operator`).
 
@@ -48,7 +47,7 @@ keys, read once at boot. A value that cannot work stops the boot,
 naming its key.
 
 ```ini
-VECTOR_AI_PROVIDERS=openai,bedrock              # names: 1-40 of a-z, 0-9 and -
+VECTOR_AI_PROVIDERS=openai,bedrock              # names: 1-40 of a-z, 0-9 and -, and not default
 VECTOR_AI_<NAME>_TYPE=openai|anthropic|openai-like|ollama|bedrock|fake
 VECTOR_AI_<NAME>_BASE_URL=https://...           # openai-like and ollama
 VECTOR_AI_<NAME>_KEY=...                        # optional; else an administrator stores one
@@ -81,7 +80,8 @@ a malformed `VECTOR_AI_KEY`.
 Each worker builds one HTTP client per provider origin, pinned to its
 base URL and bounded by `VECTOR_AI_TIMEOUT` and
 `VECTOR_AI_MAX_RESPONSE_BYTES`, and one signing client per Bedrock
-region. Parallel tool calls are never turned on: they would fork the
+region and deadline: `VECTOR_AI_TIMEOUT`, and each feature's shorter
+one. Parallel tool calls are never turned on: they would fork the
 worker.
 
 ## The AI settings

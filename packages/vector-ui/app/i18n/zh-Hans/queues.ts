@@ -51,7 +51,6 @@ export default {
         },
         select: '选择 {id}',
         selection: 'Selection',
-        id: 'ID',
         class: '任务类',
         queue: '队列',
         attempts: '尝试次数',

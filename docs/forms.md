@@ -142,9 +142,6 @@ field a new row requires, whose child resource soft-deletes, or that
 carries conditions. Relationship repeaters are not written in bulk,
 inline or by import.
 
-`HasMany::repeater()` is gone: `HasMany::to('lines', OrderLineResource::class)->repeater(['product', 'quantity'], min: 1, max: 50)`
-is now `Repeater::make('lines')->relationship('lines', OrderLineResource::class)->fields(['product', 'quantity'])->min(1)->max(50)`.
-
 ## Inline editing
 
 `inlineEditable()` lets the list edit a field in its cell. Edits across

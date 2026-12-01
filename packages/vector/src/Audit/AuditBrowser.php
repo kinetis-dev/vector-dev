@@ -184,20 +184,44 @@ final readonly class AuditBrowser
                 continue;
             }
 
-            $linked = in_array($row['recordId'], $check['visible'], true);
+            $kept = self::checked($row, $descriptor, $check, $scoped);
 
-            if ($linked) {
-                $row['changes'] = self::changes($descriptor, $row['changes']);
-                $shown[] = [...$row, 'linked' => true];
-            } elseif (in_array($row['recordId'], $check['gone'], true)) {
-                $scoped[$row['resource']] ??= self::overridesScope($descriptor);
-                // a scoped resource's gone record may have been another tenant's: its values stay out
-                $row['changes'] = $scoped[$row['resource']] ? [] : self::changes($descriptor, $row['changes']);
-                $shown[] = [...$row, 'linked' => false];
+            if ($kept !== null) {
+                $shown[] = $kept;
             }
         }
 
         return $shown;
+    }
+
+    /**
+     * $row as shown once its record is checked: redacted and linked while
+     * the record is visible, unlinked once it is gone, null when the
+     * viewer may not see it.
+     *
+     * @param array{id: int, resource: string, recordId: string, changes: array<string, mixed>}&array<string, mixed> $row
+     * @param array{visible: list<string>, gone: list<string>} $check
+     * @param array<string, bool> $scoped whether a resource overrides scope(), filled as asked
+     * @return array<string, mixed>|null
+     */
+    private static function checked(array $row, ResourceDescriptor $descriptor, array $check, array &$scoped): ?array
+    {
+        if (in_array($row['recordId'], $check['visible'], true)) {
+            $row['changes'] = self::changes($descriptor, $row['changes']);
+
+            return [...$row, 'linked' => true];
+        }
+
+        if (!in_array($row['recordId'], $check['gone'], true)) {
+            return null;
+        }
+
+        $scoped[$row['resource']] ??= self::overridesScope($descriptor);
+
+        // a scoped resource's gone record may have been another tenant's: its values stay out
+        $row['changes'] = $scoped[$row['resource']] ? [] : self::changes($descriptor, $row['changes']);
+
+        return [...$row, 'linked' => false];
     }
 
     /**

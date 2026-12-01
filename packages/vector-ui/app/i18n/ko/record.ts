@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '({impersonator}의 대리 작업)',
         noChanges: '기록된 필드 변경 사항이 없습니다.',
         empty: '기록된 변경 사항이 없습니다.',
+        everyChange: '감사 기록에서 모든 변경 사항 보기',
         revert: '되돌리기',
         revertLabel: '이 변경 되돌리기',
         revertTitle: '이 변경을 되돌리시겠습니까?',

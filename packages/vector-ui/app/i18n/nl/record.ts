@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(uitgevoerd door {impersonator})',
         noChanges: 'Geen veldwijzigingen vastgelegd.',
         empty: 'Geen vastgelegde wijzigingen.',
+        everyChange: 'Alle wijzigingen bekijken op de pagina Audit',
         revert: 'Terugdraaien',
         revertLabel: 'Deze wijziging terugdraaien',
         revertTitle: 'Deze wijziging terugdraaien?',

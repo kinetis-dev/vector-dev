@@ -7,10 +7,10 @@ namespace App\Tests\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
+use Kinetis\Vector\Query\ResourceService;
 
 /**
  * Per-field visibility and many-to-many membership policies. The default
@@ -45,6 +45,49 @@ final class FieldVisibilityTest extends VectorTestCase
         self::assertFalse($schema['permissions']['create'], 'the entity requires email, which this account cannot see');
 
         $this->client->post('/vector/r/customers', body: ['name' => 'Nobody'], headers: $this->adminHeaders())->assertStatus(403);
+    }
+
+    /**
+     * A field shown, required or disabled by a condition on a hidden field
+     * goes with it: the condition would evaluate against nothing, so a
+     * value would be dropped, a required check skipped, a locked field
+     * left editable.
+     */
+    public function testAFieldConditionalOnAHiddenFieldIsHiddenToo(): void
+    {
+        $this->policy->hidden = ['status'];
+        $schema = $this->client->get('/vector/schema/products', headers: $this->adminHeaders())->assertOk()->json();
+        self::assertIsArray($schema);
+        $names = array_column($schema['fields'], 'name');
+
+        self::assertNotContains('status', $names);
+        self::assertNotContains('releasedAt', $names, 'visible and required when status says so');
+        self::assertNotContains('isFeatured', $names, 'disabled when status says so');
+        self::assertContains('name', $names);
+    }
+
+    /** A request asks the field policy about a resource once, however often it reads that resource. */
+    public function testAResourceIsSeenThroughItsFieldPolicyOncePerRequest(): void
+    {
+        $scope = $this->app->createRequestScope();
+        $scope->instance(CurrentUserInterface::class, new \App\Auth\DemoActor(1, 'Test', true));
+
+        try {
+            $service = $scope->get(ResourceService::class);
+            self::assertInstanceOf(ResourceService::class, $service);
+            $this->policy->asked = [];
+
+            $first = $service->resource('categories');
+            $asked = count($this->policy->asked);
+            self::assertGreaterThan(0, $asked, 'the first read asks about every field');
+
+            self::assertSame($first, $service->resource('categories'));
+            self::assertSame($first, $service->resources()['categories']);
+            self::assertSame($first, $service->resource('categories'));
+            self::assertNotContains('parent', array_slice($this->policy->asked, $asked), 'categories\' own field is not asked about again');
+        } finally {
+            $scope->dispose();
+        }
     }
 
     public function testAHiddenFieldIsNeverReadFilteredSortedOrWritten(): void
@@ -138,21 +181,11 @@ final class FieldVisibilityTest extends VectorTestCase
 
     public function testAHiddenFieldIsNotDescribedToAnAgent(): void
     {
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'vector_describe', 'arguments' => ['resource' => 'customers']]], JSON_THROW_ON_ERROR);
-        $result = $this->client->raw('POST', '/mcp', $body, [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'])->assertOk()->json()['result'];
-        $names = array_column(json_decode($result['content'][0]['text'], true, 64, JSON_THROW_ON_ERROR)['fields'], 'name');
+        $names = array_column($this->mcpTool('vector_describe', ['resource' => 'customers'])['fields'], 'name');
 
         self::assertContains('name', $names);
         self::assertNotContains('email', $names);
         self::assertNotContains('phone', $names);
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }
 
@@ -162,9 +195,17 @@ final class RestrictingPolicy extends ResourcePolicy
     /** Lets the test undo its own attach. */
     public bool $allowDetach = false;
 
+    /** @var list<string> the fields this account may not see, on every resource */
+    public array $hidden = ['phone', 'email'];
+
+    /** @var list<string> every field this policy was asked about, in order */
+    public array $asked = [];
+
     public function viewField(CurrentUserInterface $user, string $field): bool
     {
-        return !in_array($field, ['phone', 'email'], true);
+        $this->asked[] = $field;
+
+        return !in_array($field, $this->hidden, true);
     }
 
     public function detach(CurrentUserInterface $user, array $record, string $relation, array $related): bool

@@ -6,7 +6,11 @@ namespace Kinetis\Vector\Store;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Kinetis\Persistence\Contract\SqlTransaction;
+use Kinetis\Persistence\Exception\QueryException;
+use Kinetis\Persistence\TransactionGuard;
 use Kinetis\Vector\Database\VectorDatabase;
+use Kinetis\Vector\Exception\ConflictException;
 use Kinetis\QueryBuilder\Query;
 
 /**
@@ -14,7 +18,10 @@ use Kinetis\QueryBuilder\Query;
  * columns, grouping, page size) per resource. A view is personal to
  * its owner or shared with every admin; its owner alone changes it. A
  * user's default view for a resource is the one the list opens with; one
- * shared view per resource can be the default for everyone else.
+ * shared view per resource can be the default for everyone else. Two
+ * unique indexes hold both "one default" rules; a save clears the old
+ * default and writes the new one in one transaction, and a concurrent
+ * save that made another default first is answered as a conflict.
  *
  * @phpstan-type ViewRow array{id: int, resource: string, ownerId: string, name: string, shared: bool, isDefault: bool, resourceDefault: bool, state: array<string, mixed>, mine: bool}
  */
@@ -22,7 +29,7 @@ final readonly class ViewStore
 {
     public const int MAX_STATE_BYTES = 16384;
 
-    public function __construct(private VectorDatabase $db) {}
+    public function __construct(private VectorDatabase $db, private TransactionGuard $transactions) {}
 
     /** @return list<ViewRow> the owner's own views and the shared ones, by name */
     public function forResource(string $resource, string $ownerId): array
@@ -50,15 +57,7 @@ final readonly class ViewStore
     {
         $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
 
-        if ($isDefault) {
-            $this->clearDefault($resource, $ownerId);
-        }
-
-        if ($resourceDefault) {
-            $this->clearResourceDefault($resource);
-        }
-
-        $id = $this->query()->table('vector_views')->insertGetId([
+        return $this->defaulting($resource, $ownerId, $isDefault, $resourceDefault, static fn (Query $views): int => (int) $views->insertGetId([
             'resource' => $resource,
             'owner_id' => $ownerId,
             'name' => $name,
@@ -68,30 +67,20 @@ final readonly class ViewStore
             'state' => json_encode($state, JSON_THROW_ON_ERROR),
             'created_at' => $now,
             'updated_at' => $now,
-        ]);
-
-        return (int) $id;
+        ]));
     }
 
     /** @param array<string, mixed> $state */
     public function update(int $id, string $resource, string $ownerId, string $name, bool $shared, bool $isDefault, array $state, bool $resourceDefault = false): void
     {
-        if ($isDefault) {
-            $this->clearDefault($resource, $ownerId);
-        }
-
-        if ($resourceDefault) {
-            $this->clearResourceDefault($resource);
-        }
-
-        $this->query()->table('vector_views')->where('id', '=', $id)->update([
+        $this->defaulting($resource, $ownerId, $isDefault, $resourceDefault, static fn (Query $views): int => $views->where('id', '=', $id)->update([
             'name' => $name,
             'shared' => $shared ? 1 : 0,
             'is_default' => $isDefault ? 1 : 0,
             'resource_default' => $resourceDefault ? 1 : 0,
             'state' => json_encode($state, JSON_THROW_ON_ERROR),
             'updated_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
-        ]);
+        ]));
     }
 
     public function delete(int $id): void
@@ -99,21 +88,31 @@ final readonly class ViewStore
         $this->query()->table('vector_views')->where('id', '=', $id)->delete();
     }
 
-    private function clearDefault(string $resource, string $ownerId): void
+    /**
+     * Runs $write in one transaction after clearing the default it makes:
+     * the owner's, the resource's, or neither.
+     *
+     * @param \Closure(Query): int $write given the views table on the transaction
+     */
+    private function defaulting(string $resource, string $ownerId, bool $isDefault, bool $resourceDefault, \Closure $write): int
     {
-        $this->query()->table('vector_views')
-            ->where('resource', '=', $resource)
-            ->where('owner_id', '=', $ownerId)
-            ->where('is_default', '=', 1)
-            ->update(['is_default' => 0]);
-    }
+        try {
+            return $this->transactions->transaction($this->db->link(), static function (SqlTransaction $transaction) use ($resource, $ownerId, $isDefault, $resourceDefault, $write): int {
+                $views = static fn (): Query => (new Query($transaction))->table('vector_views');
 
-    private function clearResourceDefault(string $resource): void
-    {
-        $this->query()->table('vector_views')
-            ->where('resource', '=', $resource)
-            ->where('resource_default', '=', 1)
-            ->update(['resource_default' => 0]);
+                if ($isDefault) {
+                    $views()->where('resource', '=', $resource)->where('owner_id', '=', $ownerId)->where('is_default', '=', 1)->update(['is_default' => 0]);
+                }
+
+                if ($resourceDefault) {
+                    $views()->where('resource', '=', $resource)->where('resource_default', '=', 1)->update(['resource_default' => 0]);
+                }
+
+                return $write($views());
+            });
+        } catch (QueryException $e) {
+            throw $e->isUniqueViolation() ? new ConflictException('Another default view was saved at the same time. Reload the views and choose the default again.') : $e;
+        }
     }
 
     /**

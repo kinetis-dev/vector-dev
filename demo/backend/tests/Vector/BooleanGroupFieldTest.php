@@ -7,13 +7,6 @@ namespace App\Tests\Vector;
 use App\Domain\CustomerProfile;
 use App\Domain\Product;
 use App\Vector\CustomerResource;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Database\Connections;
 use Kinetis\Vector\Database\JsonFilter;
@@ -40,8 +33,6 @@ final class BooleanGroupFieldTest extends VectorTestCase
     use ValidatesInput;
 
     private const array CONTACT = ['newsletter' => 'Newsletter', 'acceptsSms' => 'Text message', 'acceptsPost' => 'Post'];
-
-    private ?EntityManager $supportManager = null;
 
     public function testStorageMustMatchTheMode(): void
     {
@@ -417,7 +408,7 @@ final class BooleanGroupFieldTest extends VectorTestCase
      */
     private function compile(VectorResource $resource, string ...$others): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class, ...array_values($others)]))->compile()['flag-profiles'];
     }
@@ -448,49 +439,5 @@ final class BooleanGroupFieldTest extends VectorTestCase
         }
 
         self::fail("No record schema carries {$name}.");
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function mcpTool(string $tool, array $arguments): array
-    {
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        $result = $response['result'] ?? self::fail(json_encode($response, JSON_THROW_ON_ERROR));
-        self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
-        $decoded = json_decode($result['content'][0]['text'], true, 64, JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-
-        return $decoded;
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

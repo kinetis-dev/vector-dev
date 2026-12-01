@@ -37,6 +37,14 @@ its place.
 
 Action runs are also logged, once per run, in `vector_action_events`.
 
+The entry is written after the write commits, in statements of its
+own, since Vector's tables may live on another connection than the
+record's. A failure between the two leaves the write stored without
+its entry, and the request answers `500`: a client that retries a
+create makes a second record. The record is read back before anything
+is logged, so a failed read-back leaves neither the log row nor the
+entry.
+
 A write that came through another channel than the admin's own hand
 carries its **origin**: the AI assistant's approved proposals are
 recorded with `origin` `assistant` ({doc}`ai/assistant`), and the Audit shows them
@@ -46,8 +54,7 @@ lowercase token of at most 40 characters) on the request scope before
 anything that writes is resolved. `origin` is null for every other
 write, and `GET /vector/r/{resource}/{id}/audit` returns it on each
 entry. The column comes with the `vector_write_origin` migration
-`vector:install` publishes; a write without an origin is recorded
-whether or not it has been applied.
+`vector:install` publishes.
 
 ## Who made a change
 
@@ -120,8 +127,7 @@ final readonly class AdminAuditPolicy implements AuditPolicyInterface
 $app->instance(AuditPolicyInterface::class, new AdminAuditPolicy());
 ```
 
-One instance answers every request a worker handles, so a policy holds
-no request state. The demo's `App\Auth\DemoAuditPolicy` lets admins
+The policy holds no request state ({ref}`one instance per worker <policy-state>`). The demo's `App\Auth\DemoAuditPolicy` lets admins
 browse ({doc}`demo`).
 
 ### What a viewer sees
@@ -154,7 +160,8 @@ answers the page and the MCP tool:
 ### Entries of no resource
 
 Some features record under a name of their own: the queue dashboard as
-`vector-queues` ({doc}`queues`), AI provider keys as
+`vector-queues` ({doc}`queues`), impersonation as
+`vector-impersonation` ([below](#impersonation)), AI provider keys as
 `vector-ai:credentials` ({doc}`ai/setup`). An entry of such a name is
 shown only to a viewer who also passes that feature's own gate, as it
 was recorded, never linked:
@@ -162,6 +169,7 @@ was recorded, never linked:
 | Name | Shown to |
 |---|---|
 | `vector-queues` | Whoever the queue dashboard is there for: a queue configured, and `QueueDashboardPolicyInterface::view()`. |
+| `vector-impersonation` | Whoever may browse the audit. |
 | `vector-ai:credentials` | Whoever may configure AI: `AiAccessInterface::canConfigure()`. |
 
 An entry under any other name that is no resource is never shown. A
@@ -203,7 +211,8 @@ vendor/bin/kinetis vector:audit:prune --days=365
 The `vector_audit_browse` and `vector_audit_resource_index` migrations
 `vector:install` publishes add the indexes the page and the prune read
 through: one on `created_at`, one on `(resource, event, id)` and one on
-`(resource, id)`. Run `kinetis migrate` after upgrading.
+`(resource, id)`; an upgrade publishes them as
+[Upgrading](deployment.md#upgrading) says.
 
 ## Revert
 
@@ -230,7 +239,7 @@ revert answers `422` and writes nothing rather than writing the marker.
 ## Impersonation
 
 An admin can act as another user to see what they see. Vector owns the
-endpoints, the permission check and the logging; your application owns
+endpoints, the permission check and the audit; your application owns
 the credential, through `ImpersonationInterface`:
 
 | Method | Does |
@@ -244,6 +253,12 @@ Register it on the request scope, typically in your authentication
 middleware, which knows the mode. The user object reports who is
 impersonating it through `ImpersonatedUserInterface`, and every audit
 and log row records both.
+
+Each start and stop is an audit entry under `vector-impersonation`:
+event `impersonate:start` or `impersonate:stop`, the admin as the actor
+and the impersonated user as the record. It is written before the
+credential changes, so an impersonation the audit could not record
+does not happen.
 
 The UI never renews an impersonation token, so its lifetime is yours to
 bound. The demo's lasts no longer than the token that started it; in

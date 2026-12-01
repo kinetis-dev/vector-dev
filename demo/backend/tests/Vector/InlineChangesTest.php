@@ -5,14 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Product;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
@@ -116,7 +111,7 @@ final class InlineChangesTest extends VectorTestCase
 
     public function testOnlySimpleEditableFieldsMayBeInline(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $bad = new #[Resource(Product::class, slug: 'inline-products')] class extends VectorResource {
             public function fields(): array
             {
@@ -133,14 +128,6 @@ final class InlineChangesTest extends VectorTestCase
     private function stock(int $id): int
     {
         return (int) $this->shop()->table('products')->select('stock')->where('id', '=', $id)->value('stock');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }
 

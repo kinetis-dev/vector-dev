@@ -17,7 +17,8 @@ const { editorToolbar } = useVectorExtensions()
 const toolbar = computed(() => props.field.markdown?.toolbar ?? ['bold', 'italic', 'strike', 'code', 'heading', 'list', 'blockquote', 'codeBlock', 'horizontalRule', 'link'])
 const on = (button: string) => toolbar.value.includes(button)
 const source = ref(false)
-let emitting = false
+// the value this editor last emitted: the model coming back as that is its own echo
+let emitted = model.value
 
 const editor = useEditor({
     extensions: [
@@ -36,16 +37,14 @@ const editor = useEditor({
     },
     onUpdate: ({ editor: current }) => {
         const text = current.getMarkdown().trim()
-        emitting = true
-        model.value = text === '' ? null : text
+        emitted = text === '' ? null : text
+        model.value = emitted
     },
 })
 
 watch(model, (value) => {
-    if (emitting) {
-        emitting = false
-        return
-    }
+    if (value === emitted) return
+    emitted = value
     if (!source.value) editor.value?.commands.setContent(value ?? '', { contentType: 'markdown', emitUpdate: false })
 })
 

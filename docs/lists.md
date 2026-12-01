@@ -30,7 +30,7 @@ A list pages in one of three ways, set by its resource (see
 {doc}`resources`):
 
 - **By page number, counted**: the default. The footer shows the
-  range and the total (*26–50 of 400*), and pages to any page, the last
+  range and the total (*26 to 50 of 400*), and pages to any page, the last
   included. Each page costs a COUNT of the whole match.
 - **By page number, uncounted**: a resource that declares
   `withoutCount()`. The footer shows the page it is on (*Page 2*) with
@@ -76,7 +76,7 @@ the *Trash*, or both.
 **Group by** gathers the rows under a header per value, with the number
 of rows; expand or collapse each group. A resource that summarizes
 columns shows a totals row (a sum, an average, a minimum, a maximum or
-a count) over every record that matches, not just the page.
+a count) over every record that matches, not the page alone.
 
 ## Columns
 
@@ -257,7 +257,9 @@ edits asks first.
   whether rows **create new records**, **update existing records**, or
   **update or create**; the last two match each row by a key column:
   the ID or a unique field such as a SKU. Re-importing a corrected
-  export this way changes records instead of duplicating them. The
+  CSV export this way changes records instead of duplicating them: its
+  relation columns hold the related records' IDs, which the import
+  reads back, and an empty cell leaves the field as it is. The
   import runs as a background job; rows that fail come back as a file
   to fix and import again.
 

@@ -7,8 +7,6 @@ namespace App\Tests\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
 
@@ -53,6 +51,17 @@ final class RelationMembershipTest extends VectorTestCase
         } finally {
             $this->shop()->table('product_tag')->where('product_id', '=', $productId)->where('tag_id', '=', $extra)->delete();
         }
+    }
+
+    /** A many-to-many value in a record body holds at most the target's bulk limit, refused before any of it is read. */
+    public function testAManyToManyValueHoldsAtMostTheTargetsBulkLimit(): void
+    {
+        [$productId, $current] = $this->productWithFreeTag();
+
+        $errors = $this->client->patch("/vector/r/products/{$productId}", body: ['tags' => range(1, 1001)], headers: $this->realAdminHeaders())
+            ->assertStatus(422)->json()['errors'] ?? [];
+        self::assertSame([['tags'], 'too_many_entries'], [$errors[0]['path'] ?? null, $errors[0]['code'] ?? null]);
+        self::assertSame($current, $this->tagsOf($productId));
     }
 
     public function testThePolicyDecidesEachAttachAndDetach(): void
@@ -104,14 +113,6 @@ final class RelationMembershipTest extends VectorTestCase
     private function tagsOf(int $productId): array
     {
         return array_map('intval', array_column($this->shop()->table('product_tag')->select('tag_id')->where('product_id', '=', $productId)->get(), 'tag_id'));
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }
 

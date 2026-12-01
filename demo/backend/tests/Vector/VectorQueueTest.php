@@ -6,7 +6,6 @@ namespace App\Tests\Vector;
 
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Jobs\RunActionJob;
@@ -53,24 +52,25 @@ final class VectorQueueTest extends VectorTestCase
         self::assertSame('default', $queue->connection);
         self::assertSame('sql', $queue->type());
 
-        $mysql = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $mysql);
-        $ids = array_map(static fn (array $r): int => (int) $r['id'], (new Query($mysql))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get());
+        try {
+            $mysql = $this->link();
+            $ids = array_map(static fn (array $r): int => (int) $r['id'], (new Query($mysql))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get());
 
-        $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 0]], headers: $this->realAdminHeaders())
-            ->assertStatus(202)
-            ->assertJsonPath('type', 'job');
-        $this->client->get('/vector/schema', headers: $this->adminHeaders())->assertOk()->assertJsonPath('capabilities.queue', true);
+            $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 0]], headers: $this->realAdminHeaders())
+                ->assertStatus(202)
+                ->assertJsonPath('type', 'job');
+            $this->client->get('/vector/schema', headers: $this->adminHeaders())->assertOk()->assertJsonPath('capabilities.queue', true);
 
-        $rows = $this->queueTable()->table('kinetis_queue_jobs')->select('class', 'queue')->where('queue', '=', self::QUEUE)->get();
-        self::assertCount(1, $rows, "the job is in the SQL backend Vector built, on Vector's queue name");
-        self::assertSame(RunActionJob::class, $rows[0]['class']);
+            $rows = $this->shop()->table('kinetis_queue_jobs')->select('class', 'queue')->where('queue', '=', self::QUEUE)->get();
+            self::assertCount(1, $rows, "the job is in the SQL backend Vector built, on Vector's queue name");
+            self::assertSame(RunActionJob::class, $rows[0]['class']);
 
-        $appQueue = $this->app->get(QueueInterface::class);
-        self::assertInstanceOf(RecordingQueue::class, $appQueue);
-        self::assertSame([], $appQueue->pushed, "nothing reached the application's own queue");
-
-        $this->clear();
+            $appQueue = $this->app->get(QueueInterface::class);
+            self::assertInstanceOf(RecordingQueue::class, $appQueue);
+            self::assertSame([], $appQueue->pushed, "nothing reached the application's own queue");
+        } finally {
+            $this->clear();
+        }
     }
 
     public function testAMisconfiguredConnectionIsRefusedWithTheMissingKey(): void
@@ -124,17 +124,8 @@ final class VectorQueueTest extends VectorTestCase
         self::assertSame([['job' => RunActionJob::class, 'queue' => self::QUEUE, 'maxAttempts' => 1]], $appQueue->pushed);
     }
 
-    /** A builder on the default database, where the SQL backend keeps its table. */
-    private function queueTable(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
-    }
-
     private function clear(): void
     {
-        $this->queueTable()->table('kinetis_queue_jobs')->where('queue', '=', self::QUEUE)->delete();
+        $this->shop()->table('kinetis_queue_jobs')->where('queue', '=', self::QUEUE)->delete();
     }
 }

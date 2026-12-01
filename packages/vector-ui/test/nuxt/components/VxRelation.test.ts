@@ -77,7 +77,7 @@ describe('VxInputRelation', () => {
             fail = true
             await wrapper.findComponent({ name: 'VAutocomplete' }).vm.$emit('update:search', 'chair')
             await vi.waitFor(() => expect(wrapper.text()).toContain('Down.'), { timeout: 2000 })
-            await new Promise(resolve => setTimeout(resolve, 50))
+            await flushPromises()
 
             expect(unhandled).toEqual([])
             expect(wrapper.text()).toContain('Desk lamp')

@@ -94,7 +94,7 @@ final class AiCapabilitiesConfiguredTest extends AiTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '01', 'impersonator_id' => null, 'feature' => 'filters', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 60, 'output_tokens' => 40, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
 
         $spent = $this->client->get('/vector/schema', headers: $this->headers())->assertOk()->json()['capabilities']['ai'] ?? null;

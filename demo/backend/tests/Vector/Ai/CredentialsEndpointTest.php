@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector\Ai;
 
+use App\Auth\DemoActor;
+use Kinetis\Http\CurrentUserInterface;
+use Kinetis\VectorAi\Http\CredentialsController;
+use Nyholm\Psr7\ServerRequest;
+
 /**
  * GET, PUT and DELETE /vector/ai/credentials with VECTOR_AI_KEY set: a
- * key goes in, is stored sealed, and never comes back out.
+ * key goes in, is stored sealed, and never comes back out. Every answer
+ * is no-store from the controller itself, not only from the middleware.
  */
 final class CredentialsEndpointTest extends AiTestCase
 {
@@ -30,7 +36,7 @@ final class CredentialsEndpointTest extends AiTestCase
 
     public function testTheStatusNamesEveryProviderAndNeverAKey(): void
     {
-        $response = $this->client->get('/vector/ai/credentials', headers: $this->adminHeaders())->assertOk();
+        $response = $this->client->get('/vector/ai/credentials', headers: $this->adminHeaders())->assertOk()->assertHeader('Cache-Control', 'no-store');
         $status = $response->json();
         self::assertIsArray($status);
 
@@ -44,7 +50,7 @@ final class CredentialsEndpointTest extends AiTestCase
 
     public function testAStoredKeyIsSealedAndNeverReturned(): void
     {
-        $stored = $this->client->request('PUT', '/vector/ai/credentials/test-openai', body: ['key' => self::SECRET], headers: $this->adminHeaders())->assertOk();
+        $stored = $this->client->request('PUT', '/vector/ai/credentials/test-openai', body: ['key' => self::SECRET], headers: $this->adminHeaders())->assertOk()->assertHeader('Cache-Control', 'no-store');
         self::assertStringNotContainsString(self::SECRET, $stored->body());
         self::assertTrue($stored->json()['set'] ?? null);
         self::assertSame('1', $stored->json()['updatedBy'] ?? null);
@@ -65,7 +71,7 @@ final class CredentialsEndpointTest extends AiTestCase
         self::assertStringNotContainsString(self::SECRET, (string) $row['ciphertext'], 'stored sealed, not in plain text');
         self::assertSame(24, strlen((string) base64_decode((string) $row['nonce'], true)));
 
-        $this->client->delete('/vector/ai/credentials/test-openai', headers: $this->adminHeaders())->assertOk()->assertJsonPath('set', false);
+        $this->client->delete('/vector/ai/credentials/test-openai', headers: $this->adminHeaders())->assertOk()->assertHeader('Cache-Control', 'no-store')->assertJsonPath('set', false);
         self::assertNull($this->vectorQuery()->table('vector_ai_credentials')->where('provider', '=', 'test-openai')->first());
     }
 
@@ -154,6 +160,27 @@ final class CredentialsEndpointTest extends AiTestCase
         $this->client->request('PUT', '/vector/ai/credentials/test-openai', body: ['key' => ''], headers: $this->adminHeaders())->assertValidationError('key');
         $this->client->request('PUT', '/vector/ai/credentials/test-openai', body: ['key' => "two\nlines"], headers: $this->adminHeaders())->assertValidationError('key');
         self::assertNull($this->vectorQuery()->table('vector_ai_credentials')->where('provider', '=', 'test-openai')->first());
+    }
+
+    public function testEveryAnswerIsNoStoreFromTheControllerItself(): void
+    {
+        $scope = $this->app->createRequestScope();
+
+        try {
+            $scope->instance(CurrentUserInterface::class, new DemoActor(1, 'Admin', true));
+            $controller = $scope->get(CredentialsController::class);
+            self::assertInstanceOf(CredentialsController::class, $controller);
+
+            $stored = $controller->store('test-openai', new ServerRequest('PUT', '/vector/ai/credentials/test-openai', [], (string) json_encode(['key' => self::SECRET])));
+            $removed = $controller->destroy('test-openai');
+            $listed = $controller->index();
+        } finally {
+            $scope->dispose();
+        }
+
+        self::assertSame('no-store', $listed->getHeaderLine('Cache-Control'));
+        self::assertSame('no-store', $stored->getHeaderLine('Cache-Control'));
+        self::assertSame('no-store', $removed->getHeaderLine('Cache-Control'));
     }
 
     public function testOnlyTheAdminGroupReachesIt(): void

@@ -5,16 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Product;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
@@ -36,8 +29,6 @@ final class MenuBadgesTest extends VectorTestCase
     use InteractsWithVector;
 
     private BadgePolicy $policy;
-
-    private ?EntityManager $supportManager = null;
 
     protected function registerTestDoubles(AppScope $app, Config $config): void
     {
@@ -71,7 +62,7 @@ final class MenuBadgesTest extends VectorTestCase
 
     public function testABadgeFiltersWhatTheListCanFilter(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $unfilterable = new #[Resource(Product::class, slug: 'badge-products')] class extends VectorResource {
             public function fields(): array
             {
@@ -103,32 +94,6 @@ final class MenuBadgesTest extends VectorTestCase
                 self::assertStringContainsString($message, $e->getMessage());
             }
         }
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }
 

@@ -102,6 +102,16 @@ final readonly class Document
         [$nodes, $marks] = $this->schema($features);
         $violations = [];
         $count = 0;
+
+        // a document may repeat one image thousands of times: each key is asked about once
+        if ($imageAllowed !== null) {
+            $asked = [];
+            $ask = $imageAllowed;
+            $imageAllowed = static function (string $src) use ($ask, &$asked): bool {
+                return $asked[$src] ??= $ask($src);
+            };
+        }
+
         $this->walk($doc, [], 0, $nodes, $marks, $imageAllowed, $violations, $count);
 
         if ($count > self::MAX_NODES) {
@@ -223,7 +233,8 @@ final readonly class Document
         $doc = json_decode($json, true);
 
         if (!is_array($doc)) {
-            return trim(strip_tags($json)) === ''; // stored HTML
+            // stored HTML: an image, a rule or a table is content without text, as in a document
+            return trim(strip_tags($json, ['img', 'hr', 'table'])) === '';
         }
 
         $empty = static function (mixed $node) use (&$empty): bool {
@@ -408,12 +419,6 @@ final readonly class Document
         $walk($doc);
 
         return array_values(array_unique($keys));
-    }
-
-    /** Whether $feature is one a field may name: built in, or added with extend(). */
-    public function knows(string $feature): bool
-    {
-        return in_array($feature, self::FEATURES, true) || array_any($this->extensions, static fn (NodeSpec $spec): bool => $spec->name === $feature);
     }
 
     /**

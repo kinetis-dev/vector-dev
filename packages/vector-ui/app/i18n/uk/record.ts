@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(від його імені діяв {impersonator})',
         noChanges: 'Змін полів не зафіксовано.',
         empty: 'Змін не зафіксовано.',
+        everyChange: 'Усі зміни на сторінці аудиту',
         revert: 'Відкотити',
         revertLabel: 'Відкотити цю зміну',
         revertTitle: 'Відкотити цю зміну?',

@@ -5,12 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Support\Ticket;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\BelongsTo;
@@ -29,8 +23,6 @@ use App\Vector\Support\TeamResource;
 final class DependentChoicesTest extends VectorTestCase
 {
     use InteractsWithVector;
-
-    private ?EntityManager $supportManager = null;
 
     public function testTheRelationPublishesWhatItDependsOn(): void
     {
@@ -87,7 +79,7 @@ final class DependentChoicesTest extends VectorTestCase
 
     public function testADependencyNamesAFieldOfTheFormAndAPropertyOfTheTarget(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $noField = new #[Resource(Ticket::class, slug: 'dependent-tickets')] class extends VectorResource {
             public function fields(): array
             {
@@ -120,23 +112,5 @@ final class DependentChoicesTest extends VectorTestCase
         $outside = array_values(array_filter($agents, static fn (array $a): bool => (int) $a['team_id'] !== $team))[0];
 
         return [$team, $members, (int) $outside['id'], (int) $outside['team_id']];
-    }
-
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

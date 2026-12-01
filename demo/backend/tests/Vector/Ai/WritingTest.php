@@ -242,7 +242,7 @@ final class WritingTest extends WritingTestCase
         $this->vectorQuery()->table('vector_ai_usage')->insert([
             'actor_id' => self::ACTOR_PREFIX . '04', 'impersonator_id' => null, 'feature' => 'writing', 'provider' => 'test-fake', 'model' => 'fake',
             'input_tokens' => 60, 'output_tokens' => 40, 'duration_ms' => 1, 'tool_calls' => 0, 'outcome' => 'answered',
-            'created_at' => gmdate('Y-m-d H:i:s.000000'),
+            'created_at' => self::USED_AT,
         ]);
 
         $response = $this->write('orders', 'notes', ['operation' => 'shorten', 'text' => self::NOTES], 4)->assertStatus(429);

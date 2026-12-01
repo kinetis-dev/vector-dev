@@ -34,7 +34,7 @@ final class ImportRowMapperTest extends TestCase
 
         $payload = (new RowMapper($converter, $this->depth()))->payload($agents, $mapping, ['Joined' => '2026-03-04', 'Seen' => '2026-03-04T10:30:00+02:00', 'Active' => 'yes', 'Name' => 'Ada']);
 
-        // a date-only cell once came out as a Date object, which the writer refused: "must be a date as YYYY-MM-DD."
+        // a date-only cell maps to the YYYY-MM-DD text the writer takes, which converts back to the Date its property holds
         $joined = $converter->convert($agents->fields()['joinedOn'], $payload['joinedOn']);
         self::assertInstanceOf(Date::class, $joined, 'a date-only cell converts again as the Date its property holds');
         self::assertSame('2026-03-04', (string) $joined);

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Files\FilePruner;
 use Kinetis\Vector\Files\VectorStorage;
 
@@ -220,14 +218,21 @@ final class FilePruneTest extends VectorTestCase
      */
     private function pruneBefore(int $cutoff, bool $dryRun, ?int $now = null): array
     {
-        $pruner = $this->app->createRequestScope()->get(FilePruner::class);
-        self::assertInstanceOf(FilePruner::class, $pruner);
-        /** @var list<string> $told */
-        $told = [];
+        $scope = $this->app->createRequestScope();
 
-        $count = $pruner->prune(($now ?? time()) - $cutoff, $dryRun, static function (string $key) use (&$told): void {
-            $told[] = $key;
-        });
+        try {
+            $pruner = $scope->get(FilePruner::class);
+            self::assertInstanceOf(FilePruner::class, $pruner);
+            /** @var list<string> $told */
+            $told = [];
+
+            $count = $pruner->prune(($now ?? time()) - $cutoff, $dryRun, static function (string $key) use (&$told): void {
+                $told[] = $key;
+            });
+        } finally {
+            $scope->dispose();
+        }
+
         sort($told);
 
         return [$count, $told];
@@ -284,13 +289,5 @@ final class FilePruneTest extends VectorTestCase
         self::assertInstanceOf(VectorStorage::class, $storage);
 
         return $storage->filesystem();
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

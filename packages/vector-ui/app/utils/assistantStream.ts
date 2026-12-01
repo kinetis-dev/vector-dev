@@ -1,4 +1,4 @@
-// The Vercel AI SDK data-stream protocol as POST /vector/ai/assistant
+// The UI message stream protocol as POST /vector/ai/assistant
 // writes it: Server-Sent Events, each `data: {"type": ..., ...}` and a
 // blank line. Chunks arrive cut anywhere, a frame across two of them
 // included; a frame that is not a JSON object with a string `type` is

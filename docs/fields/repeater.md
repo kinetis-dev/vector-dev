@@ -91,9 +91,10 @@ row collides with is reported at that row, and two rows sending the same
 value for a child field marked `unique()` are refused at the later row
 before anything is written.
 
-The child resource must live on the same connection as the parent:
-the compiler refuses a relationship repeater across connections, since
-its save is one transaction. It also refuses a relation that is not an
+The child resource must live on the same connection as the parent,
+since its save is one transaction; the ORM already refuses a
+relationship across two connections. The compiler refuses a relation
+that is not an
 owned has-many, a soft-deleting child, a child field a new row requires
 left out of `fields()`, a row holding another repeater, and conditions
 on the repeater. A repeater is never sorted, grouped, filtered, searched,

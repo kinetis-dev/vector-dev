@@ -14,7 +14,7 @@ function toggle(key: string, on: boolean | null) {
 </script>
 
 <template>
-    <v-input :error-messages="errorMessages" :hint="field.help ?? undefined" :persistent-hint="!!field.help" :disabled="props.disabled">
+    <v-input :model-value="model" :rules="rules" :error-messages="errorMessages" :hint="field.help ?? undefined" :persistent-hint="!!field.help" :disabled="props.disabled">
         <fieldset class="vx-fieldset" :data-flag-group="field.name">
             <legend class="text-body-2 text-medium-emphasis">{{ field.label }}</legend>
             <div class="d-flex flex-wrap column-gap-4">

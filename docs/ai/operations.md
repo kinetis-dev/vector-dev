@@ -33,8 +33,7 @@ send, the first byte and the last, a stream's included; the byte ceiling
 `VECTOR_AI_MAX_RESPONSE_BYTES`; and at most
 `VECTOR_AI_MAX_OUTPUT_TOKENS` tokens of answer. A plain-language filter,
 asked for while someone waits, gets 30 seconds, or `VECTOR_AI_TIMEOUT`
-when shorter, and is not retried. A Bedrock call keeps its signing
-client's bound.
+when shorter, and is not retried.
 
 ### Assistant call billing
 
@@ -118,9 +117,8 @@ and how it ended, with the failure's category and status. A failed run
 is a **warning** when the provider failed, and an **error** when the run
 did: category `error` for a bug, `runaway_tools` for a model calling
 past its budget. The line carries the exception's class, file and line,
-never its message, which can quote data; only under
-`APP_ENV=development` are the message (`exception_message`) and the
-exception attached.
+never its message, which can quote data, and never the exception
+itself, whose request carries the provider's key, in any environment.
 
 Each approval decision is one log line: the actor, impersonator,
 approval id, tool and outcome, never the arguments, the result or an
@@ -140,8 +138,8 @@ with the unknown-outcome error ({ref}`ai-approvals`), every proposal
 still `executing` ten minutes (`ApprovalStore::EXECUTING_MINUTES`) after
 approval, never running it; deletes proposals decided (executed,
 rejected, expired or failed) more than `--days` days ago; and deletes
-the rewrite rows of ended bulk runs (below). The demo's `scheduler`
-service runs it hourly after `vector:jobs:reap` ({doc}`/demo`). The
+the rewrite rows of ended bulk runs (below), when it runs: its schedule
+is in {ref}`ai-bulk-retention`. The
 approval endpoints apply expiry and the stale-executing rule themselves,
 whether or not it has run.
 
@@ -154,8 +152,8 @@ after `finish()` returns, so a failed save loses no proposal. The sweep
 deletes the rows of every job no longer queued or running: done (marked
 in the write that saves the file), failed, or marked failed as stalled
 by `vector:jobs:reap`. A job whose worker died stays `running` until the
-reap marks it, so schedule **`vector:jobs:reap` before
-`vector-ai:approvals:prune`**, or a dead run's rows are never deleted.
+reap marks it, so schedule `vector-ai:approvals:prune` hourly and
+**`vector:jobs:reap` before it**, or a dead run's rows are never deleted.
 
 Until then the texts are kept twice, in the rows and in the CSV on the
 job row. Vector does not re-run a failed job, so the rows let an

@@ -16,9 +16,8 @@ use Kinetis\QueryBuilder\Query;
  * what changed, `{field: {from, to}}` on an update, every value on a
  * create (each value as the record serialized it, a JSON object a
  * stdClass when read back), and who did it, impersonator included, and
- * the channel it came through (ActorContext::$origin) when that was not
- * the admin's own hand. A null origin is not written, so an installation that has not
- * yet added the `origin` column keeps recording its own writes.
+ * the channel it came through (ActorContext::$origin), null for the
+ * admin's own hand.
  *
  * The changes nest as deep as a JSON column of Vector's connection
  * stores (VectorDatabase::jsonDepth()), which is JsonDepth::AUDIT_LEVELS
@@ -62,7 +61,8 @@ final readonly class AuditStore
                 'event' => $event,
                 'changes' => $encoded,
                 'created_at' => $now,
-            ] + ($origin === null ? [] : ['origin' => $origin]);
+                'origin' => $origin,
+            ];
         }
 
         if ($rows !== []) {
@@ -100,17 +100,22 @@ final readonly class AuditStore
         return json_encode($changes, JSON_THROW_ON_ERROR, $depth);
     }
 
-    /** @return list<AuditRow> newest first */
+    /**
+     * A record's latest $limit entries, newest first, and whether older
+     * ones exist, which the audit page pages through.
+     *
+     * @return array{entries: list<AuditRow>, hasMore: bool}
+     */
     public function trail(string $resource, string $recordId, int $limit = 100): array
     {
         $rows = $this->query()->table('vector_audit')
             ->where('resource', '=', $resource)
             ->where('record_id', '=', $recordId)
             ->orderBy('id', 'DESC')
-            ->limit($limit)
+            ->limit($limit + 1)
             ->get();
 
-        return array_map($this->entry(...), $rows);
+        return ['entries' => array_map($this->entry(...), array_slice($rows, 0, $limit)), 'hasMore' => count($rows) > $limit];
     }
 
     /**
@@ -164,13 +169,14 @@ final readonly class AuditStore
      * Deletes up to $batch of the oldest entries recorded before $before
      * (a stored created_at), in two short statements, and answers how
      * many went: `vector:audit:prune` calls it until fewer than $batch
-     * go, so no statement holds its locks for long.
+     * go, so no statement holds its locks for long. Entries recorded at
+     * the same moment go lowest id first, the order they were written in.
      */
     public function pruneBatch(string $before, int $batch): int
     {
         $ids = array_map(
             static fn (array $row): int => (int) $row['id'],
-            $this->query()->table('vector_audit')->select('id')->where('created_at', '<', $before)->orderBy('created_at', 'ASC')->limit($batch)->get(),
+            $this->query()->table('vector_audit')->select('id')->where('created_at', '<', $before)->orderBy('created_at', 'ASC')->orderBy('id', 'ASC')->limit($batch)->get(),
         );
 
         return $ids === [] ? 0 : $this->query()->table('vector_audit')->whereIn('id', $ids)->delete();
@@ -217,7 +223,7 @@ final readonly class AuditStore
             'actorId' => (string) $row['actor_id'],
             'impersonatorId' => $row['impersonator_id'] === null ? null : (string) $row['impersonator_id'],
             // absent where the column has not been added yet
-            'origin' => isset($row['origin']) ? (string) $row['origin'] : null,
+            'origin' => $row['origin'] === null ? null : (string) $row['origin'],
             'changes' => $changes,
             'createdAt' => (new DateTimeImmutable((string) $row['created_at'], new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.v\Z'),
         ];

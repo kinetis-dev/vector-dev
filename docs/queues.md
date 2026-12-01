@@ -1,6 +1,6 @@
 # Queue dashboard
 
-Vector has a queue dashboard, in the spirit of Laravel Horizon. It shows
+Vector has a queue dashboard. It shows
 the size of each queue and, with `kinetis/queue-failed-jobs`, the jobs
 the worker gave up on, which can be browsed, retried, forgotten and
 pruned. It can clear queues, and it records per-minute throughput,
@@ -25,7 +25,7 @@ own, per user:
   endpoint answers `404`, as a path no route matches does.
 - **Failed jobs** are part of it when, on top of that,
   [`kinetis/queue-failed-jobs`](https://github.com/kinetis-dev/queue-failed-jobs)
-  1.1 or later is installed, which binds its store and retrier:
+  1.2.1 or later is installed, which binds its store and retrier:
 
   ```console
   composer require kinetis/queue-failed-jobs
@@ -48,8 +48,8 @@ The metrics live in `vector_queue_metrics`, one of Vector's own tables,
 on Vector's own connection (`VECTOR_DB_CONNECTION`, the default
 connection when unset) beside `vector_jobs` and the rest.
 `vendor/bin/kinetis vector:install` publishes its migration with the
-others ({doc}`getting-started`); run it again after upgrading, then
-`vendor/bin/kinetis migrate`. On MySQL it needs **8.0.19 or later**:
+others ({doc}`getting-started`); after an upgrade, follow
+[Upgrading](deployment.md#upgrading). On MySQL it needs **8.0.19 or later**:
 every write is one `INSERT … AS incoming ON DUPLICATE KEY UPDATE`, and
 the row alias arrived in 8.0.19. Postgres uses
 `INSERT … ON CONFLICT … DO UPDATE`.
@@ -167,6 +167,7 @@ final readonly class AdminQueuePolicy implements QueueDashboardPolicyInterface
 $app->instance(QueueDashboardPolicyInterface::class, new AdminQueuePolicy());
 ```
 
+(policy-state)=
 One instance answers every request a worker handles, so a policy holds
 no request state. The demo's `App\Auth\DemoQueueDashboardPolicy` lets
 admins mutate ({doc}`demo`).
@@ -315,8 +316,7 @@ The answer has `buckets` (one per minute, zero-filled), and `queues` and
 average and longest duration in milliseconds, and `lastProcessedAt`.
 
 Nothing prunes the table on its own. Run the prune command from your
-scheduler, such as cron or a scheduled container task. Kinetis does not
-schedule commands itself:
+scheduler ({ref}`scheduling <scheduling>`):
 
 ```console
 vendor/bin/kinetis vector:queues:prune-metrics --days=7

@@ -62,7 +62,9 @@ concurrency:
 jobs:
   plan:
     name: Decide what this round publishes
+    if: github.repository == 'kinetis-dev/vector-dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       source: ${{ steps.plan.outputs.source }}
       dry_run: ${{ steps.plan.outputs.dry_run }}
@@ -73,13 +75,13 @@ jobs:
       ui_version: ${{ steps.plan.outputs.ui_version }}
       ui_publish: ${{ steps.plan.outputs.ui_publish }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # origin/main, for the check that the source is on it.
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 
@@ -104,16 +106,17 @@ jobs:
     needs: plan
     if: needs.plan.outputs.dry_run == 'true' && needs.plan.outputs.ui_publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.source }}
           persist-credentials: false
 
       # pnpm's version comes from package.json's packageManager field.
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 
@@ -143,6 +146,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.dry_run != 'true' && needs.plan.outputs.ui_publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Restricted to the main branch in the repository's settings; npm's
     # trusted publisher names this workflow and this environment.
     environment: npm-release
@@ -152,15 +156,15 @@ jobs:
       # publish credential, and signs the provenance with.
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.source }}
           persist-credentials: false
 
       # pnpm's version comes from package.json's packageManager field.
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 
@@ -220,6 +224,7 @@ jobs:
       && (needs.npm-dry-run.result == 'success' || needs.npm-dry-run.result == 'skipped')
       && (needs.npm-publish.result == 'success' || needs.npm-publish.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       # One mirror at a time, in the manifest's order (kinetis/vector
       # first, which any other Composer product would require), and one mirror's
@@ -230,7 +235,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.mirrors) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.source }}
           # git subtree split walks the whole history of the product's path.
@@ -241,7 +246,7 @@ jobs:
           # scripts/release.mjs gives the push alone.
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 

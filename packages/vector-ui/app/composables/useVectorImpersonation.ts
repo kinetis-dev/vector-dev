@@ -6,7 +6,6 @@
 export function useVectorImpersonation() {
     const api = useVectorApi()
     const auth = useVectorAuthStore()
-    const runtime = useVectorRuntime()
     const { load } = useVectorSchema()
     const impersonator = useState<{ id: number | string, name: string | null } | null>('vector.impersonator', () => null)
 
@@ -57,10 +56,10 @@ export function useVectorImpersonation() {
         await apply(await api<Swap>('/vector/impersonate', { method: 'DELETE' }))
     }
 
-    /** Reads who is impersonating from /vector/me; null when nobody. */
+    /** Reads who is impersonating from /vector/me; null when nobody. The API answers the id only, so the name stays null. */
     async function refresh() {
         const me = await api<{ impersonator: number | string | null }>('/vector/me')
-        impersonator.value = me.impersonator === null ? null : { id: me.impersonator, name: runtime.user && 'impersonatorName' in runtime.user ? String((runtime.user as { impersonatorName?: string }).impersonatorName ?? '') : null }
+        impersonator.value = me.impersonator === null ? null : { id: me.impersonator, name: null }
     }
 
     return { impersonator, start, stop, refresh }

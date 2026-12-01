@@ -134,6 +134,12 @@ final class TicketResource extends VectorResource
      * status on the board, after the last ticket there, so no two tickets
      * of a status share a position and a drop renumbers no more cards than
      * it has to. A position above 0 that the form was given is kept.
+     *
+     * Not race-safe: Vector calls beforeCreate() before its flush, on the
+     * request's manager, which no transaction is bound to, so the max()
+     * runs on its own and a row lock would be released as soon as it was
+     * taken. Two tickets created in one status at the same moment can get
+     * the same position.
      */
     #[\Override]
     public function beforeCreate(object $entity, WriteContext $context): void

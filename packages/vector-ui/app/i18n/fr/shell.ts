@@ -6,6 +6,7 @@ export default {
     signOut: 'Se déconnecter',
     toggleNavigation: 'Afficher/masquer la navigation',
     toggleTheme: 'Changer de thème',
+    searchShortcut: 'Ctrl+K',
     language: 'Langue : {name}',
     languageFailed: 'La langue n’a pas pu être enregistrée : {error}',
     unsupportedDescriptor: 'L’API publie la version {version} du descripteur ; cette administration lit la version {supported}. {remedy}',

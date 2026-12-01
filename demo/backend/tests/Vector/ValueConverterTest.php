@@ -49,8 +49,9 @@ final class ValueConverterTest extends TestCase
     }
 
     /**
-     * The shape check is split into a few simpler patterns; these pin the
-     * strings the single pattern before it accepted and refused.
+     * An instant is an ISO 8601 date, or a date and a time with optional
+     * seconds and fraction, either with an optional offset: these pin the
+     * strings that are and are not one.
      */
     public function testAnInstantIsAnIso8601DateOrDateTime(): void
     {
@@ -89,8 +90,8 @@ final class ValueConverterTest extends TestCase
     /**
      * A select on an enum property: a query string matches an option by
      * its text, a JSON body must send the option's own JSON type, and the
-     * entity receives the enum case. A value of the other backing type
-     * once answered 500 instead of refusing it.
+     * entity receives the enum case. A value of the other backing type is
+     * refused, never an error of the server's.
      */
     public function testASelectValueOfEitherBackingIsAChoiceOrARefusal(): void
     {

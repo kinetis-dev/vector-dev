@@ -48,6 +48,11 @@ final class Agent
         $this->updatedAt = $now;
     }
 
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+
     public function team(): Team
     {
         return $this->team;

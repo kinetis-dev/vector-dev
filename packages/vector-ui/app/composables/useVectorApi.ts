@@ -115,10 +115,14 @@ export function useVectorApi(): $Fetch {
     }
 }
 
-/** The message a failed request should show, from either Kinetis error shape: `error`, or problem+json's `detail`, then its `title`. */
+/**
+ * The message a failed request should show, from either Kinetis error
+ * shape: `error`, or problem+json's `detail`, then its `title`. Any other
+ * failure (an HTML error page, a gateway, no answer at all) reads as the
+ * translated "rejected" sentence, never the client's own error text.
+ */
 export function vectorErrorMessage(error: unknown): string {
-    const failure = error as { data?: { error?: string, detail?: string, title?: string }, message?: string } | null
-    const data = failure?.data
+    const data = (error as { data?: { error?: string, detail?: string, title?: string } } | null)?.data
 
     if (data && typeof data === 'object') {
         if (typeof data.error === 'string') return data.error
@@ -126,5 +130,5 @@ export function vectorErrorMessage(error: unknown): string {
         if (typeof data.title === 'string') return data.title
     }
 
-    return typeof failure?.message === 'string' ? failure.message : String(error)
+    return vt('common.serverRejected')
 }

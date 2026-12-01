@@ -22,4 +22,9 @@ final class Label
         $this->name = $name;
         $this->color = $color;
     }
+
+    public function id(): ?int
+    {
+        return $this->id;
+    }
 }

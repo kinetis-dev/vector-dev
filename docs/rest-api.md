@@ -31,11 +31,11 @@ application).
 | `GET /vector/r/{resource}/{id}/{relation}` | A page of a collection's records. |
 | `GET /vector/r/{resource}/{id}/{field}/rows` | A relationship repeater's current rows, in their order. |
 | `POST /vector/r/{resource}/{id}/{relation}/attach`, `…/detach` | `{"ids": [...]}` on a many-to-many. |
-| `GET /vector/r/{resource}/fields/{field}/options?q=` | Choices for a relation input, each `{id, label}` plus the target's `subtitle` and `image` field when it declares them; `ids=` resolves known ones, `depends[field]=` narrows a dependent choice. |
+| `GET /vector/r/{resource}/fields/{field}/options?q=` | Choices for a relation input, each `{id, label}` plus the target's `subtitle` and `image` field when it declares them; `ids=` resolves known ones, up to the target's `bulkLimit()` (more is a `422`), `depends[field]=` narrows a dependent choice. |
 | `POST /vector/r/{resource}/fields/{field}/upload` | Stores one file (multipart `file`, and `record`, the id of the record being edited); answers `{key, name, size, type}`. Needs create permission, or update permission on `record` ({doc}`files`). |
 | `GET /vector/r/{resource}/{id}/files/{field}` | The record's stored file. |
 | `GET /vector/audit` | The audit across resources, cursor-paged, where the application's audit policy lets this user browse it ([below](#the-audit)). |
-| `GET /vector/r/{resource}/{id}/audit` | The record's audit: its newest 100 entries ({doc}`audit`). |
+| `GET /vector/r/{resource}/{id}/audit` | The record's audit: its newest 100 entries, and `hasMore` when older ones exist, which `GET /vector/audit` pages through ({doc}`audit`). |
 | `POST /vector/r/{resource}/{id}/audit/{entry}/revert` | Reverts one update; `409` when a field changed since. |
 | `GET /vector/r/{resource}/widgets/{widget}?range=` | A resource widget's data. |
 | `POST /vector/r/{resource}/import/preview`, `…/import` | CSV import: a preview with a suggested mapping, then the queued import. |
@@ -175,7 +175,10 @@ it, else `422` on `format`. A CSV up to `exportLimit()` answers the
 file; a larger one, and every XLSX, answers `202 {type: "job", jobId}`,
 and the file is the job's download (`text/csv; charset=utf-8` or
 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`).
-An export writes exactly the columns named. See {doc}`jobs`.
+An export writes exactly the columns named, in the list's `sort` (by
+key without one). A CSV writes each cell as an import reads it back: a
+belongsTo as the related record's key, a many-to-many as the keys it
+holds, `a|b|c`. An XLSX shows a relation's label. See {doc}`jobs`.
 
 ## Import
 
@@ -192,7 +195,9 @@ An export writes exactly the columns named. See {doc}`jobs`.
 `unique: true`, and must be mapped. The mapping may name what the mode
 writes: the `create` view's fields, the `update` view's, or either for
 `upsert` (a row is then refused, per row, a field its own path does not
-take). The key itself is matched by and never written by an update. Each
+take). The key itself is matched by and never written by an update. An
+empty cell is left out of the row's body, so an update keeps that
+field's value, a many-to-many's members included. Each
 match is one indexed lookup through the resource's `scope()`, excluding
 trashed records, and each write goes through the writer, so rules, the
 `create` or `update` policy, hooks and audit apply per row. The job's

@@ -43,7 +43,8 @@ abstract class AssistantTestCase extends FiltersTestCase
         $request = new ServerRequest('POST', '/vector/ai/assistant', ['Content-Type' => 'application/json', 'Accept' => 'text/event-stream', ...$this->aiHeaders($actor), ...$headers]);
         $request = $request->withBody(Stream::create($raw ?? json_encode($body, JSON_THROW_ON_ERROR)));
 
-        // the test client's own kernel: its TestResponse hides a stream's emitter, which this reads
+        // the test client's own kernel, read through reflection: the framework's TestResponse has no
+        // accessor for a streamed body, so a stream's emitter is reached here until it has one
         $kernel = (new \ReflectionProperty(TestClient::class, 'kernel'))->getValue($this->client);
         self::assertInstanceOf(Kernel::class, $kernel);
         $response = $kernel->handle($request);
@@ -157,11 +158,5 @@ abstract class AssistantTestCase extends FiltersTestCase
     protected static function rounds(array $rounds, string $answer): array
     {
         return [...array_map(static fn (array $calls): array => ['toolCalls' => $calls], $rounds), ['text' => $answer]];
-    }
-
-    /** @return list<array<string, mixed>> this actor's usage rows, oldest first */
-    protected function usageRows(int $actor): array
-    {
-        return $this->vectorQuery()->table('vector_ai_usage')->where('actor_id', '=', self::ACTOR_PREFIX . str_pad((string) $actor, 2, '0', STR_PAD_LEFT))->orderBy('id', 'ASC')->get();
     }
 }

@@ -20,22 +20,8 @@
     // are those of a whole run. That split derives its second config
     // from the "mutators" line below, so keep that line as it is.
     //
-    // Measured 2026-10-20 (CI's four shards together, four threads each,
-    // this config's 60 s timeout): 1570 mutants, 1482 killed, 1 syntax
-    // error, 2 timed out, 0 not covered, MSI and covered MSI 94.6%
-    // (mutation coverage 100%), matching a local run. The floors sit
-    // about two points under it. The 68% measured 2026-10-06 was inflated:
-    // mutants that let a refused bulk delete through emptied the
-    // worker's order lines, and every later mutant there counted as
-    // killed.
-    //
-    // Measured 2026-10-21, the "ListRequest and the other compilers"
-    // shard alone (four threads, local): 643 mutants, 625 killed, 1
-    // syntax error, 0 timed out, 17 escaped, covered MSI 97.4%. Its 5
-    // XlsxWriter escapes are equivalent or out of reach without a seam:
-    // available() with openspout and zip both present, the read-back
-    // failure after a successful close, array_pad to 3, the cast of a
-    // string to string, and the float cast of a numeric string.
+    // The floors sit a little under the measured MSI of a whole run. Raise
+    // them when the tests improve; never lower them to make a run pass.
     "$schema": "vendor/infection/infection/resources/schema.json",
     "source": {
         "directories": ["../../packages/vector/src/Registry", "../../packages/vector/src/Query"],

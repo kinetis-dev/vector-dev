@@ -85,8 +85,8 @@ such as Bedrock refuses a conversation that opens with the assistant.
 (ai-assistant-stream)=
 ### The answer stream
 
-The answer streams as Server-Sent Events in the Vercel AI SDK
-data-stream protocol (`x-vercel-ai-ui-message-stream: v1`), one
+The answer streams as Server-Sent Events in the data-stream protocol
+the admin reads (`x-vercel-ai-ui-message-stream: v1`), one
 `data: {"type": …}` frame per event:
 
 | Frames | Sent for |
@@ -248,11 +248,10 @@ Each chunk declares the records it proposed for ({doc}`/actions`): only
 those get an `action:<name>` audit entry, and the job's `affected`
 counts proposals.
 
-**Chunk redelivery.** Vector delivers a chunk at least once
-({doc}`/jobs`), so each record's outcome (the text, or why it was left
-out) is written to `vector_ai_rewrites` as soon as it is known, unique
-on (job, record), and looked up before each call: a redelivered chunk
-calls no provider for a record already done. The CSV is built from
+**Chunk outcomes.** Each record's outcome (the text, or why it was
+left out) is written to `vector_ai_rewrites` as soon as it is known,
+unique on (job, record), and looked up before each call ({doc}`/jobs`),
+so a chunk calls no provider for a record already done. The CSV is built from
 those rows once, after the last chunk (`VectorAction::finish()`), so it
 holds each record once.
 

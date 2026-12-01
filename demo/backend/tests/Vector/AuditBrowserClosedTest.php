@@ -33,12 +33,9 @@ final class AuditBrowserClosedTest extends AuditTestCase
         $this->client->get('/vector/audit', query: ['record' => '1'], headers: $h)->assertStatus(403);
         $this->client->get('/vector/schema', headers: $h)->assertOk()->assertJsonPath('capabilities.audit', false);
 
-        $mcp = [...$h, 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'vector_audit', 'arguments' => (object) ['actor' => $this->actor]]], JSON_THROW_ON_ERROR);
-        $result = $this->client->raw('POST', '/mcp', $body, $mcp)->assertOk()->json();
-        self::assertIsArray($result);
-        self::assertTrue($result['result']['isError']);
-        self::assertStringContainsString('may not browse the audit', $result['result']['content'][0]['text']);
+        $result = $this->mcpCall('vector_audit', ['actor' => $this->actor], $h);
+        self::assertTrue($result['isError']);
+        self::assertStringContainsString('may not browse the audit', $result['content'][0]['text']);
 
         $trail = $this->client->get('/vector/r/tags/' . $this->tags()[0] . '/audit', headers: $h)->assertOk()->json();
         self::assertIsArray($trail);

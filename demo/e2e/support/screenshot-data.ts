@@ -9,7 +9,9 @@ import { expect, type Api } from './fixtures'
  *
  * Each step looks first and writes only what is missing, so running it
  * again adds nothing: no second view, no longer audit trail, no more jobs.
- * `demo:seed --fresh` takes it all away again.
+ * `demo:seed --fresh` takes it all away again: it empties Vector's audit
+ * trail, saved views, jobs and notifications (and the rest docs/demo.md's
+ * Seed data lists).
  */
 export async function prepareScreenshotData(api: Api): Promise<void> {
     await audit(api)

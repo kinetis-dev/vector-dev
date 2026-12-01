@@ -7,7 +7,6 @@ namespace App\Tests\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\QueryBuilder\Query;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Vector\Actions\ActionRequest;
 use Kinetis\Vector\Actions\ActionResponse;
 use Kinetis\Vector\Actions\VectorAction;
@@ -37,8 +36,7 @@ final class QueuedActionChunkScopeTest extends VectorTestCase
 
     public function testACacheFilledDuringOneChunkIsNotSeenInTheNext(): void
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
+        $link = $this->link();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], (new Query($link))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(5)->get());
 
         $queued = $this->client->post('/vector/r/products/actions/remembers-a-chunk', body: ['ids' => $ids], headers: $this->realAdminHeaders())

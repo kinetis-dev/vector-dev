@@ -7,7 +7,6 @@ namespace Kinetis\VectorAi\Console;
 use Kinetis\Console\Attributes\Command;
 use Kinetis\Console\CommandArguments;
 use Kinetis\Console\Output;
-use Kinetis\Vector\Store\JobStore;
 use Kinetis\VectorAi\Actions\RewriteStore;
 use Kinetis\VectorAi\Approvals\ApprovalStore;
 
@@ -40,7 +39,6 @@ final readonly class PruneApprovalsCommand
         private ApprovalStore $approvals,
         private Output $output,
         private RewriteStore $rewrites,
-        private JobStore $jobs,
     ) {}
 
     #[Command('vector-ai:approvals:prune', description: 'Expires stale assistant proposals, fails those whose execution never finished, deletes those decided more than --days=<n> (30) ago, and the rewrite proposal rows of jobs that ended.')]
@@ -59,7 +57,7 @@ final readonly class PruneApprovalsCommand
         $failed = $this->approvals->failStale(ApprovalStore::staleBefore());
         $deleted = $this->approvals->deleteDecidedBefore($now->modify("-{$days} days"));
         $this->output->line("Expired {$expired} pending approval(s); failed {$failed} unfinished approval(s); deleted {$deleted} decided approval(s) older than {$days} day(s).");
-        $leftover = $this->rewrites->deleteEnded($this->jobs);
+        $leftover = $this->rewrites->deleteEnded();
         $this->output->line("Deleted {$leftover} rewrite proposal row(s) of jobs that ended.");
 
         return 0;

@@ -8,8 +8,10 @@ use App\Vector\Support\LabelResource;
 use App\Vector\TagResource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\BelongsTo;
+use Kinetis\Vector\Fields\BooleanGroup;
 use Kinetis\Vector\Fields\Text;
 use Kinetis\Vector\Registry\SettingsCompiler;
+use Kinetis\Vector\Registry\SettingsDescriptor;
 use Kinetis\Vector\Settings\SettingsGroup;
 use PHPUnit\Framework\TestCase;
 
@@ -31,6 +33,19 @@ final class SettingsCompilerTest extends TestCase
         self::assertSame(['motto', 'featuredTag'], array_column($groups['shop']['fields'], 'name'));
         self::assertTrue(array_is_list($groups['shop']['fields']), 'fields are a list, not keyed by name');
         self::assertSame('tags', $groups['shop']['fields'][1]['relation']['resource']);
+    }
+
+    /** A flag group never saved is every flag off, as the compiled non-nullable field promises, not null. */
+    public function testAFlagGroupStartsWithEveryFlagOff(): void
+    {
+        $shop = new class () extends SettingsGroup {
+            public function name(): string { return 'shop'; }
+            public function fields(): array { return [BooleanGroup::make('days')->options(['sat' => 'Saturday', 'sun' => 'Sunday'])]; }
+        };
+
+        $groups = SettingsCompiler::compile([$shop::class], []);
+
+        self::assertSame(['days' => ['sat' => false, 'sun' => false]], (new SettingsDescriptor($groups['shop']))->defaults());
     }
 
     public function testASettingsNameIsKebabCase(): void

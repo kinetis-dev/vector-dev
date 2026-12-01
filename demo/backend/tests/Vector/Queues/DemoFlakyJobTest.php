@@ -86,13 +86,19 @@ final class DemoFlakyJobTest extends QueuesTestCase
 
     public function testTheCommandRefusesABadCountOrShareAndQueuesNothing(): void
     {
+        $refusals = [
+            'count' => "--count takes a whole number from 1 to 1000.\n",
+            'failure' => "--failure takes a percentage from 0 to 100.\n",
+            'delay' => "--delay takes seconds from 0 to 900.\n",
+        ];
+
         foreach (['--count=0', '--count=1001', '--count=x', '--failure=101', '--failure=-1', '--delay=901', '--delay=-5', '--delay=1.5'] as $bad) {
             $queue = new RecordingQueue();
             [$code, $out] = $this->command($queue, $bad);
 
             self::assertSame(1, $code, $bad);
             self::assertSame([], $queue->pushed, $bad);
-            self::assertStringContainsString('--count takes a whole number from 1 to 1000', $out);
+            self::assertSame($refusals[substr($bad, 2, (int) strpos($bad, '=') - 2)], $out, $bad);
         }
     }
 

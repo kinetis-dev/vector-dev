@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
-
 /**
  * Audit rows a test writes straight into `vector_audit`, under an actor
  * id of its own (never a seeded user's), so the demo's own trail, which
@@ -124,13 +121,5 @@ abstract class AuditTestCase extends VectorTestCase
     protected function ids(array $query = []): array
     {
         return array_map('intval', array_column($this->page($query)['data'], 'id'));
-    }
-
-    protected function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

@@ -110,7 +110,8 @@ Calling a write tool **changes nothing**. The call:
    resource for `vector_create`, the record's `update` or `delete` for
    `vector_update` and `vector_delete`, and `forceDelete` (not `delete`)
    for `force: true`, whether the record is live or in the trash (a
-   resource without soft delete has no trash). A
+   resource without soft delete has no trash), and `runAction` for
+   `vector_run_action`, on an action the resource has. A
    record they cannot see is refused too, so no card is shown that
    approval would only fail; approving checks every permission again;
 5. is stored as a pending row of `vector_ai_approvals` for the person

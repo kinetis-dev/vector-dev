@@ -13,6 +13,7 @@ See docs/baseline/README.md for the rules around re-capturing.
 
 import argparse
 import ast
+import fnmatch
 import json
 import re
 import sys
@@ -174,6 +175,23 @@ def sitemap_excludes(conf_py):
     return sorted(ast.literal_eval(match.group(1))) if match else []
 
 
+def exclude_patterns(conf_py):
+    match = re.search(r"^exclude_patterns\s*=\s*(\[.*?\])", conf_py.read_text(encoding="utf-8"), re.S | re.M)
+    return ast.literal_eval(match.group(1)) if match else []
+
+
+def source_pages(docs):
+    """Every *.md under docs/ that Sphinx reads: none matching conf.py's exclude_patterns, nor under a directory that does."""
+    patterns = exclude_patterns(docs / "conf.py")
+
+    def excluded(relative):
+        parts = relative.split("/")
+        prefixes = ["/".join(parts[:i]) for i in range(1, len(parts) + 1)]
+        return any(fnmatch.fnmatchcase(prefix, pattern) for prefix in prefixes for pattern in patterns)
+
+    return sorted(r for r in (p.relative_to(docs).as_posix() for p in docs.rglob("*.md")) if not excluded(r))
+
+
 def html_pages(build, aux):
     """Built HTML pages, excluding _static/ and aux.txt-governed files."""
     return sorted(
@@ -202,7 +220,7 @@ def capture(build, baseline=BASELINE, docs=DOCS):
     (baseline / "urls.txt").write_text("".join(f"{u}\n" for u in urls), encoding="utf-8")
     (baseline / "anchors.json").write_text(json.dumps(anchors, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     (baseline / "meta.json").write_text(json.dumps(meta, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    sources = sorted(p.name for p in docs.glob("*.md"))
+    sources = source_pages(docs)
     (baseline / "sources.txt").write_text("".join(f"{s}\n" for s in sources), encoding="utf-8")
 
 

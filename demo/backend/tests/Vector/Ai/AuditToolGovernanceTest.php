@@ -7,8 +7,6 @@ namespace App\Tests\Vector\Ai;
 use App\Auth\DemoActor;
 use Kinetis\Container\RequestScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\QueryBuilder\Query;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Vector\Audit\AuditBrowser;
 use Kinetis\Vector\Audit\AuditFilter;
 use Kinetis\Vector\Store\AuditStore;
@@ -151,14 +149,6 @@ final class AuditToolGovernanceTest extends AiTestCase
         } finally {
             $this->vectorQuery()->table('vector_audit')->where('actor_id', '=', $actor)->delete();
         }
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 
     private function boundary(): ModelBoundary

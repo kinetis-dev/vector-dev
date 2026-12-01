@@ -11,16 +11,20 @@ const url = ref<string | null>(null)
 const failed = ref(false)
 const key = computed(() => (typeof props.value === 'string' && props.value !== '' ? props.value : null))
 const size = computed(() => (props.context === 'show' ? 200 : 40))
+let requestId = 0
 
 watch([key, () => props.record.id], async () => {
+    const id = ++requestId
     url.value = null
     failed.value = false
     if (!key.value || props.record.id === undefined || props.record.id === null) return
 
     try {
-        url.value = await dataUrl(await client.fileBlob(props.record.id as string | number, props.field.name))
+        const loaded = await dataUrl(await client.fileBlob(props.record.id as string | number, props.field.name))
+        // a newer key's image answers for the cell
+        if (id === requestId) url.value = loaded
     } catch {
-        failed.value = true
+        if (id === requestId) failed.value = true
     }
 }, { immediate: true })
 

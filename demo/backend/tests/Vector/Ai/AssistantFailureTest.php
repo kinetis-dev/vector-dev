@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector\Ai;
 
 use App\Auth\DemoActor;
+use App\Tests\Fixtures\RecordingLogger;
 use App\Vector\Widgets\LowStockTable;
 use Generator;
 use Kinetis\Container\RequestScope;
@@ -31,11 +32,13 @@ use NeuronAI\Chat\Messages\Usage;
 use NeuronAI\Chat\Messages\Stream\Chunks\TextChunk;
 use NeuronAI\Exceptions\HttpException;
 use NeuronAI\Exceptions\ProviderException;
+use NeuronAI\HttpClient\HttpMethod;
+use NeuronAI\HttpClient\HttpRequest;
+use NeuronAI\HttpClient\HttpResponse;
 use NeuronAI\HttpClient\StoppableHttpClient;
 use NeuronAI\Providers\ProviderResponse;
 use NeuronAI\Testing\FakeAIProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 
@@ -44,8 +47,8 @@ use Psr\Log\LogLevel;
  * text so far and the adapter's neutral error frame, the failed call is a
  * usage row, and the failure is logged by category (a warning when the
  * provider failed, an error when the run itself did) never the
- * provider's words, which can quote the prompt. The exception itself is
- * attached to the log line only under APP_ENV=development. Once the
+ * provider's words, which can quote the prompt, nor the exception, whose
+ * request carries the provider's key, in any environment. Once the
  * browser has gone, a failure writes no error frame; the stop its leaving
  * caused is logged at info, any other failure as above.
  */
@@ -53,10 +56,10 @@ final class AssistantFailureTest extends AssistantTestCase
 {
     private const string SECRET = 'the provider quoted the prompt: Which products';
 
-    /** @return array<string, array{string, bool}> */
+    /** @return array<string, array{string}> */
     public static function environments(): array
     {
-        return ['production' => ['production', false], 'development' => ['development', true]];
+        return ['production' => ['production'], 'development' => ['development']];
     }
 
     /** @return array<string, string> */
@@ -70,7 +73,7 @@ final class AssistantFailureTest extends AssistantTestCase
     }
 
     #[DataProvider('environments')]
-    public function testAMidStreamFailureEndsWithTheErrorFrameAndIsLoggedByCategory(string $environment, bool $attached): void
+    public function testAMidStreamFailureEndsWithTheErrorFrameAndIsLoggedByCategory(string $environment): void
     {
         $logger = new RecordingLogger();
         [$assistant, $scope] = $this->assistant($logger, 5);
@@ -87,6 +90,7 @@ final class AssistantFailureTest extends AssistantTestCase
         self::assertSame(['type' => 'error', 'errorText' => 'The run failed.'], self::last($frames));
         self::assertSame([], self::ofType($frames, 'finish'));
         self::assertStringNotContainsString(self::SECRET, $body);
+        self::assertStringNotContainsString(FailingMidStream::KEY, $body);
 
         $rows = $this->usageRows(5);
         self::assertCount(1, $rows);
@@ -100,15 +104,16 @@ final class AssistantFailureTest extends AssistantTestCase
         self::assertSame('refused', $failed['context']['category']);
         self::assertSame(LogLevel::WARNING, $failed['level'], 'a provider\'s failure is a warning');
         self::assertSame('test-fake', $failed['context']['provider']);
-        self::assertSame($attached, array_key_exists('exception', $failed['context']), "the exception under {$environment}");
-        self::assertSame($attached, array_key_exists('exception_message', $failed['context']), "the exception's message under {$environment}");
+        self::assertSame(HttpException::class, $failed['context']['exception_class']);
         self::assertNotNull($logger->find('An AI provider call failed.'));
 
-        foreach ($logger->records as $record) {
-            $context = $record['context'];
-            unset($context['exception'], $context['exception_message']);
-            self::assertStringNotContainsString(self::SECRET, $record['message'] . json_encode($context), 'a log line carried the provider\'s words');
-            self::assertStringNotContainsString(self::QUESTION, $record['message'] . json_encode($context), 'a log line carried the conversation');
+        foreach ($logger->lines as $line) {
+            // no object at all: the exception's request, and so its headers, cannot ride along
+            array_walk_recursive($line['context'], static fn (mixed $value) => self::assertTrue($value === null || is_scalar($value), "a log line under {$environment} carried an object"));
+            $logged = $line['message'] . json_encode($line['context'], JSON_THROW_ON_ERROR);
+            self::assertStringNotContainsString(FailingMidStream::KEY, $logged, "a log line under {$environment} carried the provider's key");
+            self::assertStringNotContainsString(self::SECRET, $logged, 'a log line carried the provider\'s words');
+            self::assertStringNotContainsString(self::QUESTION, $logged, 'a log line carried the conversation');
         }
     }
 
@@ -160,9 +165,9 @@ final class AssistantFailureTest extends AssistantTestCase
         self::assertSame(LogLevel::ERROR, $failed['level'], 'a bug is an error');
         self::assertSame(\LogicException::class, $context['exception_class']);
         self::assertSame(BrokenWidget::THROWN_AT, $context['exception_at']);
-        self::assertArrayNotHasKey('exception', $context, 'the exception itself only under APP_ENV=development');
-        self::assertArrayNotHasKey('exception_message', $context, 'its message only under APP_ENV=development');
-        self::assertStringNotContainsString(BrokenWidget::SECRET, json_encode($logger->records, JSON_THROW_ON_ERROR), 'a log line carried the exception\'s message');
+        self::assertArrayNotHasKey('exception', $context, 'never the exception itself');
+        self::assertArrayNotHasKey('exception_message', $context, 'never its message');
+        self::assertStringNotContainsString(BrokenWidget::SECRET, json_encode($logger->lines, JSON_THROW_ON_ERROR), 'a log line carried the exception\'s message');
     }
 
     public function testATypeErrorInAToolAfterTheBrowserLeftIsLoggedAsAnErrorNotClientGone(): void
@@ -189,7 +194,7 @@ final class AssistantFailureTest extends AssistantTestCase
         self::assertSame(LogLevel::ERROR, $failed['level'], 'a bug is an error, whoever is left to see it');
         self::assertSame('error', $failed['context']['category']);
         self::assertSame(\TypeError::class, $failed['context']['exception_class']);
-        self::assertStringNotContainsString(BrokenWidget::SECRET, json_encode($logger->records, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString(BrokenWidget::SECRET, json_encode($logger->lines, JSON_THROW_ON_ERROR));
     }
 
     public function testTheBrowserGoneBeforeTheFirstStepSendsNoRequestAndChargesNothing(): void
@@ -520,7 +525,7 @@ final class AssistantFailureTest extends AssistantTestCase
         self::assertSame(1, $ended['context']['toolCalls']);
         self::assertSame('answered', $ended['context']['outcome']);
         self::assertGreaterThan(0, $ended['context']['inputTokens']);
-        $logged = json_encode($logger->records, JSON_THROW_ON_ERROR);
+        $logged = json_encode($logger->lines, JSON_THROW_ON_ERROR);
         self::assertStringNotContainsString(self::QUESTION, $logged);
         self::assertStringNotContainsString('products#1', $logged);
         self::assertStringNotContainsString('Data returned by the admin', $logged);
@@ -536,7 +541,7 @@ final class AssistantFailureTest extends AssistantTestCase
     {
         return array_values(array_map(
             static fn (array $r): string => "{$r['level']}: {$r['message']}",
-            array_filter($logger->records, static fn (array $r): bool => in_array($r['level'], $levels, true)),
+            array_filter($logger->lines, static fn (array $r): bool => in_array($r['level'], $levels, true)),
         ));
     }
 
@@ -568,9 +573,16 @@ final class AssistantFailureTest extends AssistantTestCase
     }
 }
 
-/** A provider whose stream writes a little, then fails as a refusing provider does. */
+/**
+ * A provider whose stream writes a little, then fails as a refusing
+ * provider does: a 401 whose exception carries the request, its key in
+ * the headers, and the provider's body, quoting the prompt, in its message.
+ */
 final class FailingMidStream extends FakeAIProvider
 {
+    /** The API key the failing request carried. */
+    public const string KEY = 'sk-SECRET-KEY-0123456789';
+
     /** @return Generator<int, TextChunk, mixed, never> */
     #[\Override]
     public function stream(Message ...$messages): Generator
@@ -578,7 +590,9 @@ final class FailingMidStream extends FakeAIProvider
         yield new TextChunk('msg_1', 'Low ');
         yield new TextChunk('msg_1', 'on');
 
-        throw new ProviderException('the provider quoted the prompt: Which products are low on stock?');
+        $request = new HttpRequest(HttpMethod::POST, 'https://provider.invalid/v1/chat', ['Authorization' => 'Bearer ' . self::KEY], ['messages' => 'Which products are low on stock?']);
+
+        throw HttpException::statusError($request, new HttpResponse(401, '{"error":"the provider quoted the prompt: Which products are low on stock?"}', []));
     }
 }
 
@@ -842,28 +856,3 @@ final class BrokenAfterLeaving extends VectorWidget
     }
 }
 
-/** Every log record, kept for the test to read. */
-final class RecordingLogger extends AbstractLogger
-{
-    /** @var list<array{level: mixed, message: string, context: array<string, mixed>}> */
-    public array $records = [];
-
-    /** @param array<string, mixed> $context */
-    #[\Override]
-    public function log($level, string|\Stringable $message, array $context = []): void
-    {
-        $this->records[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
-    }
-
-    /** @return array{level: mixed, message: string, context: array<string, mixed>}|null */
-    public function find(string $message): ?array
-    {
-        foreach ($this->records as $record) {
-            if ($record['message'] === $message) {
-                return $record;
-            }
-        }
-
-        return null;
-    }
-}

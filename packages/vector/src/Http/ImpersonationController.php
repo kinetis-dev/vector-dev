@@ -4,33 +4,36 @@ declare(strict_types=1);
 
 namespace Kinetis\Vector\Http;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use Kinetis\Container\RequestScope;
 use Kinetis\Http\Attributes\Delete;
 use Kinetis\Http\Attributes\Middleware;
 use Kinetis\Http\Attributes\Post;
 use Kinetis\Http\Attributes\RoutePrefix;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\Vector\Auth\ImpersonatedUserInterface;
 use Kinetis\Vector\Auth\ImpersonationInterface;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\RecordNotFoundException;
+use Kinetis\Vector\Store\AuditStore;
 
 /**
  * Acting as another admin. Vector decides who may (the application's
- * ImpersonationInterface), logs the start and the stop, and hands the
- * credential change back to the client; the application performs it.
+ * ImpersonationInterface), records the start and the stop in the audit
+ * (`vector-impersonation`, the impersonated user as the record) before
+ * the credential changes, so no impersonation goes unrecorded, and
+ * hands the credential change back to the client; the application
+ * performs it.
  */
 #[RoutePrefix('/vector')]
 #[Middleware('@vector')]
 final readonly class ImpersonationController
 {
+    public const string AUDIT_RESOURCE = 'vector-impersonation';
+
     public function __construct(
         private RequestScope $scope,
         private CurrentUserInterface $user,
-        private VectorDatabase $vector,
+        private AuditStore $audit,
     ) {}
 
     /** @return array<string, mixed> */
@@ -52,8 +55,8 @@ final readonly class ImpersonationController
         }
 
         $target = $service->describe($userId) ?? throw RecordNotFoundException::of('users', $userId);
+        $this->audit->record(self::AUDIT_RESOURCE, [$userId], 'impersonate:start', [], (string) $this->user->id(), null);
         $result = $service->start($this->user, $userId);
-        $this->log('impersonate:start', $userId, (string) $this->user->id());
 
         return [...$result, 'target' => $target, 'impersonator' => $this->user->id()];
     }
@@ -68,10 +71,10 @@ final readonly class ImpersonationController
             throw new ForbiddenOperationException('Nobody is being impersonated.');
         }
 
-        $result = $this->service()->stop($this->user);
-        $this->log('impersonate:stop', (string) $this->user->id(), (string) $impersonator);
+        $service = $this->service();
+        $this->audit->record(self::AUDIT_RESOURCE, [(string) $this->user->id()], 'impersonate:stop', [], (string) $impersonator, null);
 
-        return $result;
+        return $service->stop($this->user);
     }
 
     private function service(): ImpersonationInterface
@@ -83,17 +86,5 @@ final readonly class ImpersonationController
         $service = $this->scope->get(ImpersonationInterface::class);
 
         return $service instanceof ImpersonationInterface ? $service : throw new \LogicException('ImpersonationInterface did not resolve.');
-    }
-
-    private function log(string $action, string $targetId, string $actorId): void
-    {
-        $this->vector->query()->table('vector_action_events')->insert([
-            'actor_id' => $actorId,
-            'impersonator_id' => null,
-            'resource' => 'users',
-            'action' => $action,
-            'record_ids' => json_encode([$targetId], JSON_THROW_ON_ERROR),
-            'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
-        ]);
     }
 }

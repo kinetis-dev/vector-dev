@@ -51,7 +51,6 @@ export default {
         },
         select: '{id} seç',
         selection: 'Selection',
-        id: 'Kimlik',
         class: 'İş sınıfı',
         queue: 'Kuyruk',
         attempts: 'Deneme',

@@ -106,30 +106,50 @@ final readonly class JobContext
      * when its notification fails, which only the log records. A row
      * that is not queued (a redelivery of a job that already ran, or was
      * already marked failed) is left alone: every Vector job runs at
-     * most once.
+     * most once. The title (what the notification calls the job) and
+     * everything the body resolves, the resource and the action included,
+     * are resolved after the row is claimed, so a job whose resource or
+     * action is gone by the time it runs ends failed with the reason
+     * rather than queued forever. A failure to record a failure is
+     * logged; the job's own failure is what is rethrown.
+     *
+     * @param \Closure(): string $title
      */
-    public function run(int $jobId, string $actorId, string $title, \Closure $body): void
+    public function run(int $jobId, string $actorId, \Closure $title, \Closure $body): void
     {
         if (!$this->jobs->start($jobId)) {
             return;
         }
 
+        $name = "Job {$jobId}";
+
         try {
+            $name = $title();
             $user = $this->actAs($actorId, $this->jobs->find($jobId)['impersonatorId'] ?? null);
             /** @var array{result: array<string, mixed>, processed?: int, file?: string|null, fileName?: string|null, fileType?: string|null, notice?: string} $outcome */
             $outcome = $body($user);
             $this->jobs->finish($jobId, $outcome['result'], $outcome['processed'] ?? null, $outcome['file'] ?? null, $outcome['fileName'] ?? null, $outcome['fileType'] ?? null);
         } catch (\Throwable $e) {
             $failure = self::reportable($e);
-            $this->jobs->fail($jobId, $failure);
-            $this->notifications->notify($actorId, "{$title} failed", $failure, "/jobs/{$jobId}", 'error');
+
+            try {
+                $this->jobs->fail($jobId, $failure);
+            } catch (\Throwable $recording) {
+                $this->log->error("Vector job {$jobId} failed, and its row could not be marked failed: " . $recording->getMessage(), ['exception' => $recording, 'failure' => $e]);
+            }
+
+            try {
+                $this->notifications->notify($actorId, "{$name} failed", $failure, "/jobs/{$jobId}", 'error');
+            } catch (\Throwable $notifying) {
+                $this->log->error("Vector job {$jobId} failed, and its notification failed: " . $notifying->getMessage(), ['exception' => $notifying, 'failure' => $e]);
+            }
 
             throw $e;
         }
 
         // the row is done: a notification that cannot be sent does not undo it
         try {
-            $this->notifications->notify($actorId, $title, $outcome['notice'] ?? null, "/jobs/{$jobId}", 'success');
+            $this->notifications->notify($actorId, $name, $outcome['notice'] ?? null, "/jobs/{$jobId}", 'success');
         } catch (\Throwable $e) {
             $this->log->error("Vector job {$jobId} finished, but its notification failed: " . $e->getMessage(), ['exception' => $e]);
         }

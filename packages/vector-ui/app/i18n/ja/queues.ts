@@ -51,7 +51,6 @@ export default {
         },
         select: '{id} を選択',
         selection: 'Selection',
-        id: 'ID',
         class: 'ジョブクラス',
         queue: 'キュー',
         attempts: '試行回数',

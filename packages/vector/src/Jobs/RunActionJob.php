@@ -17,10 +17,12 @@ use Kinetis\Vector\Registry\VectorRegistry;
  * progress written after every chunk. Each chunk, and finish(), runs on a
  * request scope of its own (JobContext::inFreshScope()), the resource read
  * anew as the admin sees it: no request-scoped cache a chunk filled
- * carries over into the next. Delivery is at least once, so an
- * action that is queued must tolerate a chunk running twice. Each chunk's
- * ActionRequest carries the job's id; after the last, the action's
- * finish() runs once, and a `download` it answers is the job's file.
+ * carries over into the next. A job runs at most once (JobContext::run()):
+ * a redelivered message finds the row no longer `queued` and does
+ * nothing, and a job whose worker died is reaped, never re-run. Each
+ * chunk's ActionRequest carries the job's id, so a chunk's writes can be
+ * keyed by it and the record; after the last, the action's finish() runs
+ * once, and a `download` it answers is the job's file.
  */
 final readonly class RunActionJob implements Job
 {
@@ -39,10 +41,16 @@ final readonly class RunActionJob implements Job
 
     public function handle(JobContext $context, VectorRegistry $registry): void
     {
-        $descriptor = $registry->resource($this->resource);
-        $compiled = $descriptor->action($this->action) ?? throw new JobFailedException("Unknown action {$this->action}.");
+        $title = function () use ($registry): string {
+            $descriptor = $registry->resource($this->resource);
+            $compiled = $this->compiled($descriptor);
 
-        $context->run($this->jobId, $this->actorId, "{$compiled['label']} on {$descriptor->label()}", function () use ($context, $descriptor, $compiled): array {
+            return "{$compiled['label']} on {$descriptor->label()}";
+        };
+
+        $context->run($this->jobId, $this->actorId, $title, function () use ($context, $registry): array {
+            $descriptor = $registry->resource($this->resource);
+            $compiled = $this->compiled($descriptor);
             [$runner, $visible] = self::resolved($context, $descriptor);
 
             $ids = $runner->resolveSelection($visible, $this->selection, $compiled['standalone']);
@@ -94,6 +102,16 @@ final readonly class RunActionJob implements Job
 
             return ['result' => $result, 'processed' => $processed, 'notice' => $last];
         });
+    }
+
+    /**
+     * The action as compiled on $descriptor.
+     *
+     * @return array<string, mixed>
+     */
+    private function compiled(ResourceDescriptor $descriptor): array
+    {
+        return $descriptor->action($this->action) ?? throw new JobFailedException("Unknown action {$this->action}.");
     }
 
     /**

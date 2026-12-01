@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 
 /** Actions, bulk selections, saved views, preferences and settings. */
@@ -80,6 +79,8 @@ final class ActionsAndSettingsTest extends VectorTestCase
 
         // every adjustment below lands on draft products, put every product back afterwards, should a broken filter widen it
         $touched = (new Query($link))->table('products')->select('id', 'stock')->get();
+        // the action log as it stands, so only this test's runs are counted
+        $since = (int) $this->vectorQuery()->table('vector_action_events')->max('id');
 
         try {
             $this->client->post('/vector/r/products/actions/adjust-stock', body: ['ids' => [$id], 'fields' => ['delta' => 5, 'note' => 'restock']], headers: $this->adminHeaders())
@@ -137,8 +138,9 @@ final class ActionsAndSettingsTest extends VectorTestCase
             }
         }
 
-        $events = $this->vectorQuery()->table('vector_action_events')->where('action', '=', 'action:adjust-stock')->count();
-        self::assertGreaterThanOrEqual(2, $events);
+        // the two runs that went through, on one id and on all matching; the declined and the invalid ones logged nothing
+        $events = $this->vectorQuery()->table('vector_action_events')->where('id', '>', $since)->where('action', '=', 'action:adjust-stock')->count();
+        self::assertSame(2, $events);
     }
 
     public function testSavedViewsAreValidatedOwnedAndShared(): void
@@ -240,13 +242,5 @@ final class ActionsAndSettingsTest extends VectorTestCase
         $query = $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', $owner);
 
         return $keys === null ? $query : $query->whereIn('key', $keys);
-    }
-
-    private function link(): MysqlLink
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return $link;
     }
 }

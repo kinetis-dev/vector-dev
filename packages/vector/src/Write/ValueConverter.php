@@ -220,14 +220,11 @@ final readonly class ValueConverter
         }
 
         foreach ($field['rules'] as $rule) {
+            /** @var class-string<Constraint> $class compiled: ResourceCompiler::checkRules() */
             $class = $rule['constraint'];
 
-            if (!is_a($class, Constraint::class, true)) {
-                continue;
-            }
-
             // NotBlank is the "required" rule: a number or a boolean that arrived is present
-            if (is_string($class) && str_ends_with($class, '\\NotBlank') && (is_int($raw) || is_float($raw) || is_bool($raw))) {
+            if (str_ends_with($class, '\\NotBlank') && (is_int($raw) || is_float($raw) || is_bool($raw))) {
                 continue;
             }
 
@@ -235,7 +232,7 @@ final readonly class ValueConverter
             // an empty one, {} included, is refused with the very violation NotBlank gives a blank string
             $checked = $raw;
 
-            if (is_string($class) && str_ends_with($class, '\\NotBlank') && (is_array($raw) || $raw instanceof \stdClass)) {
+            if (str_ends_with($class, '\\NotBlank') && (is_array($raw) || $raw instanceof \stdClass)) {
                 if ((array) $raw !== []) {
                     continue;
                 }
@@ -935,6 +932,12 @@ final readonly class ValueConverter
         }
 
         $target = $this->registry->resource($field['relation']['resource']);
+
+        // at most the target's bulk limit, refused before any of them is read
+        if (count($raw) > $target->bulkLimit()) {
+            throw new InputViolation(new Violation([], 'too_many_entries', "may hold at most {$target->bulkLimit()} entries.", ['max' => $target->bulkLimit()]));
+        }
+
         $ids = [];
 
         foreach ($raw as $value) {

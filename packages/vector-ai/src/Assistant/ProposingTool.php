@@ -27,7 +27,7 @@ use NeuronAI\Tools\ToolOutput;
  * feedback; a resource ModelBoundary keeps from the model is refused, and
  * so are values for a field it keeps back; a change Vector's own
  * permissions would refuse this user (ModelBoundary::permits(): `create`,
- * or the record's `update` or `delete`) is refused (NOT_PERMITTED) rather
+ * the record's `update` or `delete`, or the action's `runAction`) is refused (NOT_PERMITTED) rather
  * than shown as a card the approval would only fail; then the proposal is stored in
  * `vector_ai_approvals` for this actor and impersonator, added to the
  * run's Proposals for the admin to see, and the model is told it waits
@@ -59,7 +59,6 @@ final class ProposingTool extends Tool
         private readonly ApprovalStore $store,
         private readonly Proposals $proposals,
         private readonly ActorContext $actor,
-        private readonly string $conversationId,
         private readonly int $approvalMinutes,
     ) {
         $this->name = $definition->name;
@@ -137,7 +136,6 @@ final class ProposingTool extends Tool
         $approval = $this->store->propose(
             $this->actor->actorId(),
             $this->actor->impersonatorId,
-            $this->conversationId,
             $this->name,
             $arguments,
             $this->approvalMinutes,

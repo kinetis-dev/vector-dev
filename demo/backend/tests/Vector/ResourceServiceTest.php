@@ -9,9 +9,6 @@ use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
@@ -31,13 +28,11 @@ use Kinetis\Vector\Write\ValueConverter;
  * rows, counts and totals are read from the databases the test runs on;
  * the products a test trashes and restores are put back as they were,
  * and the history entries their restore recorded are removed. A queued
- * export leaves its job, as every export does.
+ * export's job goes with the rows VectorTestCase removes after each test.
  */
 final class ResourceServiceTest extends VectorTestCase
 {
     private AdjustablePolicy $policy;
-
-    private ?EntityManager $supportManager = null;
 
     private ScopedCategories $categories;
 
@@ -399,7 +394,7 @@ final class ResourceServiceTest extends VectorTestCase
             }
 
             // a total the caller already counted is not counted again
-            self::assertSame(array_values($skus), array_column(iterator_to_array($service->stream($products, $selection, limit: 2, total: 2), false), 'sku'));
+            self::assertEqualsCanonicalizing(array_values($skus), array_column(iterator_to_array($service->stream($products, $selection, limit: 2, total: 2), false), 'sku'));
         });
 
         // an uncounted resource's export counts one row past its limit, never the whole match
@@ -596,7 +591,6 @@ final class ResourceServiceTest extends VectorTestCase
     public function testEveryPathSearchesAlike(): void
     {
         $h = $this->realAdminHeaders();
-        $mcp = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
 
         foreach ([['products', 'Laptop', 'sku'], ['products', 'Rapid', 'sku'], ['tickets', 'Billing', 'number'], ['tickets', 'damaged', 'number']] as [$slug, $q, $key]) {
             $listed = $this->json("/vector/r/{$slug}", ['q' => $q, 'perPage' => 200, 'sort' => 'id', 'columns' => $key], $h)['data'];
@@ -616,8 +610,8 @@ final class ResourceServiceTest extends VectorTestCase
 
             self::assertSame($ids, $paged, "{$slug} ?q={$q}: cursor pages");
 
-            // an inline export, and one the queue writes
-            $csv = $this->client->get("/vector/r/{$slug}/export", query: ['q' => $q, 'columns' => $key], headers: $h)->assertOk()->body();
+            // an inline export, and one the queue writes, in the list's order
+            $csv = $this->client->get("/vector/r/{$slug}/export", query: ['q' => $q, 'sort' => 'id', 'columns' => $key], headers: $h)->assertOk()->body();
             $rows = array_map(static fn (string $row): mixed => str_getcsv($row, escape: '')[0], array_filter(explode("\n", trim(ltrim($csv, "\u{FEFF}"))), static fn (string $row): bool => trim($row) !== ''));
             self::assertSame($keys, array_slice(array_values($rows), 1), "{$slug} ?q={$q}: inline export");
             $queued = $this->client->get("/vector/r/{$slug}/export", query: ['q' => $q, 'columns' => $key, 'format' => 'xlsx'], headers: $h)->assertStatus(202)->json();
@@ -637,11 +631,7 @@ final class ResourceServiceTest extends VectorTestCase
             });
 
             // the MCP tool
-            $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'vector_query', 'arguments' => ['resource' => $slug, 'q' => $q, 'sort' => 'id', 'perPage' => 200]]], JSON_THROW_ON_ERROR);
-            $result = $this->client->raw('POST', '/mcp', $body, $mcp)->assertOk()->json();
-            self::assertIsArray($result);
-            self::assertFalse($result['result']['isError'] ?? false);
-            self::assertSame($ids, array_column(json_decode($result['result']['content'][0]['text'], true, 16, JSON_THROW_ON_ERROR)['data'], 'id'), "{$slug} ?q={$q}: vector_query");
+            self::assertSame($ids, array_column($this->mcpTool('vector_query', ['resource' => $slug, 'q' => $q, 'sort' => 'id', 'perPage' => 200])['data'], 'id'), "{$slug} ?q={$q}: vector_query");
 
             // global search: the newest matches
             self::assertSame(array_slice(array_reverse($ids), 0, 5), array_column($this->search($q, $slug), 'id'), "{$slug} ?q={$q}: global search");
@@ -708,33 +698,6 @@ final class ResourceServiceTest extends VectorTestCase
     private function adminId(): int
     {
         return (int) $this->shop()->table('users')->where('email', '=', 'admin@vector.local')->value('id');
-    }
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }
 

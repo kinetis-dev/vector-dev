@@ -6,15 +6,14 @@ namespace App\Tests\Vector;
 
 use App\Auth\DemoActor;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ResourceService;
 
 /**
- * An integer identifier is digits and nothing after them: `$` alone also
- * matches before a final newline, so "42\n" once read as record 42. A
- * route segment reaches the router still percent-encoded, so the newline
+ * An integer identifier is digits and nothing after them, a final
+ * newline included (`$` alone also matches before one): "42\n" names no
+ * record. A route segment reaches the router still percent-encoded, so the newline
  * arrives decoded through a query value, or through the service a route
  * calls with the segment.
  */
@@ -60,13 +59,5 @@ final class TrailingNewlineIdTest extends VectorTestCase
     private function adminId(): int
     {
         return (int) $this->shop()->table('users')->where('email', '=', 'admin@vector.local')->value('id');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

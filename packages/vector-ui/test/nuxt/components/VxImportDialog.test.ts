@@ -20,7 +20,7 @@ const products = (permissions: Partial<VectorResource['permissions']> = {}) => r
         field({ name: 'name' }),
         field({ name: 'stock', type: 'number', views: ['index', 'show', 'update'] }),
     ],
-    permissions: { viewAny: true, create: true, update: true, delete: true, export: true, ...permissions },
+    permissions: { viewAny: true, create: true, update: true, delete: true, export: true, setDefaultView: false, ...permissions },
 })
 
 interface DialogState {

@@ -12,15 +12,13 @@ use Kinetis\Vector\Auth\ResourcePolicy;
 use Kinetis\VectorAi\Approvals\ApprovalStatus;
 use Kinetis\VectorAi\Approvals\ApprovalStore;
 use Kinetis\VectorAi\Assistant\ProposingTool;
-use NeuronAI\Chat\Messages\ToolResultMessage;
-use NeuronAI\Testing\RequestRecord;
-use NeuronAI\Tools\ToolOutput;
 
 /**
  * A change Vector's own permissions would refuse this user is refused
  * when it is proposed, not shown as a card the approval would only fail:
  * the resources without a policy of their own (products among them) here
- * let nobody create, update or force-delete, and let everyone delete. Nothing is stored
+ * let nobody create, update, force-delete or run an action, and let
+ * everyone delete. Nothing is stored
  * for a refused proposal; the one this user may make still is.
  */
 final class ProposalPermissionsTest extends ApprovalsTestCase
@@ -49,6 +47,24 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
 
         self::assertSame([], $run['approvals']);
         self::assertSame([], $this->rows());
+        self::assertSame([ProposingTool::NOT_PERMITTED], self::toolErrors($this->calls()[1]));
+    }
+
+    public function testAnActionThisUserMayNotRunIsRefused(): void
+    {
+        $run = $this->propose(['resource' => 'products', 'action' => 'publish-products', 'ids' => [(string) $this->product]], 'vector_run_action');
+
+        self::assertSame(200, $run['status']);
+        self::assertSame([], $run['approvals']);
+        self::assertSame([], $this->rows());
+        self::assertSame([ProposingTool::NOT_PERMITTED], self::toolErrors($this->calls()[1]));
+    }
+
+    public function testAnActionTheResourceDoesNotHaveIsRefused(): void
+    {
+        $run = $this->propose(['resource' => 'products', 'action' => 'no-such-action', 'ids' => [(string) $this->product]], 'vector_run_action');
+
+        self::assertSame([], $run['approvals']);
         self::assertSame([ProposingTool::NOT_PERMITTED], self::toolErrors($this->calls()[1]));
     }
 
@@ -105,7 +121,7 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
         $this->expectException(\InvalidArgumentException::class);
 
         try {
-            $store->propose(self::ACTOR_PREFIX . '01', null, 'c_deep', 'vector_update', ['values' => $value], 15);
+            $store->propose(self::ACTOR_PREFIX . '01', null, 'vector_update', ['values' => $value], 15);
         } finally {
             self::assertSame([], $this->rows());
         }
@@ -122,7 +138,7 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
 
         $store = $this->app->get(ApprovalStore::class);
         self::assertInstanceOf(ApprovalStore::class, $store);
-        $approval = $store->propose(self::ACTOR_PREFIX . '01', null, 'c_deep_result', 'vector_update', ['resource' => 'products', 'id' => (string) $this->product, 'values' => ['stock' => 1]], 15);
+        $approval = $store->propose(self::ACTOR_PREFIX . '01', null, 'vector_update', ['resource' => 'products', 'id' => (string) $this->product, 'values' => ['stock' => 1]], 15);
         self::assertTrue($store->decide($approval->id, ApprovalStatus::Executing));
 
         $stored = $store->settle($approval->id, ApprovalStatus::Executed, ['id' => $this->product, 'meta' => $value]);
@@ -145,31 +161,17 @@ final class ProposalPermissionsTest extends ApprovalsTestCase
 
         self::assertTrue(ApprovalStore::storable(['values' => $value]));
     }
-
-    /** @return list<string> the error texts of the tool results a recorded call carried */
-    private static function toolErrors(RequestRecord $call): array
-    {
-        $errors = [];
-
-        foreach ($call->messages as $message) {
-            if ($message instanceof ToolResultMessage) {
-                foreach ($message->getToolCalls() as $tool) {
-                    $result = $tool->getResult();
-
-                    if ($result instanceof ToolOutput && $result->isError()) {
-                        $errors[] = $result->getText();
-                    }
-                }
-            }
-        }
-
-        return $errors;
-    }
 }
 
-/** Lets everyone read and delete, and nobody create, update or force-delete. */
+/** Lets everyone read and delete, and nobody create, update, force-delete or run an action. */
 final class NoWritesButDeletesPolicy extends ResourcePolicy
 {
+    #[\Override]
+    public function runAction(CurrentUserInterface $user, string $action): bool
+    {
+        return false;
+    }
+
     #[\Override]
     public function forceDelete(CurrentUserInterface $user, array $record): bool
     {

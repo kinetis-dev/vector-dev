@@ -19,8 +19,8 @@ use Kinetis\Vector\Ui\UiTarballSource;
 use Kinetis\Vector\Ui\VectorUi;
 
 /**
- * Installs the hosted admin UI — the bundle @kinetis/vector-ui ships in
- * `dist/static` — into the served directory: `VECTOR_UI_DIR`, else
+ * Installs the hosted admin UI (the bundle @kinetis/vector-ui ships in
+ * `dist/static`) into the served directory: `VECTOR_UI_DIR`, else
  * `public/vector/ui`. No bootstrap: this touches files and the registry
  * only.
  *
@@ -61,22 +61,24 @@ final readonly class InstallUiCommand
      */
     public function __construct(
         private Output $output,
+        private ProjectRoot $projectRoot,
+        private Config $config,
         private ?UiTarballSource $source = null,
     ) {}
 
     #[Command('vector:install-ui', description: 'Installs the hosted admin UI (@kinetis/vector-ui) into VECTOR_UI_DIR. --version=X.Y.Z, --from=<tgz|dir> [--integrity=sha512-…], --check, --force.', bootstrap: false)]
     public function installUi(CommandArguments $arguments): int
     {
-        return $this->run($arguments, Config::fromEnvironment(), ProjectRoot::detect(dirname(__DIR__)), UiPin::path(), InstallCommand::devInstall());
+        return $this->run($arguments, UiPin::path(), InstallCommand::devInstall());
     }
 
     /**
-     * The command, with the configuration, the project root, the pin and
-     * whether kinetis/vector is a dev install given rather than read.
+     * The command, with the pin and whether kinetis/vector is a dev
+     * install given rather than read.
      *
      * @internal public so tests can run it on a fixture project; installUi() is the command
      */
-    public function run(CommandArguments $arguments, Config $config, string $projectRoot, string $pinFile, bool $devInstall): int
+    public function run(CommandArguments $arguments, string $pinFile, bool $devInstall): int
     {
         $usage = self::usageProblem($arguments);
 
@@ -87,7 +89,7 @@ final readonly class InstallUiCommand
             return 2;
         }
 
-        $target = VectorUi::directory($config, $projectRoot);
+        $target = VectorUi::directory($this->config, $this->projectRoot->path);
         $expected = $arguments->option('version') ?? UiPin::tryFromFile($pinFile)?->version;
 
         if ($expected === null) {
@@ -105,7 +107,7 @@ final readonly class InstallUiCommand
 
             return $from !== null
                 ? $this->installFrom($from, $arguments->option('integrity'), $target, $expected, $devInstall)
-                : $this->installFromRegistry($config, $target, $expected, $devInstall, $arguments->hasOption('force'));
+                : $this->installFromRegistry($this->config, $target, $expected, $devInstall, $arguments->hasOption('force'));
         } catch (\RuntimeException | \InvalidArgumentException $e) {
             $this->output->error($e->getMessage());
 
@@ -211,10 +213,6 @@ final readonly class InstallUiCommand
     {
         $registry = trim($config->string('VECTOR_UI_REGISTRY', ''));
         $registry = $registry === '' ? HttpsTarballSource::DEFAULT_REGISTRY : $registry;
-
-        if (HttpsTarballSource::origin($registry) === null) {
-            throw new \UnexpectedValueException('Refusing VECTOR_UI_REGISTRY: it must be an https URL without credentials, such as ' . HttpsTarballSource::DEFAULT_REGISTRY . '.');
-        }
 
         if (!$force && $this->installed($target, $expected)) {
             $this->output->line(UiPin::PACKAGE . " {$expected} is already installed in {$target} and verifies; nothing to do. --force reinstalls it.");

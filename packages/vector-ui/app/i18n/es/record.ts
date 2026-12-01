@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(actuando en su nombre: {impersonator})',
         noChanges: 'No hay cambios de campos registrados.',
         empty: 'No hay cambios registrados.',
+        everyChange: 'Ver todos los cambios en la página de auditoría',
         revert: 'Revertir',
         revertLabel: 'Revertir este cambio',
         revertTitle: '¿Revertir este cambio?',

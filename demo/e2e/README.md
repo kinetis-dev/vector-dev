@@ -111,7 +111,10 @@ page that is not a read, failing the capture if there was one. See
 - The seed: `e2e@vector.local`, the suite's own admin, and
   `editor@vector.local` (no admin access), both with the password
   `password`, and 150 products, `SKU-00001` to `SKU-00150`. No test
-  creates or deletes products. A database seeded before the suite had
+  leaves a product behind: the one product a test creates, the copy of
+  `SKU-00042` that `duplicate.spec.ts` saves under a unique SKU, is
+  deleted for good afterwards, even when the test fails, and no test
+  deletes a seeded one. A database seeded before the suite had
   its own account gets it from `demo:seed` without `--fresh`, which adds
   just that account and changes nothing else.
 - One run at a time, one test at a time (`workers: 1`). The suite

@@ -51,7 +51,6 @@ export default {
         },
         select: '{id} 선택',
         selection: 'Selection',
-        id: 'ID',
         class: '작업 클래스',
         queue: '대기열',
         attempts: '시도',

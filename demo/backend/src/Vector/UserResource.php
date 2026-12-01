@@ -81,7 +81,16 @@ final class UserResource extends VectorResource
         }
     }
 
-    /** How many admins the table holds besides this one, as stored now. */
+    /**
+     * How many admins the table holds besides this one, as stored now.
+     *
+     * Not race-safe: Vector calls beforeUpdate() and beforeDelete() before
+     * its flush, on the request's manager, which no transaction is bound
+     * to, so this count runs on its own and a row lock would be released
+     * as soon as it was taken. Two requests demoting or deleting the last
+     * two admins at the same moment can both see the other one and leave
+     * none.
+     */
     private function otherAdmins(User $user, WriteContext $context): int
     {
         return $context->entities->builder()->table('users')->where('is_admin', '=', 1)->where('id', '!=', $user->id())->count();

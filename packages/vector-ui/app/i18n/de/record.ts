@@ -40,6 +40,7 @@ export default {
         impersonatedBy: '(ausgeführt von {impersonator})',
         noChanges: 'Keine Feldänderungen aufgezeichnet.',
         empty: 'Keine aufgezeichneten Änderungen.',
+        everyChange: 'Alle Änderungen im Prüfprotokoll ansehen',
         revert: 'Zurücksetzen',
         revertLabel: 'Diese Änderung zurücksetzen',
         revertTitle: 'Diese Änderung zurücksetzen?',

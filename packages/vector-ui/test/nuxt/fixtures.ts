@@ -58,14 +58,25 @@ export function resource(overrides: Partial<VectorResource> = {}): VectorResourc
             summaries: [],
             exportLimit: 10000,
             bulkLimit: 1000,
+            withoutCount: false,
+            cursorPaging: false,
         },
         show: { fields: ['id', 'name', 'color'] },
+        replicable: false,
+        layout: null,
         softDelete: null,
         actions: [],
         widgets: [],
-        permissions: { viewAny: true, create: true, update: true, delete: true, export: true },
+        permissions: { viewAny: true, create: true, update: true, delete: true, export: true, setDefaultView: false },
+        calendar: null,
+        board: null,
         ...overrides,
     }
+}
+
+/** What the shell offers: nothing beyond CSV export, unless `overrides` says so. */
+export function capabilities(overrides: Partial<VectorSchema['capabilities']> = {}): VectorSchema['capabilities'] {
+    return { audit: false, impersonation: false, queue: false, uploads: false, exportFormats: ['csv'], queues: false, failedJobs: false, queueMetrics: false, ...overrides }
 }
 
 /** A schema holding the given resources, one menu group per resource group. */
@@ -79,7 +90,7 @@ export function schema(resources: VectorResource[], overrides: Partial<VectorSch
         menu: [...groups.entries()].map(([label, slugs]) => ({ label, resources: slugs })),
         settings: [],
         dashboards: [],
-        capabilities: { impersonation: false, queue: false },
+        capabilities: capabilities(),
         branding: null,
         ui: { expected: null },
         ...overrides,

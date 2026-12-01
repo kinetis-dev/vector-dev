@@ -109,8 +109,15 @@ describe('applyViolations', () => {
         expect(applyViolations({ status: 422, data: { errors: [{ path: ['name'] }] } }, { name: 'x' }, {})).toBe('The server rejected the request.')
     })
 
-    it('shows any other failure as its message', () => {
+    it('capitalizes a violation shown alone as it does one shown on its field', () => {
+        const errors: Record<string, string[]> = {}
+
+        expect(applyViolations({ status: 422, data: { errors: [{ path: ['hidden'], message: 'must be a valid email address.' }] } }, { name: 'x' }, errors)).toBe('Must be a valid email address.')
+        expect(errors).toEqual({})
+    })
+
+    it('shows any other failure as its message, or that the server rejected it', () => {
         expect(applyViolations({ status: 403, data: { error: 'You may not edit this record.' } }, {}, {})).toBe('You may not edit this record.')
-        expect(applyViolations(new Error('Network down'), {}, {})).toBe('Network down')
+        expect(applyViolations(new Error('Network down'), {}, {})).toBe('The server rejected the request.')
     })
 })

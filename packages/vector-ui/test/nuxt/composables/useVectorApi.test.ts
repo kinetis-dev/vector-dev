@@ -247,17 +247,23 @@ describe('useVectorApi, hosted (cookie)', () => {
 })
 
 describe('vectorErrorMessage', () => {
-    it('reads either Kinetis error shape, then the error itself', () => {
+    it('reads either Kinetis error shape', () => {
         expect(vectorErrorMessage({ data: { error: 'Forbidden.' } })).toBe('Forbidden.')
         expect(vectorErrorMessage({ data: { detail: 'Record not found.' } })).toBe('Record not found.')
-        expect(vectorErrorMessage({ data: 'text', message: 'Network down' })).toBe('Network down')
-        expect(vectorErrorMessage(new Error('Boom'))).toBe('Boom')
-        expect(vectorErrorMessage('plain')).toBe('plain')
     })
 
-    it('reads a problem+json detail, then its title, before the error itself', () => {
+    it('reads a problem+json detail, then its title', () => {
         expect(vectorErrorMessage({ data: { title: 'Conflict', detail: 'The record changed.' }, message: '[PATCH] 409' })).toBe('The record changed.')
         expect(vectorErrorMessage({ data: { type: 'about:blank', title: 'Too Many Requests', status: 429 }, message: '[GET] 429' })).toBe('Too Many Requests')
-        expect(vectorErrorMessage({ data: { title: 42 }, message: '[GET] 500' })).toBe('[GET] 500')
+    })
+
+    it('says the server rejected the request for anything else, never the client\'s own error text', () => {
+        const rejected = 'The server rejected the request.'
+
+        expect(vectorErrorMessage({ data: { title: 42 }, message: '[GET] "https://api.example/vector/r/orders": 500 Internal Server Error' })).toBe(rejected)
+        expect(vectorErrorMessage({ data: '<html>Bad Gateway</html>', message: '[GET] "/vector/r/orders": 502 Bad Gateway' })).toBe(rejected)
+        expect(vectorErrorMessage({ message: '[POST] "/vector/r/orders": <no response> fetch failed' })).toBe(rejected)
+        expect(vectorErrorMessage(new Error('Boom'))).toBe(rejected)
+        expect(vectorErrorMessage('plain')).toBe(rejected)
     })
 })

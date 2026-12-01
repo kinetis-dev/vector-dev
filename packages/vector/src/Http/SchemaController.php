@@ -108,8 +108,7 @@ final readonly class SchemaController
                 ...$this->queueDashboard(),
                 // XLSX is written in the queue worker only
                 'exportFormats' => array_values(array_filter($this->defaults->exportFormats, fn (string $format): bool => $format === 'csv' || $this->vectorQueue()->available())),
-                'uploads' => $this->scope->get(\Kinetis\Vector\Files\VectorStorage::class) instanceof \Kinetis\Vector\Files\VectorStorage
-                    && $this->scope->get(\Kinetis\Vector\Files\VectorStorage::class)->available(),
+                'uploads' => ($storage = $this->scope->get(\Kinetis\Vector\Files\VectorStorage::class)) instanceof \Kinetis\Vector\Files\VectorStorage && $storage->available(),
                 // what each installed #[ShellContributor] offers this user, under its own name
                 ...$this->contributed($registry->contributors()),
             ],
@@ -132,7 +131,7 @@ final readonly class SchemaController
         $permissions = $this->service->permissions($descriptor);
 
         if ($permissions['viewAny'] !== true) {
-            return JsonResponse::create(['error' => 'This account may not view this resource.'], 403);
+            throw new \Kinetis\Vector\Exception\ForbiddenOperationException('This account may not view this resource.');
         }
 
         $locale = $this->locales->resolve((string) $this->user->id())['locale'];
@@ -240,7 +239,8 @@ final readonly class SchemaController
         $etag = '"' . hash('xxh128', $json . '|' . $this->user->id() . '|' . $locale) . '"';
 
         if (in_array($etag, array_map('trim', explode(',', $request->getHeaderLine('If-None-Match'))), true)) {
-            return PlainTextResponse::create('', 304, ['ETag' => $etag]);
+            // the 304's headers replace the stored answer's: the same caching, never the middleware's no-store
+            return PlainTextResponse::create('', 304, ['ETag' => $etag, 'Cache-Control' => 'private, no-cache']);
         }
 
         return JsonResponse::create($document, 200, ['ETag' => $etag, 'Cache-Control' => 'private, no-cache']);

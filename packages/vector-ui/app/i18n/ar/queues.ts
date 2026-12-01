@@ -51,7 +51,6 @@ export default {
         },
         select: 'تحديد {id}',
         selection: 'Selection',
-        id: 'المعرّف',
         class: 'فئة المهمة',
         queue: 'قائمة الانتظار',
         attempts: 'المحاولات',

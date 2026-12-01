@@ -8,7 +8,6 @@ use Kinetis\Authorization\AuthorizationResponse;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Persistence\Contract\MysqlLink;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Auth\AllowAllPolicy;
@@ -17,8 +16,8 @@ use Kinetis\Vector\Jobs\RunActionJob;
 use Kinetis\Vector\Store\JobStore;
 
 /**
- * The boundaries a code review found open: a relation's choice list
- * follows the target's own rules, an export is authorized before it is
+ * Boundaries the admin API holds: a relation's choice list follows the
+ * target's own rules, an export is authorized before it is
  * queued, a job runs once, a force delete on a hard-deleting resource
  * deletes, and nothing the admin API answers is kept by a cache. The
  * default policy is replaced by one that refuses exports; the
@@ -82,8 +81,7 @@ final class AccessBoundariesTest extends VectorTestCase
 
     public function testAVectorJobIsPushedForOneAttemptAndClaimsItsRowOnce(): void
     {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
+        $link = $this->link();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], (new Query($link))->table('products')->select('id')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(2)->get());
 
         $queued = $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 0]], headers: $this->realAdminHeaders())

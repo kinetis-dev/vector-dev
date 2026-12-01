@@ -51,7 +51,6 @@ export default {
         },
         select: 'Seleziona {id}',
         selection: 'Selection',
-        id: 'ID',
         class: 'Classe del job',
         queue: 'Coda',
         attempts: 'Tentativi',

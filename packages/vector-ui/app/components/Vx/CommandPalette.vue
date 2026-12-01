@@ -12,6 +12,7 @@ const results = ref<VectorSearchResult[]>([])
 const loading = ref(false)
 let requestId = 0
 const { t } = useVectorT()
+const notifications = useVectorNotifications()
 
 const search = useDebounceFn(async (q: string) => {
     const id = ++requestId
@@ -26,6 +27,8 @@ const search = useDebounceFn(async (q: string) => {
     try {
         const response = await api<{ results: VectorSearchResult[] }>('/vector/search', { query: { q: term } })
         if (id === requestId) results.value = response.results
+    } catch (error) {
+        if (id === requestId) notifications.error(vectorErrorMessage(error))
     } finally {
         if (id === requestId) loading.value = false
     }

@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Config\Config;
-use Kinetis\Container\AppScope;
-use Kinetis\Vector\Ui\VectorUi;
-
 /**
  * The hosted shell lists the deployment's VECTOR_UI_EXTENSIONS exactly
  * as configured, and nothing else: Composer packages declare no UI
@@ -15,32 +11,15 @@ use Kinetis\Vector\Ui\VectorUi;
  */
 final class ShellExtensionsTest extends VectorTestCase
 {
+    use ServesATestShell;
     use SignsInThroughTheForm;
 
     /** a repeated entry stays repeated: the shell lists the setting as it is */
     private const string DEPLOYED = '/vector-extensions/stock-level.js,https://cdn.example.test/ext.js,/vector-extensions/stock-level.js';
 
-    private string $root;
-
     protected function configOverrides(): array
     {
-        return [...parent::configOverrides(), 'VECTOR_UI_EXTENSIONS' => self::DEPLOYED];
-    }
-
-    /** A published shell document of its own, so the test never depends on the installed bundle. */
-    protected function registerTestDoubles(AppScope $app, Config $config): void
-    {
-        parent::registerTestDoubles($app, $config);
-        $this->root = UiFixtures::tempDir('shell-extensions');
-        mkdir($this->root . '/ui');
-        file_put_contents($this->root . '/ui/index.html', '<!doctype html><html><head></head><body></body></html>');
-        $app->instance(VectorUi::class, VectorUi::fromConfig(new Config(['VECTOR_UI_DIR' => $this->root . '/ui', 'VECTOR_UI_EXTENSIONS' => $config->string('VECTOR_UI_EXTENSIONS', '')]), $this->root));
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        UiFixtures::remove($this->root);
+        return [...parent::configOverrides(), ...$this->testShell(), 'VECTOR_UI_EXTENSIONS' => self::DEPLOYED];
     }
 
     public function testTheShellListsExactlyTheDeploymentsModules(): void

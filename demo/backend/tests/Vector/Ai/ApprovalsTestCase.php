@@ -44,8 +44,6 @@ abstract class ApprovalsTestCase extends AssistantTestCase
     {
         $this->shop()->table('products')->where('id', '=', $this->product)->update(['stock' => $this->stock]);
         $this->vectorQuery()->table(ApprovalStore::TABLE)->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
-        $this->vectorQuery()->table('vector_audit')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
-        $this->vectorQuery()->table('vector_action_events')->where('actor_id', 'LIKE', self::ACTOR_PREFIX . '%')->delete();
         parent::tearDown();
     }
 

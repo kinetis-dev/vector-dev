@@ -6,6 +6,7 @@ export default {
     signOut: 'Sign out',
     toggleNavigation: 'Toggle navigation',
     toggleTheme: 'Toggle theme',
+    searchShortcut: 'Ctrl+K',
     language: 'Language: {name}',
     languageFailed: 'The language could not be saved: {error}',
     unsupportedDescriptor: 'The API publishes descriptor version {version}; this admin reads version {supported}. {remedy}',

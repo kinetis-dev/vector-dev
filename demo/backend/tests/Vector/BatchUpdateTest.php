@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
-
 /**
  * `POST /vector/r/{resource}/batch` with `action: update` writes the same
  * values to several records: validated once, authorized and audited per
@@ -97,13 +94,5 @@ final class BatchUpdateTest extends VectorTestCase
         foreach ($rows as $row) {
             $this->shop()->table('products')->where('id', '=', $row['id'])->update(['stock' => $row['stock'], 'is_featured' => $row['isFeatured'] ? 1 : 0]);
         }
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

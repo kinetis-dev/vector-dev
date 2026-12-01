@@ -105,7 +105,7 @@ final readonly class AcmeCapabilities implements ShellContributorInterface
 
 The name is lowercase letters, digits and dashes, starting with a
 letter, at most 40 characters. A name that is malformed, taken twice, or
-one of the built-in keys (`impersonation`, `queue`, `queues`,
+one of the built-in keys (`audit`, `impersonation`, `queue`, `queues`,
 `failedJobs`, `queueMetrics`, `exportFormats`, `uploads`) stops the
 compile. The answer is always a JSON object, and its key is absent when
 the package is not installed, which is how a UI extension tells
@@ -157,6 +157,15 @@ its rows inside the parent's form is a `Repeater` in relationship mode,
 declared, and a JSON list of strings a `Tag`. Declaring `fields()`
 replaces derivation entirely. See {doc}`fields`.
 
+Derivation publishes every string column, a password hash or a token
+included, in the list, the record page and search. An entity holding
+a secret needs its `fields()` declared, with the secret as a
+`Password`, which is only ever typed on a form: the compiler refuses
+one made sortable, filterable, searchable, inline editable or shown
+on the list or the record page, and one named as the resource's
+`title`, which labels, searches and displays the record wherever it is
+named.
+
 ## Definition methods
 
 These run once, at compile time, on an instance built without
@@ -197,7 +206,10 @@ inject anything a controller may:
 - `beforeCreate()`, `beforeUpdate()` and `beforeDelete()` run after
   validation and before the flush; `afterCreate()`, `afterUpdate()` and
   `afterDelete()` run after the flush committed. Each receives the
-  entity and a `WriteContext`.
+  entity and a `WriteContext`, whose `input` is what the write was asked
+  after validation: the field values for a create, an update or a list
+  edit; `{ids, fields}` for a bulk update; `{<relation>: [...], operation}`
+  for an attach or a detach; `{ids, operation}` for a delete or a restore.
 
 ## Badges
 
@@ -390,7 +402,7 @@ Name  Label     Class
 main  Overview  App\Vector\Dashboards\MainDashboard
 ```
 
-A resource in no navigation group shows `—` in the Group column.
+A resource in no navigation group shows a dash (`-`) in the Group column.
 
 ## See also
 

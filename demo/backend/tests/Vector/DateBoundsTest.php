@@ -7,9 +7,6 @@ namespace App\Tests\Vector;
 use DateTimeImmutable;
 use DateTimeZone;
 use Kinetis\Orm\Date as Day;
-use Kinetis\Orm\EntityManager;
-use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Fields\Date;
 use Kinetis\Vector\Fields\DateTime;
 use Kinetis\Vector\Registry\ResourceCompiler;
@@ -28,8 +25,6 @@ final class DateBoundsTest extends VectorTestCase
 {
     use InteractsWithVector;
     use ValidatesInput;
-
-    private ?EntityManager $supportManager = null;
 
     public function testTheCompiledRuleKeepsTodayForEveryCheckToResolve(): void
     {
@@ -151,8 +146,7 @@ final class DateBoundsTest extends VectorTestCase
                 . "Imported early,imported-ok-{$stamp}@vector.local,{$teamId},agent,true,2015-06-01\r\n"
                 . "Imported late,imported-late-{$stamp}@vector.local,{$teamId},agent,true,{$tomorrow}\r\n";
             $mapping = ['name' => 'name', 'email' => 'email', 'team' => 'team', 'role' => 'role', 'isActive' => 'isActive', 'joinedOn' => 'joinedOn'];
-            $queued = $this->upload('/vector/r/agents/import', $csv, ['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR)])->assertStatus(202)->json();
-            self::assertIsArray($queued);
+            $queued = $this->vector($this->realAdminHeaders())->resource('agents')->import($csv, $mapping)->assertStatus(202)->json();
             $result = $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->realAdminHeaders())->assertOk()->json()['data']['result'] ?? null;
             self::assertIsArray($result);
             self::assertSame([1, 1], [$result['created'] ?? null, $result['failed'] ?? null]);
@@ -170,39 +164,5 @@ final class DateBoundsTest extends VectorTestCase
         $later = (new DateTimeImmutable('+2 days', new DateTimeZone('UTC')))->format('Y-m-d');
         // an input with no property holds an instant: midnight UTC of the day
         self::assertEquals(['until' => new DateTimeImmutable("{$later}T00:00:00Z")], $this->fieldInput($fields, ['until' => $later]));
-    }
-
-    /** @param array<string, string> $fields */
-    private function upload(string $uri, string $csv, array $fields = []): \Kinetis\Testing\TestResponse
-    {
-        $body = '';
-
-        foreach ($fields as $name => $value) {
-            $body .= "--vector\r\nContent-Disposition: form-data; name=\"{$name}\"\r\n\r\n{$value}\r\n";
-        }
-
-        $body .= "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"agents.csv\"\r\nContent-Type: text/csv\r\n\r\n{$csv}\r\n--vector--\r\n";
-
-        return $this->client->raw('POST', $uri, $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()]);
-    }
-
-    /** A builder on the support database, through a manager this test opens and closes. */
-    private function support(): Query
-    {
-        if ($this->supportManager === null) {
-            $factories = $this->app->get(OrmFactoryRegistry::class);
-            self::assertInstanceOf(OrmFactoryRegistry::class, $factories);
-            $this->supportManager = $factories->factory('support')->open();
-        }
-
-        return $this->supportManager->builder();
-    }
-
-    #[\Override]
-    protected function tearDown(): void
-    {
-        $this->supportManager?->close();
-        $this->supportManager = null;
-        parent::tearDown();
     }
 }

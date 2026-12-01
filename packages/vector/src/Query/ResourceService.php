@@ -32,20 +32,25 @@ use Kinetis\Vector\VectorResource;
  * user and container. Lists run on the query builder with columns the
  * descriptor names (a request only ever chooses among them) and every
  * relation display value is loaded in one statement per relation field,
- * never per row.
+ * never per row. Each resource as this user sees it is worked out once
+ * per request: the field policy is asked once, however often the
+ * request reads that resource.
  */
-final readonly class ResourceService
+final class ResourceService
 {
+    /** @var array<string, ResourceDescriptor> slug => the resource as this request's user sees it */
+    private array $visible = [];
+
     public function __construct(
-        private EntityManagerRegistry $managers,
-        private Connections $connections,
-        private RequestScope $scope,
-        private VectorRegistry $registry,
-        private Gate $gate,
-        private CurrentUserInterface $user,
-        private RowSerializer $serializer,
-        private ValueConverter $converter,
-        private \Kinetis\Vector\VectorDefaults $defaults,
+        private readonly EntityManagerRegistry $managers,
+        private readonly Connections $connections,
+        private readonly RequestScope $scope,
+        private readonly VectorRegistry $registry,
+        private readonly Gate $gate,
+        private readonly CurrentUserInterface $user,
+        private readonly RowSerializer $serializer,
+        private readonly ValueConverter $converter,
+        private readonly \Kinetis\Vector\VectorDefaults $defaults,
     ) {}
 
     public function registry(): VectorRegistry
@@ -62,13 +67,13 @@ final readonly class ResourceService
      */
     public function resource(string $slug): ResourceDescriptor
     {
-        return $this->visible($this->registry->resource($slug));
+        return $this->visible[$slug] ??= $this->visible($this->registry->resource($slug));
     }
 
     /** @return array<string, ResourceDescriptor> every resource, as this user sees it */
     public function resources(): array
     {
-        return array_map($this->visible(...), $this->registry->resources());
+        return array_map(fn (ResourceDescriptor $resource): ResourceDescriptor => $this->resource($resource->slug()), $this->registry->resources());
     }
 
     /**
@@ -180,7 +185,7 @@ final readonly class ResourceService
 
     /**
      * One page of the resource under the request's grammar: the bounded
-     * plan of §4.6, scope, soft-delete predicate, filters, search,
+     * plan, scope, soft-delete predicate, filters, search,
      * order (always terminated by the key), one page, one statement per
      * relation field, one aggregate statement when summaries are asked.
      * A withoutCount() resource reads one row past the page instead of
@@ -214,13 +219,7 @@ final readonly class ResourceService
             $query->orderBy($request->group['column'], 'ASC');
         }
 
-        foreach ($request->sort as $sort) {
-            $query->orderBy($resource->columns()[$sort['field']], strtoupper($sort['order']));
-        }
-
-        if (!in_array($resource->primaryKeyField(), array_column($request->sort, 'field'), true)) {
-            $query->orderBy($resource->primaryKeyColumn(), 'ASC');
-        }
+        $this->sorted($query, $resource, $request);
 
         if ($resource->withoutCount()) {
             // one row past the page tells a full last page from one with more after it, without a COUNT
@@ -293,8 +292,12 @@ final readonly class ResourceService
     }
 
     /**
-     * The whole selection as rows, in pages of 1000 by keyset, for an
-     * export. Refuses a match above the resource's export limit.
+     * The whole selection as rows, in pages of 1000, for an export: by
+     * keyset when the request has no sort, else by offset under the
+     * request's order, the key last. A manyToMany field carries the keys
+     * it holds under `ids`, beside its count, so an export can write the
+     * `a|b|c` an import reads back. Refuses a match above the resource's
+     * export limit.
      *
      * @return \Generator<int, array<string, mixed>>
      */
@@ -314,19 +317,94 @@ final readonly class ResourceService
         }
 
         $cursor = null;
+        $offset = 0;
 
         do {
-            $page = $this->constrained($resource, $fields, $request, null)->cursorPaginate(1000, $cursor, $resource->primaryKeyColumn());
-            /** @var list<array<string, mixed>> $rows */
-            $rows = $page->data;
-            $relations = $this->loadRelations($resource, $fields, $rows);
-
-            foreach ($rows as $row) {
-                yield $this->serializer->serialize($resource, $row, $fields, $relations, $instance);
+            if ($request->sort === []) {
+                $page = $this->constrained($resource, $fields, $request, null)->cursorPaginate(1000, $cursor, $resource->primaryKeyColumn());
+                /** @var list<array<string, mixed>> $rows */
+                $rows = $page->data;
+                $cursor = $page->nextCursor;
+                $more = $page->hasMore && $cursor !== null;
+            } else {
+                /** @var list<array<string, mixed>> $rows */
+                $rows = $this->sorted($this->constrained($resource, $fields, $request, null), $resource, $request)->limit(1001)->offset($offset)->get();
+                $more = count($rows) > 1000;
+                $rows = array_slice($rows, 0, 1000);
+                $offset += 1000;
             }
 
-            $cursor = $page->nextCursor;
-        } while ($page->hasMore && $cursor !== null);
+            $relations = $this->loadRelations($resource, $fields, $rows);
+            $members = $this->members($resource, $fields, $rows);
+
+            foreach ($rows as $row) {
+                $record = $this->serializer->serialize($resource, $row, $fields, $relations, $instance);
+
+                foreach ($members as $name => $held) {
+                    $record[$name] = ['count' => $record[$name]['count'] ?? 0, 'ids' => $held[$this->serializer->key($row, $resource)] ?? []];
+                }
+
+                yield $record;
+            }
+        } while ($more);
+    }
+
+    /**
+     * $query ordered as the request sorts, the key last unless the sort
+     * names it, so equal values keep one order from page to page.
+     */
+    private function sorted(Query $query, ResourceDescriptor $resource, ListRequest $request): Query
+    {
+        foreach ($request->sort as $sort) {
+            $query->orderBy($resource->columns()[$sort['field']], strtoupper($sort['order']));
+        }
+
+        if (!in_array($resource->primaryKeyField(), array_column($request->sort, 'field'), true)) {
+            $query->orderBy($resource->primaryKeyColumn(), 'ASC');
+        }
+
+        return $query;
+    }
+
+    /**
+     * The keys each row's manyToMany fields hold, in one statement per
+     * field, bounded by the page.
+     *
+     * @param list<string> $fields
+     * @param list<array<string, mixed>> $rows
+     * @return array<string, array<int|string, list<int|string>>> field => owner key => target keys
+     */
+    private function members(ResourceDescriptor $resource, array $fields, array $rows): array
+    {
+        $keys = array_map(fn (array $row): int|string => $this->serializer->key($row, $resource), $rows);
+        $members = [];
+
+        foreach ($fields as $name) {
+            $field = $resource->field($name);
+            $relation = $field['relation'] ?? null;
+
+            if ($field === null || $relation === null || $field['type'] !== 'manyToMany') {
+                continue;
+            }
+
+            $members[$name] = [];
+            $int = $this->resource($relation['resource'])->primaryKeyType() === 'int';
+
+            if ($keys === []) {
+                continue;
+            }
+
+            foreach ($this->query($resource)->table($relation['joinTable'])
+                ->select($relation['joinColumn'], $relation['inverseJoinColumn'])
+                ->whereIn($relation['joinColumn'], $keys)
+                ->orderBy($relation['inverseJoinColumn'], 'ASC')
+                ->get() as $row) {
+                $owner = is_numeric($row[$relation['joinColumn']]) ? (int) $row[$relation['joinColumn']] : (string) $row[$relation['joinColumn']];
+                $members[$name][$owner][] = $int ? (int) $row[$relation['inverseJoinColumn']] : (string) $row[$relation['inverseJoinColumn']];
+            }
+        }
+
+        return $members;
     }
 
     /**
@@ -1063,6 +1141,31 @@ final readonly class ResourceService
     }
 
     /**
+     * Several records as show() reads each one: the view-any check once,
+     * the records in one statement plus one per relation field, then the
+     * `view` policy per record, in $ids' order. An identifier the user
+     * cannot reach answers not found, as show() does.
+     *
+     * @param list<int|string> $ids
+     * @return list<array<string, mixed>>
+     */
+    public function showMany(ResourceDescriptor $resource, array $ids): array
+    {
+        $this->authorizeViewAny($resource);
+        $found = $this->records($resource, $ids);
+        $policy = $this->policy($resource);
+        $records = [];
+
+        foreach ($ids as $id) {
+            $record = $found[(string) $id] ?? throw RecordNotFoundException::of($resource->slug(), (string) $id);
+            $this->gate->authorize($this->user, static fn (CurrentUserInterface $user): bool|AuthorizationResponse => $policy->view($user, $record));
+            $records[] = $record;
+        }
+
+        return $records;
+    }
+
+    /**
      * The identifier of the one record whose $field holds $value, through
      * the resource's scope and without trashed records: what an import
      * updating by a key column matches a row to. One indexed statement,
@@ -1277,7 +1380,11 @@ final readonly class ResourceService
 
         // the target as this user may list it: its scope() applies, and a
         // trashed record is not offered, though one already chosen keeps its label
-        $ids = array_slice($ids, 0, 100);
+        // as many as a many-to-many may hold, the target's bulk limit: more is refused, never cut short
+        if (count($ids) > $target->bulkLimit()) {
+            throw new InvalidListRequestException("At most {$target->bulkLimit()} chosen records are resolved at once, not " . count($ids) . '.');
+        }
+
         $query = $this->baseQuery($target, null)
             ->select(...array_values(array_unique(array_filter([$target->primaryKeyColumn(), $target->titleColumn(), $subtitleColumn, $imageColumn]))))
             ->orderBy($target->titleColumn(), 'ASC')
@@ -1383,10 +1490,11 @@ final readonly class ResourceService
      * The rows a relationship-mode repeater edits: every child of one
      * record, as the child resource shows a record, in the order its
      * orderBy() property holds (oldest first without one, and among equal
-     * positions). Every one of them, even past the repeater's max(): the
-     * save writes the list it gets back and deletes a child it leaves out,
-     * so a form holding fewer than are stored would delete the rest; with
-     * all of them, max() refuses that save instead.
+     * positions). Every one of them: the save writes the list it gets back
+     * and deletes a child it leaves out, so a form holding fewer than are
+     * stored would delete the rest. A record holding more than the
+     * repeater's max() is refused instead, reading at most max() + 1 keys,
+     * since its save would be refused too.
      *
      * @return list<array<string, mixed>>
      */
@@ -1411,7 +1519,12 @@ final readonly class ResourceService
             $query->orderBy($repeater['orderColumn'], 'ASC');
         }
 
-        $keys = array_column($query->orderBy($child->primaryKeyColumn(), 'ASC')->get(), $child->primaryKeyColumn());
+        $keys = array_column($query->orderBy($child->primaryKeyColumn(), 'ASC')->limit($repeater['max'] + 1)->get(), $child->primaryKeyColumn());
+
+        if (count($keys) > $repeater['max']) {
+            throw new InvalidListRequestException("This record holds more than {$repeater['max']} {$fieldName} rows, the most the repeater edits.");
+        }
+
         $records = $this->records($child, array_map(strval(...), $keys));
 
         return array_values(array_filter(array_map(static fn (mixed $key): ?array => $records[(string) $key] ?? null, $keys)));

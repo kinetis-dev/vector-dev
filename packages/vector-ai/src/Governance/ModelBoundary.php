@@ -338,29 +338,40 @@ final readonly class ModelBoundary
                 continue;
             }
 
-            $fields = $this->visible($visible)->fields();
-            $whole = ($entry['event'] ?? null) === 'create';
-            $changes = [];
-
-            // the store reads a recorded object back as stdClass; value() and truncated() judge arrays
-            $recorded = self::arrays($entry['changes'] ?? null);
-
-            foreach (is_array($recorded) ? $recorded : [] as $name => $change) {
-                $field = $fields[(string) $name] ?? null;
-
-                if ($field === null || !$this->sends($visible, (string) $name)) {
-                    continue;
-                }
-
-                $changes[(string) $name] = $whole || !is_array($change)
-                    ? $this->value($field, $change)
-                    : array_map(fn (mixed $value): mixed => $this->value($field, $value), array_intersect_key($change, ['from' => true, 'to' => true]));
-            }
-
-            $sent[] = [...$this->truncatedRow(array_intersect_key($entry, $kept)), 'changes' => $changes];
+            $sent[] = [...$this->truncatedRow(array_intersect_key($entry, $kept)), 'changes' => $this->auditChanges($visible, $entry)];
         }
 
         return ['data' => $sent, 'nextCursor' => is_int($result['nextCursor'] ?? null) ? $result['nextCursor'] : null] + ($omitted > 0 ? ['omittedEntries' => $omitted] : []);
+    }
+
+    /**
+     * An audit entry's changes, only the fields the model may see, each value as value() sends it.
+     *
+     * @param array<array-key, mixed> $entry
+     * @return array<string, mixed>
+     */
+    private function auditChanges(ResourceDescriptor $visible, array $entry): array
+    {
+        $fields = $this->visible($visible)->fields();
+        $whole = ($entry['event'] ?? null) === 'create';
+        $changes = [];
+
+        // the store reads a recorded object back as stdClass; value() and truncated() judge arrays
+        $recorded = self::arrays($entry['changes'] ?? null);
+
+        foreach (is_array($recorded) ? $recorded : [] as $name => $change) {
+            $field = $fields[(string) $name] ?? null;
+
+            if ($field === null || !$this->sends($visible, (string) $name)) {
+                continue;
+            }
+
+            $changes[(string) $name] = $whole || !is_array($change)
+                ? $this->value($field, $change)
+                : array_map(fn (mixed $value): mixed => $this->value($field, $value), array_intersect_key($change, ['from' => true, 'to' => true]));
+        }
+
+        return $changes;
     }
 
     /** $value with every stdClass, at any depth, an array of its properties. */
@@ -480,8 +491,11 @@ final readonly class ModelBoundary
      * live record as of a trashed one, as Vector's own forced delete
      * (RecordWriter::batch()) asks it, and refused outright for a resource
      * that does not soft-delete, which Vector refuses too, read as this
-     * user: a record they cannot see is no record they may write. Any
-     * other tool: true.
+     * user: a record they cannot see is no record they may write;
+     * `vector_run_action`, an action the resource has whose `runAction`
+     * the policy grants this user, as ActionRunner asks it (an action's
+     * own canRun() and its records are asked when it runs). Any other
+     * tool: true.
      * Approving still enforces all of it.
      *
      * @param array<array-key, mixed> $arguments the proposal's arguments, already checked against the tool's schema
@@ -490,6 +504,10 @@ final readonly class ModelBoundary
     {
         if ($tool === 'vector_create') {
             return ($this->resources->permissions($visible)['create'] ?? false) === true;
+        }
+
+        if ($tool === 'vector_run_action') {
+            return $this->mayRun($visible, $arguments['action'] ?? null);
         }
 
         if (!in_array($tool, ['vector_update', 'vector_delete'], true)) {
@@ -515,6 +533,18 @@ final readonly class ModelBoundary
         $permissions = $this->resources->recordPermissions($visible, $record);
 
         return $tool === 'vector_update' ? $permissions['update'] : $permissions['delete'];
+    }
+
+    /** Whether $resource has the action $name and its policy lets this user run it. */
+    private function mayRun(ResourceDescriptor $resource, mixed $name): bool
+    {
+        if (!is_string($name) || $resource->action($name) === null) {
+            return false;
+        }
+
+        $policy = $this->resources->policy($resource);
+
+        return $this->gate->allows($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->runAction($u, $name));
     }
 
     /**

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector\Ai;
 
 use App\Auth\DemoActor;
-use Kinetis\Config\Config;
-use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Vector\Exception\InvalidListRequestException;
@@ -30,42 +28,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class GovernedToolTest extends AiTestCase
 {
     private ?RequestScope $scope = null;
-
-    #[\Override]
-    protected function registerTestDoubles(AppScope $app, Config $config): void
-    {
-        parent::registerTestDoubles($app, $config);
-
-        if ($this->name() === 'testAProjectionNamingNoPageSizeGetsNoMoreThanItsResourcesMaximum') {
-            // products page at most 40 rows, fewer than a one-field projection's 200
-            $registry = $app->get(VectorRegistry::class);
-            self::assertInstanceOf(VectorRegistry::class, $registry);
-            $data = $registry->toArray();
-            $data['resources']['products']['table_view']['maxPerPage'] = 40;
-            $app->instance(VectorRegistry::class, VectorRegistry::fromArray($data));
-
-            return;
-        }
-
-        if ($this->name() !== 'testAnAggregateKeepsBackARelationsTitleAndAMoneyFieldsCurrencyKeptFromTheModel') {
-            return;
-        }
-
-        // categories' name and orders' currency are kept from the model
-        $registry = $app->get(VectorRegistry::class);
-        self::assertInstanceOf(VectorRegistry::class, $registry);
-        $data = $registry->toArray();
-
-        foreach (['categories' => 'name', 'orders' => 'currency'] as $slug => $kept) {
-            foreach ($data['resources'][$slug]['fields'] as $i => $field) {
-                if ($field['name'] === $kept) {
-                    $data['resources'][$slug]['fields'][$i]['meta']['ai.send'] = false;
-                }
-            }
-        }
-
-        $app->instance(VectorRegistry::class, VectorRegistry::fromArray($data));
-    }
 
     #[\Override]
     protected function tearDown(): void
@@ -244,6 +206,12 @@ final class GovernedToolTest extends AiTestCase
 
     public function testAProjectionNamingNoPageSizeGetsNoMoreThanItsResourcesMaximum(): void
     {
+        // products page at most 40 rows, fewer than a one-field projection's 200
+        $this->registry(static function (array $data): array {
+            $data['resources']['products']['table_view']['maxPerPage'] = 40;
+
+            return $data;
+        });
         $inner = new RecordingTool('vector_query', ['data' => [['id' => 1, 'name' => 'Ada']]]);
         $tool = $this->governed($inner, new ToolBudget(8));
 
@@ -285,6 +253,18 @@ final class GovernedToolTest extends AiTestCase
 
     public function testAnAggregateKeepsBackARelationsTitleAndAMoneyFieldsCurrencyKeptFromTheModel(): void
     {
+        // categories' name and orders' currency are kept from the model
+        $this->registry(static function (array $data): array {
+            foreach (['categories' => 'name', 'orders' => 'currency'] as $slug => $kept) {
+                foreach ($data['resources'][$slug]['fields'] as $i => $field) {
+                    if ($field['name'] === $kept) {
+                        $data['resources'][$slug]['fields'][$i]['meta']['ai.send'] = false;
+                    }
+                }
+            }
+
+            return $data;
+        });
         $inner = new RecordingTool('vector_aggregate', ['groups' => [['key' => ['category' => ['id' => 3, 'label' => 'Lamps']], 'metrics' => ['count' => 2]]], 'groupCount' => 1, 'truncated' => false, 'timezone' => 'UTC']);
         $tool = $this->governed($inner, new ToolBudget(8));
 
@@ -425,6 +405,19 @@ final class GovernedToolTest extends AiTestCase
 
         self::assertEquals($expected, $tool->getResult());
         self::assertSame([['name' => 'vector_resources', 'ok' => false]], $budget->calls());
+    }
+
+    /**
+     * Vector's registry as $edit leaves it, in the request scope governed() resolves in.
+     *
+     * @param \Closure(array<string, mixed>): array<string, mixed> $edit
+     */
+    private function registry(\Closure $edit): void
+    {
+        $registry = $this->app->get(VectorRegistry::class);
+        self::assertInstanceOf(VectorRegistry::class, $registry);
+        $this->scope ??= $this->app->createRequestScope();
+        $this->scope->instance(VectorRegistry::class, VectorRegistry::fromArray($edit($registry->toArray())));
     }
 
     private function governed(Tool $inner, ToolBudget $budget): GovernedTool

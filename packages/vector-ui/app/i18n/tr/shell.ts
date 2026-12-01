@@ -6,6 +6,7 @@ export default {
     signOut: 'Oturumu kapat',
     toggleNavigation: 'Gezinmeyi aç/kapat',
     toggleTheme: 'Temayı değiştir',
+    searchShortcut: 'Ctrl+K',
     language: 'Dil: {name}',
     languageFailed: 'Dil kaydedilemedi: {error}',
     unsupportedDescriptor: 'API, tanımlayıcı sürümü {version} yayımlıyor; bu yönetim paneli sürüm {supported} okuyor. {remedy}',

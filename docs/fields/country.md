@@ -7,7 +7,7 @@ codes, searchable by default:
 ```php
 Country::make('country')->filterable(),                             // one code, a string property
 Country::make('countries', 'Countries served')->multiple(),         // several, an array property
-Country::make('market')->only(['NL', 'DE', 'AT']),                  // just these codes, in this order
+Country::make('market')->only(['NL', 'DE', 'AT']),                  // these codes only, in this order
 ```
 
 ```{figure} ../_static/screenshots/fields/country-light.png

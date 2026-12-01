@@ -5,7 +5,134 @@ All notable changes to `kinetis/vector` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.23.0] - 2026-12-01
+
+### Added
+
+- `kinetis vector:jobs:prune --days=<n>` deletes the finished jobs (done
+  or failed, with the file an export left in the row) last updated more
+  than that many days ago, a thousand rows a statement. A queued or
+  running job is never deleted, and `--days` (1 to 36500) has no
+  default: run it from a scheduler.
+- `GET /vector/r/{resource}/{id}/audit` answers `hasMore`, true when the
+  record has older entries than the latest it lists.
+- `Kinetis\Vector\Testing\ResourceClient::import()` and
+  `importPreview()` upload a CSV to the import endpoints from a test.
+  `import()` takes the column-to-field mapping, a mode (`create`,
+  `update` or `upsert`) and the field an update or upsert finds records
+  by; `upload()` and both new methods send a multipart form the way a
+  browser does.
+- `ListRequest::MAX_PAGE` (10000): a list asking for a deeper `page` is
+  refused with a message that a cursor pages further.
+- Impersonation starts and stops are recorded in the audit as
+  `vector-impersonation` entries (the impersonated user is the record),
+  written before the credential changes, so no impersonation goes
+  unrecorded. They show to whoever the audit policy lets browse the
+  audit.
+
+### Changed
+
+- Three migrations are published by `kinetis vector:install`:
+  `vector_jobs_status_index` (an index on `vector_jobs (status,
+  updated_at)` that the reaper and `vector:jobs:prune` read through),
+  `vector_views_default_unique` (unique keys that hold at most one
+  default view per user and resource and one shared default per
+  resource, over generated columns; a duplicate default keeps only its
+  newest view) and `vector_listing_indexes` (`vector_jobs (actor_id,
+  id)` and `vector_notifications (owner_id, id)`, which serve the jobs
+  list and the inbox without a sort, and the removal of the
+  `vector_jobs` actor and creation time index nothing reads).
+- A CSV export writes a `belongsTo` as the related key and a
+  `manyToMany` as the keys it holds, `a|b|c`, the form an import reads
+  back, and a sorted export keeps the list's order, the key last. An
+  import leaves a cell that is empty out of the record, a `manyToMany`
+  cell included, so an update keeps what the record holds.
+- The audit's `origin` column is always written and read: the migration
+  that adds it ships with the package.
+- `GET /vector/schema` and the OpenAPI document answer a `304` with the
+  same `Cache-Control` (`private, no-cache`) as the `200` it
+  revalidates.
+- A resource whose entity identifier the database does not generate is
+  creatable only when a field supplies the identifier or its property
+  has a default.
+- Compiling a resource refuses a password field as the resource's title, or
+  one that is sortable,
+  filterable, searchable, inline-editable or shown on the list or detail
+  view (each would read the stored value back); a currency field that
+  allows no currency; a field rule whose class is not a framework
+  constraint; a money field whose `currencyField` is not a usable currency
+  field, whatever views it is on; a rich-text feature that is neither built
+  in nor an extension
+  name; a widget width other than 3, 4, 6 or 12; and a slug that is not
+  kebab-case (letters and digits, single dashes between them).
+- `Badge` refuses a filter value that is not a text, a number or a
+  boolean, and `Repeater::min()` and `max()` refuse a bound below 0 and
+  below 1, each with an `InvalidArgumentException`.
+- A resource definition is read without calling its constructor, so a
+  resource may take dependencies the request container builds.
+- `Kinetis\Vector\RichText\Document::knows()` is removed.
+- The install commands take the project root and the configuration the
+  container binds, and a `VECTOR_UI_REGISTRY` check is left to
+  `HttpsTarballSource`.
+- `kinetis/vector` declares `psr/log` ^3.0, which its own code names.
+- `kinetis vector:list` shows `-` for an empty or absent value.
+- Internal: the repeater's cross-connection check in `ResourceCompiler`
+  is dropped. The ORM already refuses a relationship that spans two
+  connections, so the check was unreachable; no behavior changes.
+- Internal: records, a synchronous action's selection, a bulk update, a
+  changeset and a batch are read and loaded at once rather than one at a
+  time; each resource is worked out once per request as the user sees
+  it; the stall threshold is read once per jobs list; a resource's audit
+  trail is read once for all its file fields when pruning; and each
+  image key of a document is asked about once. The answers are
+  unchanged.
+- The documentation says that a published or committed migration is
+  immutable and how the demo recovers from a checksum mismatch, lists
+  every migration `vector:install` publishes, the queue package floors
+  `composer.json` requires, the `audit` capability among the built-in
+  capability keys, the queue dashboard's two environment keys, the shape
+  of a write hook's input for each kind of write and the window between
+  a write and its audit entry, and that a password cannot be a
+  resource's title.
+
+### Fixed
+
+- A job whose resource, action or actor cannot be resolved when it runs
+  ends failed with the reason, rather than queued forever: the job's
+  title and everything its body resolves are resolved after its row is
+  claimed. A failure to record the failure, or to notify, is logged, and
+  the job's own failure is what is rethrown.
+- A create-only import reports its progress every hundred rows, as an
+  update does.
+- A many-to-many input naming more identifiers than the target's
+  `bulkLimit()` is refused as `too_many_entries` before any is read, and a
+  relation input that resolves chosen records refuses more than that limit
+  rather than cutting them short at 100.
+- A relationship repeater whose record holds more rows than its `max()`
+  is refused with `count_out_of_range` on a save and with a message from
+  its rows endpoint, before any of the rows is loaded as a record.
+- An XLSX export larger than a job file holds is refused before it is
+  read back, as a CSV export is, and a job file holds at most 12 MiB
+  less 3 bytes, the most whose base64 fits the job's `MEDIUMBLOB`
+  column.
+- A field that reads a hidden field, through a computed value, a
+  condition (shown, required or disabled by it) or a `belongsTo` whose
+  choices depend on it, is hidden with it, and so is whatever reads that
+  field in turn.
+- The preference key cap is checked in the transaction that writes,
+  after the account's rows are locked, so two writes of one account
+  cannot together pass it.
+- Saved-view defaults are cleared and written in one transaction, held
+  by the unique keys of the `vector_views_default_unique` migration.
+- A never-saved settings flag group starts with every flag off, an
+  object of `false` values rather than `null`.
+- A date-only upper bound of `between` reaches the end of its day in a
+  list's JSON selection as it does in the query string.
+- A rich-text value stored as HTML that holds an image, a rule or a table
+  counts as content, as it does in a document, so it is not blank.
+- A write is read back before it is logged, so a failed read leaves
+  neither the log nor the audit entry.
+- Audit entries recorded at the same moment are pruned lowest id first.
 
 ## [0.22.0] - 2026-11-29
 
@@ -35,7 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every entry is cut for its viewer: only resources they may list, only
   records their `scope()` and `view` let them see (one check per
   resource and page), only fields they may see, never a password. An
-  entry of a record that no longer exists is shown with `linked` false,
+  entry of a deleted record is shown with `linked` false,
   and without its changes when its resource overrides `scope()`.
   Entries of no resource follow their feature's own gate, registered in
   `AuditSources`: the queue dashboard's `vector-queues` entries show to
@@ -57,7 +184,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A record's audit never shows a password field's change, whatever the
   policy says, and its entries carry `resource` and `recordId`.
 - A revert of an entry that does not exist says *No audit entry*.
-- An audit entry no longer records the resource's updated-at stamp,
+- An audit entry leaves out the resource's updated-at stamp,
   which every save sets: an update lists only what it changed, a create
   keeps its created-at stamp, and a save that changes nothing else
   records no entry.
@@ -301,8 +428,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Enum::make('status')->of(Status::class)` with
   `Select::make('status')->of(Status::class)`; `labels()` and `colors()`
   carry over, and a derived enum property becomes a `Select`. A client
-  reading the descriptor matches `select` instead of `enum`. A select's
-  `searchable()` no longer makes the list's search match its column.
+  reading the descriptor matches `select` instead of `enum`. A select's `searchable()` does not make the list's search
+  match its column.
 - **Breaking:** `HasMany::repeater()`. A has-many edited inside the
   parent's form is a `Repeater` in relationship mode, whose descriptor
   type is `repeater` rather than `hasMany`. Replace
@@ -311,32 +438,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Repeater::make('lines')->relationship('lines', LineResource::class)->fields(['product', 'quantity'])->min(1)->max(50)`,
   and add `->orderBy('position')` over an int child property to let the
   rows be dragged into order. The request body and the rows endpoint
-  are unchanged. A `hasMany` field no longer publishes `repeater`.
+  are unchanged. A `hasMany` field does not publish `repeater`.
 
 ### Fixed
 
 - The audit trail read its recorded values with every JSON object a PHP
   array, so `GET /vector/r/{resource}/{id}/audit` answered an empty
-  `KeyValue` map, or any recorded `{}`, as `[]`. It now answers a
-  recorded object as an object.
+  `KeyValue` map, or any recorded `{}`, as `[]`. It answers a recorded
+  object as an object.
 - Saving a record through a relationship `Repeater` deleted the children
   the child resource's `scope()` hides from the user, after running the
   delete policy and hooks and auditing the delete, and a row naming a
-  hidden child's `id` updated it. A save now leaves hidden children as
+  hidden child's `id` updated it. A save leaves hidden children as
   they are, position included, and refuses such a row as `unknown_row`.
 - `required()` on a `KeyValue` field refused every value. Any non-empty
-  object now passes, and an empty one is refused with `not_blank`, as a
+  object passes, and an empty one is refused with `not_blank`, as a
   blank string is.
 - A `KeyValue` key holding a NUL character was stored, a leading or
-  trailing one trimmed away. Such a key is now refused with
+  trailing one trimmed away. Such a key is refused with
   `invalid_key`.
 - The rows endpoint of a relationship repeater loaded at most `max()`
-  children, so saving the form deleted every child past `max()`. It now
-  loads all of them, and `max()` refuses that save with a 422.
+  children, so saving the form deleted every child past `max()`. It loads
+  all of them, and `max()` refuses that save with a 422.
 - Vector wrote and read JSON 512 levels deep, which no database stores:
   on MySQL an audit row deeper than 100 levels failed the write with
   `SQLSTATE[22032]` (3157) after the record was saved. A `Json` field's
-  value, or a JSON repeater's rows, now nests at most the least of what
+  value, or a JSON repeater's rows, nests at most the least of what
   the record's connection stores, what Vector's connection stores less
   the two levels the audit row wraps around it, and 507, the most an
   answer carries; a deeper one is a `422` on the field, `too_deep`, with
@@ -347,7 +474,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `type_mismatch`.
 - A record holding a value deeper than the audit row stores, saved
   before that limit, failed its next update with a `500` after the
-  record was saved. The audit entry now records that earlier value as
+  record was saved. The audit entry records that earlier value as
   `AuditStore::TOO_DEEP` (`{"truncated": "too_deep"}`), and reverting
   the entry is refused with `not_revertable` instead of writing the
   marker into the record.
@@ -416,12 +543,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires `kinetis/framework` `^1.30.0`, whose console answers `--help`
   and `-h` on every command, Vector's included, with the command's usage
   and description, without running it.
-- A queued action's every chunk, and its `finish()`, now run on a request
+- A queued action's every chunk, and its `finish()`, run on a request
   scope of their own (`RunActionJob`, through `JobContext::inFreshScope()`),
   the resource read anew as the admin sees it: a request-scoped cache
-  filled during one chunk is no longer what the next one sees.
+  filled during one chunk is not what the next one sees.
 - `vector:install-ui` installs `@kinetis/vector-ui` 0.14.0 by default,
-  the release that clears SonarQube findings in the assistant's drawer.
+  the release that clears static analysis findings in the assistant's drawer.
 
 ### Fixed
 
@@ -478,7 +605,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the stdout/stderr split are unchanged. This changes public
   constructors:
   - `ListCommand(ProjectRoot $projectRoot, Output $output)`: the
-    `$output` stream is now an `Output`.
+    `$output` stream is an `Output`.
   - `PruneFilesCommand(FilePruner, VectorStorage, Output $output)`:
     the `$output` and `$errors` streams become one `Output`.
   - `Queues\Console\PruneMetricsCommand(JobMetricsStore, MetricsClock,
@@ -495,10 +622,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   use `TestApplication::command()` instead.
 - An empty `VECTOR_UI_DIR`, `VECTOR_LOGIN_URL` or `VECTOR_LOGOUT_URL`
   (`KEY=`) falls back to its default, `public/vector/ui`, `/login` or
-  `/logout`, instead of an empty directory or URL. Every `VECTOR_*`
-  setting now treats an empty value as unset. Through framework 1.26's
-  `Config::string()` this also applies to `VECTOR_EXPORT_FORMATS`: an
-  empty value now offers the default `csv,xlsx` rather than CSV alone.
+  `/logout`, instead of an empty directory or URL. Every `VECTOR_*` setting
+  treats an empty value as unset. Through framework 1.26's
+  `Config::string()` this also applies to `VECTOR_EXPORT_FORMATS`: an empty
+  value offers the default `csv,xlsx` rather than CSV alone.
   Set `VECTOR_EXPORT_FORMATS=csv` to offer only CSV.
 - Requires `kinetis/framework` ^1.28.0, `kinetis/mcp` ^1.9.0,
   `kinetis/queue` ^1.10.2, `kinetis/migrations` ^1.5.0,
@@ -522,7 +649,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are unchanged.
 - The tar reader, HTTPS tarball source, `vector:install-ui` usage checks
   and the queue dashboard's query parsing are restructured to clear
-  SonarQube complexity findings. Their checks, order and messages are
+  static analysis complexity findings. Their checks, order and messages are
   unchanged.
 
 ## [0.14.2] - 2026-11-08
@@ -538,7 +665,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The check that a repeater row is an object of field values is split in
-  two, so Psalm 7.1 no longer reads the row as an empty array after it.
+  two, so Psalm 7.1 does not read the row as an empty array after it.
   The rows it accepts and the `type_mismatch` it reports are unchanged.
 - `vector:install-ui` installs `@kinetis/vector-ui` 0.12.1 by default,
   the release that requires Tiptap `^3.33.0`.
@@ -593,7 +720,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `defineWidget` in a runtime extension or `app.config`
   `vector.widgets`. `WidgetResult::extension()` refuses a built-in type
   and the keys `type`, `range` and `cached`. Any other type is still
-  refused at compile time, now with a message that says what a type may
+  refused at compile time, with a message that says what a type may
   be. The descriptor schema's widget `type` is the kebab-case pattern
   instead of the built-in enum, and `VectorWidget::BUILT_IN_TYPES`,
   `KEBAB_CASE` and `isExtensionType()` are new.
@@ -682,7 +809,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `kinetis vector:install` publishes the migrations only, then notes
   when the served admin UI is missing, has no `vector-bundle.json`, or is
   not the pinned release.
-- The hosted bundle is no longer part of this package: it ships inside
+- The hosted bundle is not part of this package: it ships inside
   `@kinetis/vector-ui`, and `vector:install-ui` installs it.
 - Requires `ext-zlib` and `ext-openssl`.
 
@@ -726,7 +853,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the upload answers `403`. The UI's inputs send the id of the record
   they edit; a client of its own that uploads while editing must send
   `record` too, or the account needs create permission. A rich-text
-  field's image field no longer needs to be on a form itself.
+  field's image field does not need to be on a form itself.
 - Ships the `@kinetis/vector-ui` 0.10.3 hosted bundle, whose upload
   inputs send that `record` part.
 
@@ -734,26 +861,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A job whose push the queue backend refused stored the backend's own
   message on its row (hosts, ports, and whatever else the driver put in
-  it), where the admin's Jobs page shows it. The row now says only that
-  the job failed unexpectedly, as a job failing in the worker does; the
+  it), where the admin's Jobs page shows it. The row says only that the job
+  failed unexpectedly, as a job failing in the worker does; the
   message reaches the log with the rethrown exception.
 - The MCP `vector://schema` resource listed every action of a resource,
   including those the policy's `runAction()` or the action's own
   `canRun()` refuses this user, which `GET /vector/schema` leaves out.
-  It now publishes the same actions.
+  It publishes the same actions.
 - `POST /vector/views/{resource}` saved a view of a resource whose list
   the policy's `viewAny()` refuses this user, which the views index
-  already refused. Creating a view now asks `viewAny()` first and
+  already refused. Creating a view asks `viewAny()` first and
   answers the same `403`.
 - An import's failed-rows file echoed the uploaded cells as they came,
   so a cell such as `=HYPERLINK(…)` ran as a formula when the admin
-  opened the file in a spreadsheet. Its headers and cells now get the
-  same formula guard as CSV and XLSX exports.
+  opened the file in a spreadsheet. Its headers and cells get the same
+  formula guard as CSV and XLSX exports.
 - `GET /vector/r/{resource}/{id}/files/{field}` served whatever key the
   record held. Only a write checks the key, and only when storage was
   available at the time, so a value written otherwise could point at
   another field's upload or walk out of its prefix with `..`. A download
-  now answers `404` for a key with an empty, `.` or `..` segment, a
+  answers `404` for a key with an empty, `.` or `..` segment, a
   leading `/`, a backslash or a control character, or one under
   `vector/` but outside the field's own `vector/{resource}/{field}/`.
   Keys outside `vector/`, which applications and uploads-off forms
@@ -761,23 +888,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Several request-value patterns ended in `$` without the `D` flag, so a
   trailing newline slipped through: a rich-text link's `rel`, a code
   block's `language`, an image's `src` and size, a date-time value, a
-  widget's `range`, a preference key and the branding colours. Each now
-  refuses it as it refuses any other value outside its pattern.
+  widget's `range`, a preference key and the branding colours. Each refuses
+  it as it refuses any other value outside its pattern.
 
 ### Fixed
 
 - A job whose completion notification could not be stored was marked
-  failed after its row had already been finished. The row now stays
-  done, and the failed notification is logged.
+  failed after its row had already been finished. The row stays done, and
+  the failed notification is logged.
 - An import whose failed-rows file came to more than 12 MiB, the most a
   job file holds, failed at the end with a `LengthException` although
-  every row had been processed. The file now keeps the failed rows that
-  fit, whole, the last one's `error` saying how many more are not in it,
+  every row had been processed. The file keeps the failed rows that fit,
+  whole, the last one's `error` saying how many more are not in it,
   and the import completes.
 - An enum value of the scalar type its enum is not backed by (any
   `filter[field]=…` on an int-backed enum, or a string sent for one in
-  a body) answered `500` with a `TypeError` from `tryFrom()`. A list
-  filter now matches an int-backed enum by its digits, and any other
+  a body) answered `500` with a `TypeError` from `tryFrom()`. A list filter
+  matches an int-backed enum by its digits, and any other
   value is refused as `invalid_choice` (`422`).
 - A CSV import refused a non-empty cell of a date-only field
   (`Kinetis\Orm\Date`) on every row with "must be a date as
@@ -787,7 +914,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value, a value too long for its column) stayed pending in the entity
   manager, so the next row's write sent it again and failed with that
   row's reason, up to the next hundred rows. A refused row's pending
-  changes are now discarded before the next row.
+  changes are discarded before the next row.
 - The descriptor published each resource's `primaryKey.column`, the
   key's database column, which its JSON schema does not declare and no
   client reads; every other column it already leaves out. The key is
@@ -809,9 +936,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An integer identifier, list cursor, `page`, `perPage` or integer
-  value no longer accepts a trailing newline: `"42\n"` read as `42`,
-  because the patterns ended in `$` without the `D` modifier. It is now
-  refused like any other non-integer: 404 for a record, job,
+  value does not accept a trailing newline: `"42\n"` is refused like
+  any other non-integer, because the patterns end in `$` with the `D`
+  modifier. The answer is 404 for a record, job,
   notification, view or history entry, 422 for a list parameter or a
   field value.
 - Ships the `@kinetis/vector-ui` 0.10.2 hosted bundle, with its keyboard
@@ -860,7 +987,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list `total` and `lastPage` as `null` and documents `hasMore`;
   `vector_describe` marks it `withoutCount`, and `vector_query` says so.
 - `VectorResponse::assertHasMore()`. `assertTotal()` on an uncounted page
-  now fails with a message pointing to it.
+  fails with a message pointing to it.
 
 ### Changed
 
@@ -871,11 +998,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `ListRequest::fromQueryParams()` takes a caller's `perPageCap` only as a
-  tighter bound: a cap above the resource's `maxPerPage()` no longer raises
+  tighter bound: a cap above the resource's `maxPerPage()` does not raise
   the page size a request may ask for.
 - Two compile refusals read correctly: a badge without a color says
-  "color", and a repeater naming a field its rows cannot write no longer
-  puts "a" before the child's label ("not a writable field of Order
+  "color", and a repeater naming a field its rows cannot write puts no "a"
+  before the child's label ("not a writable field of Order
   line").
 
 ## [0.9.5] - 2026-10-19

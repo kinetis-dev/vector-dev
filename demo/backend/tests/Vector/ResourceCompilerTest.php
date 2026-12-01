@@ -70,7 +70,7 @@ final class ResourceCompilerTest extends TestCase
     private const array FIXTURES = [CompilerCustomers::class, CompilerOrders::class, CompilerOrderLines::class, CompilerProducts::class, CompilerCategories::class];
 
     /** The shop's entities, every relationship target among them, and the board fixtures at the end of this file. */
-    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class];
+    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class];
 
     public function testEachFieldTypeFiltersWithTheOperatorsOfItsShape(): void
     {
@@ -264,6 +264,38 @@ final class ResourceCompilerTest extends TestCase
         self::assertSame(['fields' => ['quantity', 'unitPriceCents'], 'mode' => 'relationship', 'min' => 0, 'max' => 100, 'sortable' => false, 'orderBy' => null], self::field($orders, 'lines')['repeater'], 'a row writes every field but the parent, the hidden product and the identifier');
         self::assertSame(['currency' => 'currency'], self::field($compiled['compiler-order-lines'], 'order')['relation']['carry'], 'a price in the order\'s currency has the order carry it');
         self::assertSame(['readonly' => true, 'nullable' => true, 'valueType' => 'string'], array_intersect_key(self::field($orders, 'reference'), ['readonly' => 0, 'nullable' => 0, 'valueType' => 0]));
+    }
+
+    /**
+     * An identifier the application assigns, with no default, is
+     * required like any other property: the Id field is never on a
+     * form, so nothing could supply it.
+     */
+    public function testAnAssignedIdentifierWithoutADefaultMakesCreationImpossible(): void
+    {
+        $compiled = $this->compile(new #[Resource(CompilerCoupon::class, slug: 'coupons')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make('code'), Text::make('label')];
+            }
+        });
+
+        self::assertSame(['possible' => false, 'reason' => 'the entity\'s "code" property is required but not administered; declare a field for it or override create()'], $compiled['coupons']['creation']);
+    }
+
+    /** A resource whose constructor takes dependencies compiles: its definition is read without them. */
+    public function testAResourceWithDependenciesCompiles(): void
+    {
+        $compiled = $this->compile(new #[Resource(Tag::class, slug: 'dependent-tags')] class (new \stdClass()) extends VectorResource {
+            public function __construct(public readonly \stdClass $dependency) {}
+
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name')];
+            }
+        });
+
+        self::assertSame(['id', 'name'], array_column($compiled['dependent-tags']['fields'], 'name'));
     }
 
     public function testEveryPropertyOfTheEntityIsDescribedForTheWriter(): void
@@ -733,6 +765,23 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($sortable, 'description', 'is a rich-text field, which cannot be sorted or summarized'), $sortable);
     }
 
+    /** A feature is built in or an extension name: a letter, then letters and digits, and nothing after them, not even a newline. */
+    public function testARichTextFeatureIsBuiltInOrAnExtensionName(): void
+    {
+        $extension = new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts {};
+        self::assertSame(['bold', 'callout2'], self::field($this->compile($extension)['products'], 'description')['richtext']['features']);
+
+        $refused = [
+            'strike-through' => new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts { public const array FEATURES = ['bold', 'strike-through']; },
+            '2callout' => new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts { public const array FEATURES = ['bold', '2callout']; },
+            "callout\n" => new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts { public const array FEATURES = ['bold', "callout\n"]; },
+        ];
+
+        foreach ($refused as $feature => $resource) {
+            $this->assertRefused(self::fieldRefusal($resource, 'description', "allows \"{$feature}\", which is no rich-text feature and no extension name"), $resource);
+        }
+    }
+
     public function testASearchableRelationMatchesItsTargetsTitleAndFullTextCoversSearchableTextFields(): void
     {
         $products = new #[Resource(Product::class, slug: 'products')] class extends VectorResource {
@@ -918,6 +967,79 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($notAClass, 'passwordHash', 'is hashed by int, which does not implement ' . PasswordHasherInterface::class), $notAClass);
     }
 
+    /** A password field never reads its column back: not sorted, filtered, searched, edited in the list or shown. */
+    public function testAPasswordIsNeverReadBack(): void
+    {
+        $refused = [
+            'is a password and cannot be sortable' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->sortable()];
+                }
+            },
+            'is a password and cannot be filterable' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->filterable()];
+                }
+            },
+            'is a password and cannot be searchable' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->searchable()];
+                }
+            },
+            'is a password and cannot be inline' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->inlineEditable()];
+                }
+            },
+            'is a password and cannot be shown on index' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnIndex()];
+                }
+            },
+            'is a password and cannot be shown on show' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnShow()];
+                }
+            },
+            'is a password and cannot be the title' => new #[Resource(User::class, slug: 'users', title: 'passwordHash')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)];
+                }
+            },
+        ];
+
+        foreach ($refused as $reason => $resource) {
+            $this->assertRefused(self::fieldRefusal($resource, 'passwordHash', $reason), $resource);
+        }
+    }
+
+    public function testARuleNamesAFrameworkConstraint(): void
+    {
+        $resource = new #[Resource(Tag::class, slug: 'tags')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name')->rule(\stdClass::class)];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($resource, 'name', 'has the rule stdClass, which is not a Kinetis\Validation\Constraint'), $resource);
+
+        // an action's input is compiled loose, through the same check
+        $action = new #[Resource(Tag::class, slug: 'tags')] class extends VectorResource {
+            public function actions(): array
+            {
+                return [CompilerRuleAction::class];
+            }
+        };
+        $this->assertRefused('Resource ' . CompilerRuleAction::class . ', field "note": has the rule stdClass, which is not a Kinetis\Validation\Constraint', $action);
+    }
+
     public function testACurrencyFieldDefaultsToAnAllowedCode(): void
     {
         $valid = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
@@ -973,6 +1095,34 @@ final class ResourceCompilerTest extends TestCase
             }
         };
         $this->assertRefused(self::fieldRefusal($computed, 'unitPriceCents', 'currencyField "order.reference" names no text column of compiler-orders'), $computed);
+    }
+
+    public function testAMoneyFieldsCurrencyIsAColumnOrStartsWithABelongsTo(): void
+    {
+        $dotted = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('notes'), Money::make('totalCents')->currencyField('notes.code')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($dotted, 'totalCents', 'currencyField "notes.code" does not start with a belongsTo field'), $dotted);
+
+        $unknown = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Money::make('totalCents')->currencyField('ghost')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($unknown, 'totalCents', 'currencyField "ghost" is not a column-mapped field'), $unknown);
+
+        // on a form only, too: no list or record view reads the currency, so the field type check is the one that refuses
+        $formOnly = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Money::make('totalCents')->currencyField('ghost.code')->onlyOnForms()];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($formOnly, 'totalCents', 'currencyField "ghost.code" does not start with a belongsTo field'), $formOnly);
     }
 
     public function testARepeaterRowWritesTheFieldsItNamesAndEveryRequiredOne(): void
@@ -1709,6 +1859,31 @@ final class CompilerConditionAction extends VectorAction
     }
 }
 
+/** Products whose description allows the rich-text features a subclass names in FEATURES. */
+abstract class FeatureProducts extends VectorResource
+{
+    /** @var list<string> */
+    public const array FEATURES = ['bold', 'callout2'];
+
+    public function fields(): array
+    {
+        return [Id::make(), Text::make('name'), RichText::make('description')->features(static::FEATURES)];
+    }
+}
+
+final class CompilerRuleAction extends VectorAction
+{
+    public function fields(): array
+    {
+        return [Text::make('note')->rule(\stdClass::class)];
+    }
+
+    public function handle(ActionRequest $request): ActionResponse
+    {
+        return ActionResponse::message('Done.');
+    }
+}
+
 /** Categories searched through the full-text declaration a subclass names in FIELDS and CONFIG. */
 abstract class FullTextCategories extends VectorResource
 {
@@ -1766,6 +1941,16 @@ final class UntitledOrders extends VectorResource
     {
         return [Id::make(), Number::make('totalCents')];
     }
+}
+
+/** A coupon: its code is the identifier, assigned by the application, with no default. */
+#[Entity(table: 'compiler_coupons')]
+final class CompilerCoupon
+{
+    #[EntityId]
+    public string $code;
+
+    public string $label = '';
 }
 
 /**

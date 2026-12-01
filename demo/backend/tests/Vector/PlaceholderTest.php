@@ -20,6 +20,7 @@ use Kinetis\Vector\Fields\KeyValue;
 use Kinetis\Vector\Fields\Markdown;
 use Kinetis\Vector\Fields\Number;
 use Kinetis\Vector\Fields\Repeater;
+use Kinetis\Vector\Fields\RichText;
 use Kinetis\Vector\Fields\Text;
 use Kinetis\Vector\Testing\InteractsWithVector;
 
@@ -47,7 +48,7 @@ final class PlaceholderTest extends VectorTestCase
 
     public function testEveryInputWithATextBoxTakesOne(): void
     {
-        foreach ([Text::make('a'), Number::make('a'), Json::make('a'), Markdown::make('a'), Country::make('a')] as $field) {
+        foreach ([Text::make('a'), Number::make('a'), Json::make('a'), Markdown::make('a'), RichText::make('a'), Country::make('a')] as $field) {
             self::assertSame('Type here', $field->placeholder('Type here')->toArray()['placeholder'], $field->type());
         }
     }

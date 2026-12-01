@@ -4,21 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use App\Auth\DemoActor;
-use Kinetis\Container\RequestScope;
-use Kinetis\Http\CurrentUserInterface;
-use Kinetis\Http\Responses\JsonResponse;
-use Kinetis\Vector\Query\ResourceService;
-use Kinetis\Vector\Translation\Labels;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\CompliantValidator;
 
 /**
  * `GET /vector/openapi.json` as the seeded admin sees it: a valid
  * OpenAPI 3.1 document whose paths, parameters and bodies say what the
- * descriptor says, cached per identity, behind the `vector` group. The
- * descriptor's own answers are pinned to how they were built before
- * the two endpoints shared {@see \Kinetis\Vector\Http\VisibleResources}.
+ * descriptor says, cached per identity, behind the `vector` group. Each
+ * resource's own descriptor is cached per identity and per language.
  */
 final class OpenApiDocumentTest extends VectorTestCase
 {
@@ -182,7 +175,9 @@ final class OpenApiDocumentTest extends VectorTestCase
 
         $notModified = $this->client->get('/vector/openapi.json', headers: [...$this->adminHeaders(), 'If-None-Match' => "\"stale\", {$etag}"])
             ->assertStatus(304)
-            ->assertHeader('ETag', $etag);
+            ->assertHeader('ETag', $etag)
+            // the headers a cache replaces the stored answer's with: still revalidated, never made no-store
+            ->assertHeader('Cache-Control', 'private, no-cache');
         self::assertSame('', $notModified->body());
 
         $this->client->get('/vector/openapi.json', headers: [...$this->adminHeaders(), 'If-None-Match' => '"stale"'])->assertOk();
@@ -195,80 +190,44 @@ final class OpenApiDocumentTest extends VectorTestCase
     }
 
     /**
-     * The descriptor exactly as SchemaController built it itself, before
-     * the overlay moved to VisibleResources, recomputed here from
-     * ResourceService: the whole document's resources and menu, and every
-     * resource's own answer and tag, for the seeded admin in English and
-     * a viewer of the tests' own in Hebrew.
+     * Each resource's own descriptor is the whole descriptor's entry for
+     * it, in the viewer's language. Its tag is stable for one identity in
+     * one language, differs for another identity even where the answer is
+     * the same, and differs for another language; a tag that matches
+     * answers 304 with no body, and one from another identity or language
+     * answers in full.
      */
-    public function testTheDescriptorIsBuiltAsItWasBeforeTheSharedOverlay(): void
+    public function testEachResourcesDescriptorIsCachedPerIdentityAndLanguage(): void
     {
-        foreach ([[1, $this->adminHeaders()], [990001, $this->headersIn('he')]] as [$userId, $headers]) {
-            $whole = $this->client->get('/vector/schema', headers: $headers)->assertOk();
-            $document = $whole->json();
-            self::assertIsArray($document);
-            $locale = $document['i18n']['locale'];
-            self::assertSame($userId === 1 ? 'en' : 'he', $locale);
-            ['resources' => $expected, 'menu' => $menu] = $this->overlays($userId, $locale);
+        $english = $this->headersIn('en');
+        $whole = $this->client->get('/vector/schema', headers: $english)->assertOk()->json();
+        self::assertIsArray($whole);
+        self::assertSame('en', $whole['i18n']['locale']);
+        self::assertNotEmpty($whole['resources']);
 
-            self::assertSame(array_keys($expected), array_keys($document['resources']));
-            self::assertSame($menu, $document['menu'], "{$userId}: menu");
-
-            foreach ($expected as $slug => $overlay) {
-                $json = json_encode($overlay, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-                self::assertSame(json_decode($json, true), $document['resources'][$slug], "{$userId}: {$slug} in the whole descriptor");
-
-                $one = $this->client->get("/vector/schema/{$slug}", headers: $headers)->assertOk();
-                self::assertSame((string) JsonResponse::create($overlay)->getBody(), $one->body(), "{$userId}: {$slug}, the same bytes");
-                self::assertSame('"' . hash('xxh128', $json . '|' . $userId . '|' . $locale) . '"', $one->getHeaderLine('ETag'), "{$userId}: {$slug}, the same tag");
-            }
+        foreach ($whole['resources'] as $slug => $resource) {
+            self::assertSame($resource, $this->client->get("/vector/schema/{$slug}", headers: $english)->assertOk()->json(), "{$slug}: the whole descriptor's entry");
         }
-    }
 
-    /**
-     * Each resource the user may list, overlaid as SchemaController's own
-     * private overlay() did, then translated; and the menu it built from
-     * them, translated with the document.
-     *
-     * @return array{resources: array<string, array<string, mixed>>, menu: list<array<string, mixed>>}
-     */
-    private function overlays(int $userId, string $locale): array
-    {
-        $scope = $this->app->createRequestScope();
+        $first = $this->client->get('/vector/schema/products', headers: $english)->assertOk()->assertHeader('Cache-Control', 'private, no-cache');
+        $tag = $first->getHeaderLine('ETag');
+        self::assertMatchesRegularExpression('/^"[0-9a-f]{32}"$/', $tag);
+        self::assertSame($tag, $this->client->get('/vector/schema/products', headers: $english)->assertOk()->getHeaderLine('ETag'), 'the same identity and language, the same tag');
 
-        try {
-            $scope->instance(CurrentUserInterface::class, new DemoActor($userId, 'Test', true));
-            $service = $scope->get(ResourceService::class);
-            $labels = $scope->get(Labels::class);
-            self::assertInstanceOf(ResourceService::class, $service);
-            self::assertInstanceOf(Labels::class, $labels);
-            self::assertInstanceOf(RequestScope::class, $scope);
-            $overlays = [];
-            $menu = [];
+        $notModified = $this->client->get('/vector/schema/products', headers: [...$english, 'If-None-Match' => "\"stale\", {$tag}"])
+            ->assertStatus(304)
+            ->assertHeader('ETag', $tag)
+            ->assertHeader('Cache-Control', 'private, no-cache');
+        self::assertSame('', $notModified->body());
 
-            foreach ($service->resources() as $slug => $descriptor) {
-                $permissions = $service->permissions($descriptor);
+        // the seeded admin, also in English, is answered the same descriptor under a tag of its own
+        $admin = $this->client->get('/vector/schema/products', headers: [...$this->adminHeaders(), 'If-None-Match' => $tag])->assertOk();
+        self::assertSame($first->json(), $admin->json(), 'the same permissions in the same language, the same answer');
+        self::assertNotSame($tag, $admin->getHeaderLine('ETag'));
 
-                if ($permissions['viewAny'] !== true) {
-                    continue;
-                }
-
-                $public = $descriptor->toArray();
-                $visible = $service->visibleActions($descriptor, null);
-                $public['actions'] = array_values(array_filter($public['actions'], static fn (array $a): bool => in_array($a['name'], $visible, true)));
-                $overlays[$slug] = $labels->document([...$public, 'permissions' => $permissions], $locale);
-                $menu[$descriptor->toArray()['group'] ?? 'Resources'][] = $slug;
-            }
-
-            ksort($menu, SORT_STRING);
-            $menu = array_map(static fn (string $group, array $slugs): array => ['label' => $group, 'resources' => $slugs], array_keys($menu), array_values($menu));
-            /** @var list<array<string, mixed>> $menu */
-            $menu = $labels->document(['menu' => $menu], $locale)['menu'];
-
-            return ['resources' => $overlays, 'menu' => $menu];
-        } finally {
-            $scope->dispose();
-        }
+        // the same identity, now in Hebrew
+        $hebrew = $this->client->get('/vector/schema/products', headers: [...$this->headersIn('he'), 'If-None-Match' => $tag])->assertOk();
+        self::assertNotSame($tag, $hebrew->getHeaderLine('ETag'));
     }
 
     /**

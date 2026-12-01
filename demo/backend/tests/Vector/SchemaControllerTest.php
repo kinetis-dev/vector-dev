@@ -126,8 +126,10 @@ final class SchemaControllerTest extends VectorTestCase
             ->assertHeader('ETag')
             ->getHeaderLine('ETag');
 
+        // a 304's headers replace the stored answer's: still revalidated, never made no-store
         $this->client->get('/vector/schema', headers: [...$this->adminHeaders(), 'If-None-Match' => $etag])
-            ->assertStatus(304);
+            ->assertStatus(304)
+            ->assertHeader('Cache-Control', 'private, no-cache');
     }
 
     public function testASingleResourceIsPublished(): void

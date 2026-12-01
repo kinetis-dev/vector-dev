@@ -90,7 +90,7 @@ from `demo/`.
 | `frankenphp` | `localhost:8081` | The same application under FrankenPHP worker mode, Kinetis's primary runtime: 12 worker threads on the native database drivers. |
 | `node` | `localhost:3000` | The standalone admin: `nuxt dev` for `demo/frontend`, which extends `@kinetis/vector-ui`. |
 | `worker` | none | `queue:work --queue=default,vector`: the application's jobs first, then Vector's. |
-| `scheduler` | none | Every hour, `vector:jobs:reap` (jobs whose worker died are marked failed), then `vector-ai:approvals:prune` (stale assistant proposals, and the rewrite proposal rows of ended jobs). Kinetis has no scheduler; in production, cron or the platform's runs these. |
+| `scheduler` | none | Every hour, `vector:jobs:reap` (jobs whose worker died are marked failed), then `vector-ai:approvals:prune` (stale assistant proposals, and the rewrite proposal rows of ended jobs), then `vector:jobs:prune --days=30` (jobs finished more than 30 days ago), in the order {ref}`ai-bulk-retention` gives. In production your scheduler runs these ({ref}`scheduling <scheduling>`). |
 | `mysql` | `localhost:3306` | The shop, and the SQL queue table the test suite uses. `vector` / `vector`. Set `MYSQL_HOST_PORT` to publish it on another host port when 3306 is taken. |
 | `postgres` | `localhost:5432` | `vector_support`, the support desk (connection `support`), and `vector_admin`, Vector's own tables (connection `admin`). `vector` / `vector`. |
 | `redis` | `localhost:6379` | The job queue (connection `jobs`) and, in database 1, the cache holding sign-in throttling and refresh tokens. |
@@ -118,6 +118,21 @@ docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
 docker compose exec --user www-data app vendor/bin/kinetis demo:seed
 ```
+
+`migrate` refuses to run when an applied migration's file differs from
+the checksum recorded when it ran: a demo database created before a
+committed migration was edited.
+Recreate the demo's databases (`down -v` deletes them) and seed again:
+
+```console
+docker compose down -v
+docker compose up --build -d
+docker compose exec app vendor/bin/kinetis migrate
+docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+```
+
+An application that published Vector's stubs keeps its own copies, which
+no package update changes, so it has nothing to do.
 
 A PHP change applies on the next request on `:8080`, and the admin UI
 hot-reloads. `:8081` keeps the code each worker thread booted with, so
@@ -327,14 +342,20 @@ them gone.
 ## Seed data
 
 `demo:seed` fills the demo tables. `--fresh` empties them first,
-restarting the shop's identifiers at 1 and clearing Vector's audit trail
-and action log; `--scale=N` multiplies the row counts. Product images
-are stored in Vector's storage as an upload would store them, so run the
-seed as `www-data`, the user the application runs as. At large scales
-the seed needs more than the CLI's 128 MiB:
+restarting the shop's and the support desk's identifiers at 1, deleting
+the stored product images, and clearing what Vector recorded: the audit
+trail, the action log, saved views, jobs and their notifications, AI
+approvals, rewrites and usage, and the queue metrics. Vector's settings,
+preferences and stored AI keys stay. `--scale=N` multiplies the row counts, from 1 to 100
+(a larger value is refused, with exit code 1, before anything is
+emptied). Product images are stored in Vector's storage as an upload
+would store them, so run the seed as `www-data`, the user the
+application runs as. The seed writes its rows 100 at a time and lets go
+of each batch, so its memory stays flat at any scale and the CLI's
+128 MiB is enough:
 
 ```console
-docker compose exec --user www-data app php -d memory_limit=1G vendor/bin/kinetis demo:seed --fresh --scale=20
+docker compose exec --user www-data app vendor/bin/kinetis demo:seed --fresh --scale=20
 ```
 
 The test suite expects the stock data set. Put it back with

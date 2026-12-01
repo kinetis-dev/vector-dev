@@ -54,7 +54,7 @@ const label = (name: string) => props.resource.fields.find(f => f.name === name)
                 <v-list density="compact">
                     <v-list-item v-for="(name, index) in draft" :key="name" :title="label(name)">
                         <template #prepend>
-                            <v-checkbox-btn v-model="shown[name]" />
+                            <v-checkbox-btn v-model="shown[name]" :aria-label="label(name)" />
                         </template>
                         <template #append>
                             <v-btn icon="mdi-chevron-up" size="x-small" variant="text" :disabled="index === 0" :aria-label="t('list.columns.moveUp')" @click="move(index, -1)" />

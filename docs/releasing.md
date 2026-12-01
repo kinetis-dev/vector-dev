@@ -165,7 +165,7 @@ look at. The plan refuses to publish:
   that cannot be read (one not created yet, say);
 - a version whose predecessor is not published. The version must be one
   step above the highest version already out. The exception is a
-  product's very first release, when nothing is out yet.
+  product's first release, when nothing is out yet.
 
 Every npm release is `latest`: versions have no prerelease form, so no
 dist-tag needs moving by hand. No

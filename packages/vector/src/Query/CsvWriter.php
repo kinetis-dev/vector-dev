@@ -9,8 +9,11 @@ use Kinetis\Vector\Registry\ResourceDescriptor;
 
 /**
  * Serialized records as RFC 4180 CSV with a UTF-8 byte-order mark, one
- * column per field: a relation as its label, a collection as its
- * count, a boolean as true/false. A value starting with a formula
+ * column per field, as an import reads it back: a belongsTo as the
+ * related key, a manyToMany as the keys it holds, `a|b|c`, from the
+ * `ids` ResourceService::stream() gives it; a hasOne as its label, any
+ * other collection as its count, a boolean as true/false. A value
+ * starting with a formula
  * trigger is prefixed with an apostrophe so a spreadsheet shows it as
  * text instead of evaluating it.
  */
@@ -40,17 +43,23 @@ final class CsvWriter
         // a date range exports as the ISO 8601 interval an import reads back, `from/to`
         $ranges = array_filter($fields, static fn (string $name): bool => ($resource->field($name)['type'] ?? null) === 'dateRange');
 
+        // relations as the keys an import writes
+        $belongsTo = array_filter($fields, static fn (string $name): bool => ($resource->field($name)['type'] ?? null) === 'belongsTo');
+        $manyToMany = array_filter($fields, static fn (string $name): bool => ($resource->field($name)['type'] ?? null) === 'manyToMany');
+
         foreach ($records as $record) {
             fputcsv($out, array_map(static fn (string $name): string => self::cell(match (true) {
                 in_array($name, $richText, true) && is_string($record[$name] ?? null) => $document->toPlainText($record[$name]),
                 in_array($name, $ranges, true) && is_array($record[$name] ?? null) => DateRange::cell($record[$name]),
+                in_array($name, $belongsTo, true) && is_array($record[$name] ?? null) => $record[$name]['id'] ?? null,
+                in_array($name, $manyToMany, true) && is_array($record[$name]['ids'] ?? null) => implode('|', $record[$name]['ids']),
                 default => $record[$name] ?? null,
             }), $fields), ',', '"', '\\', "\r\n");
 
             if ($maxBytes !== null && ftell($out) > $maxBytes) {
                 fclose($out);
 
-                throw new \LengthException(sprintf('The export is larger than %d MiB, the most a job file holds. Narrow the selection or the columns.', intdiv($maxBytes, 1048576)));
+                throw new \LengthException(sprintf('The export is larger than %d MiB, the most a job file holds. Narrow the selection or the columns.', (int) round($maxBytes / 1048576)));
             }
         }
 

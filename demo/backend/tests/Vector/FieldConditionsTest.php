@@ -5,11 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 use App\Domain\Product;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Boolean;
@@ -97,18 +92,24 @@ final class FieldConditionsTest extends VectorTestCase
 
         $app = $this->app;
         self::assertInstanceOf(\Kinetis\Container\AppScope::class, $app);
-        $input = $app->createRequestScope()->get(FieldInput::class);
-        self::assertInstanceOf(FieldInput::class, $input);
-
-        $quiet = $input->validate($fields, ['notify' => false, 'email' => 'ignored@example.com', 'copies' => 5]);
-        self::assertNull($quiet['email'], 'hidden: the value sent is not taken');
-        self::assertSame(1, $quiet['copies'], 'disabled: the default stands');
+        $scope = $app->createRequestScope();
 
         try {
-            $input->validate($fields, ['notify' => true]);
-            self::fail('email is required while notify is on');
-        } catch (\Kinetis\Validation\Exception\ValidationException $e) {
-            self::assertSame([['email']], array_map(static fn ($v): array => $v->path, $e->violations));
+            $input = $scope->get(FieldInput::class);
+            self::assertInstanceOf(FieldInput::class, $input);
+
+            $quiet = $input->validate($fields, ['notify' => false, 'email' => 'ignored@example.com', 'copies' => 5]);
+            self::assertNull($quiet['email'], 'hidden: the value sent is not taken');
+            self::assertSame(1, $quiet['copies'], 'disabled: the default stands');
+
+            try {
+                $input->validate($fields, ['notify' => true]);
+                self::fail('email is required while notify is on');
+            } catch (\Kinetis\Validation\Exception\ValidationException $e) {
+                self::assertSame([['email']], array_map(static fn ($v): array => $v->path, $e->violations));
+            }
+        } finally {
+            $scope->dispose();
         }
     }
 
@@ -127,7 +128,7 @@ final class FieldConditionsTest extends VectorTestCase
 
     public function testAConditionOnAFieldTheFormDoesNotHaveFailsTheBuild(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $bad = new #[Resource(Product::class, slug: 'bad-products')] class extends VectorResource {
             public function fields(): array
             {
@@ -164,13 +165,5 @@ final class FieldConditionsTest extends VectorTestCase
     private function categoryId(): int
     {
         return (int) $this->shop()->table('categories')->select('id')->orderBy('id', 'ASC')->value('id');
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

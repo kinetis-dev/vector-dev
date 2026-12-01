@@ -6,11 +6,6 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use App\Domain\Support\Ticket;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
 use Kinetis\Vector\Fields\Id;
@@ -111,7 +106,7 @@ final class KeyValueFieldTest extends VectorTestCase
 
     public function testItIsAJsonColumnThatIsNeitherSortedNorFiltered(): void
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $sorted = new #[Resource(Product::class, slug: 'kv-sorted')] class extends VectorResource {
             public function fields(): array
             {
@@ -166,13 +161,5 @@ final class KeyValueFieldTest extends VectorTestCase
         $value = $this->shop()->table('products')->select('attributes')->where('id', '=', $id)->value('attributes');
 
         return $value === null ? null : json_encode(json_decode((string) $value, false), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

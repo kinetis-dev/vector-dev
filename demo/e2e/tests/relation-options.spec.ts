@@ -1,4 +1,5 @@
 import { expect, test } from '../support/fixtures'
+import { watchCsp } from '../support/csp'
 import type { Page } from '@playwright/test'
 
 // A relation's choice list tells records apart: a customer shows its
@@ -23,13 +24,12 @@ test('a customer choice shows its e-mail', async ({ admin: page, api }) => {
 })
 
 test('a product choice shows its SKU and its image', async ({ admin: page }) => {
-    const violations: string[] = []
-    page.on('console', message => { if (/Content Security Policy/i.test(message.text())) violations.push(message.text()) })
+    const csp = await watchCsp(page)
     await page.goto('r/orders/create') // an order starts with one line (its repeater's minimum)
 
     const list = await choose(page, 'Product', 'a')
     const option = list.getByRole('option').first()
     await expect(option.locator('.v-list-item-subtitle')).toContainText('SKU-')
     await expect(list.locator('.v-avatar img').first()).toHaveAttribute('src', /^data:image\//, { timeout: 10_000 })
-    expect(violations).toEqual([])
+    expect(await csp()).toEqual([])
 })

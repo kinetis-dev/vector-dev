@@ -23,7 +23,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * POST /vector/ai/assistant: one turn of the assistant,
  * `{conversationId, messages: [{role, content} | {role: "approval", id}],
  * context?: {path, resource, recordId}}` in. The answer streams as
- * Server-Sent Events in the Vercel AI SDK data-stream protocol, a change
+ * Server-Sent Events in the data-stream protocol the admin reads
+ * (`x-vercel-ai-ui-message-stream: v1`), a change
  * the assistant proposed as a `data-approval` frame; with `Accept:
  * application/json` it comes whole, `{text, toolCalls, approvals}`, what
  * the admin falls back to where the runtime cannot stream (RoadRunner
@@ -77,7 +78,7 @@ final readonly class AssistantController
             return $spent;
         }
 
-        [$conversationId, $conversation, $context] = $this->input($request);
+        [$conversationId, $conversation, $context] = self::input($request);
         $instructions = $this->assistant->instructions($context['path'], $context['resource'], $context['recordId']);
 
         if (self::wantsJson($request)) {
@@ -97,11 +98,12 @@ final readonly class AssistantController
 
     /**
      * The conversation id, the messages and the page context, each checked:
-     * any violation is a 422 naming it.
+     * any violation is a 422 naming it. Reads the request alone, so its
+     * every violation can be checked without a running endpoint.
      *
      * @return array{string, list<array{role: 'user'|'assistant', content: string}|array{role: 'approval', id: string}>, array{path: ?string, resource: ?string, recordId: ?string}}
      */
-    private function input(ServerRequestInterface $request): array
+    public static function input(ServerRequestInterface $request): array
     {
         $body = self::body($request);
         $violations = [];

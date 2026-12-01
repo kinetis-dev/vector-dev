@@ -6,15 +6,11 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use App\Domain\ProductStatus;
-use Kinetis\Cache\DiscoveryContext;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\RequestScope;
-use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\EntityManagerRegistry;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Orm\OrmFactoryRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
@@ -340,27 +336,9 @@ final class JsonRepeaterTest extends VectorTestCase
     /** @return array<string, mixed> */
     private function compileProducts(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
 
         return (new ResourceCompiler($metadata, [$resource::class]))->compile()['json-repeater-products'];
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     * @return array<string, mixed>
-     */
-    private function mcpTool(string $tool, array $arguments): array
-    {
-        $headers = [...$this->adminHeaders(), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
-        $body = json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]], JSON_THROW_ON_ERROR);
-        $response = $this->client->raw('POST', '/mcp', $body, $headers)->assertOk()->json();
-        self::assertIsArray($response);
-        $result = $response['result'] ?? self::fail(json_encode($response, JSON_THROW_ON_ERROR));
-        self::assertFalse($result['isError'] ?? false, $result['content'][0]['text'] ?? '');
-        $decoded = json_decode($result['content'][0]['text'], true, 64, JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-
-        return $decoded;
     }
 
     /** @return array{0: int, 1: string|null} */
@@ -378,13 +356,5 @@ final class JsonRepeaterTest extends VectorTestCase
         $value = $this->shop()->table('products')->select('specs')->where('id', '=', $id)->value('specs');
 
         return $value === null ? null : json_decode((string) $value, true, 8, JSON_THROW_ON_ERROR);
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

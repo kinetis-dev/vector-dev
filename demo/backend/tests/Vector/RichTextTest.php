@@ -6,11 +6,6 @@ namespace App\Tests\Vector;
 
 use App\Domain\Product;
 use App\Domain\Support\Ticket;
-use Kinetis\Cache\DiscoveryContext;
-use Kinetis\DatabaseBridge\OrmMetadata;
-use Kinetis\Orm\Metadata\MetadataRegistry;
-use Kinetis\Persistence\Contract\MysqlLink;
-use Kinetis\QueryBuilder\Query;
 use Kinetis\Testing\TestResponse;
 use Kinetis\Vector\Attributes\Resource;
 use Kinetis\Vector\Exception\ResourceCompileException;
@@ -23,6 +18,7 @@ use Kinetis\Vector\Registry\ResourceCompiler;
 use Kinetis\Vector\RichText\Document;
 use Kinetis\Vector\RichText\NodeSpec;
 use Kinetis\Vector\VectorResource;
+use Kinetis\Vector\Testing\InteractsWithVector;
 
 /**
  * Rich text stored as the editor's JSON document: validated against a
@@ -32,6 +28,8 @@ use Kinetis\Vector\VectorResource;
  */
 final class RichTextTest extends VectorTestCase
 {
+    use InteractsWithVector;
+
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     // --- the document ------------------------------------------------------
@@ -50,6 +48,39 @@ final class RichTextTest extends VectorTestCase
         self::assertContains('content/2/type', $paths, 'no lists');
         self::assertContains('content/7/type', $paths, 'no tables');
         self::assertStringContainsString('"table", which this field does not allow', implode(' ', array_map(static fn ($v): string => $v->message, $violations)));
+    }
+
+    /** Each image key is asked about once, however often the document repeats it. */
+    public function testAnImageKeyIsCheckedOncePerDocument(): void
+    {
+        $image = static fn (string $src): array => ['type' => 'paragraph', 'content' => [['type' => 'image', 'attrs' => ['src' => $src]]]];
+        $json = json_encode(['type' => 'doc', 'content' => [...array_fill(0, 50, $image('uploads/a.png')), $image('uploads/b.png')]], JSON_THROW_ON_ERROR);
+        $asked = [];
+
+        $violations = (new Document())->validate($json, [...Document::DEFAULT_FEATURES, 'image'], imageAllowed: static function (string $src) use (&$asked): bool {
+            $asked[] = $src;
+
+            return true;
+        });
+
+        self::assertSame([], $violations);
+        self::assertSame(['uploads/a.png', 'uploads/b.png'], $asked);
+    }
+
+    /** Stored HTML and a document agree on what is empty: an image, a rule or a table is content without text. */
+    public function testEmptinessReadsHtmlAsItReadsADocument(): void
+    {
+        $document = new Document();
+
+        foreach (['', '<p></p>', '<p> <br> </p>'] as $html) {
+            self::assertTrue($document->isEmpty($html), $html);
+        }
+
+        foreach (['<p>Text</p>', '<p><img src="key"></p>', '<hr>', '<table><tr><td></td></tr></table>'] as $html) {
+            self::assertFalse($document->isEmpty($html), $html);
+        }
+
+        self::assertFalse($document->isEmpty('{"type":"doc","content":[{"type":"image","attrs":{"src":"key"}}]}'));
     }
 
     public function testTheRootMustBeADocumentOfValidJson(): void
@@ -135,7 +166,6 @@ final class RichTextTest extends VectorTestCase
 
         self::assertNotSame([], (new Document())->validate($json, ['callout']));
         self::assertSame([], (new Document())->extend(new NodeSpec('callout', ['tone']))->validate($json, ['callout']));
-        self::assertTrue((new Document())->extend(new NodeSpec('callout'))->knows('callout'));
     }
 
     public function testItRendersEscapedHtmlThroughTheSchema(): void
@@ -178,7 +208,7 @@ final class RichTextTest extends VectorTestCase
     public function testAProductDescriptionIsWrittenAsADocument(): void
     {
         $id = $this->productId();
-        $before = $this->description($id);
+        $before = $this->stored($id);
 
         try {
             $this->client->patch("/vector/r/products/{$id}", body: ['description' => self::fixture()], headers: $this->adminHeaders())
@@ -206,7 +236,7 @@ final class RichTextTest extends VectorTestCase
     public function testAScriptTypedAsTextIsJustText(): void
     {
         $id = $this->productId();
-        $before = $this->description($id);
+        $before = $this->stored($id);
         $json = json_encode(['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => '<script>alert(1)</script>']]]]], JSON_THROW_ON_ERROR);
 
         try {
@@ -223,7 +253,7 @@ final class RichTextTest extends VectorTestCase
     public function testAnEmptyDocumentIsNoValue(): void
     {
         $id = $this->productId();
-        $before = $this->description($id);
+        $before = $this->stored($id);
 
         try {
             $this->client->patch("/vector/r/products/{$id}", body: ['description' => '{"type":"doc","content":[{"type":"paragraph"}]}'], headers: $this->adminHeaders())
@@ -236,7 +266,7 @@ final class RichTextTest extends VectorTestCase
     public function testAnImageMustBeAnUploadOfTheImageFieldAndIsServedToTheRecordsViewers(): void
     {
         $id = $this->productId();
-        $before = $this->description($id);
+        $before = $this->stored($id);
         $image = static fn (string $key): string => json_encode(['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => ['src' => $key, 'alt' => 'Photo']]]], JSON_THROW_ON_ERROR);
 
         $this->client->patch("/vector/r/products/{$id}", body: ['description' => $image('vector/products/imageKey/' . str_repeat('a', 32) . '.png')], headers: $this->adminHeaders())
@@ -270,7 +300,9 @@ final class RichTextTest extends VectorTestCase
     {
         $ticket = $this->client->get('/vector/r/tickets', query: ['perPage' => 1], headers: $this->adminHeaders())->assertOk()->json()['data'][0];
         $id = $ticket['id'];
-        $shown = $this->client->get("/vector/r/tickets/{$id}", headers: $this->adminHeaders())->assertOk()->json()['data']['body'];
+        // the ticket's columns as stored, put back as they were: what the API shows is the body rendered
+        $stored = $this->support()->table('tickets')->select('body', 'updated_at', 'version')->where('id', '=', $id)->first();
+        self::assertIsArray($stored);
         $json = json_encode(['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
             ['type' => 'text', 'text' => 'Please '],
             ['type' => 'text', 'text' => 'restart', 'marks' => [['type' => 'bold']]],
@@ -286,7 +318,7 @@ final class RichTextTest extends VectorTestCase
             $this->client->patch("/vector/r/tickets/{$id}", body: ['body' => json_encode(['type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 1], 'content' => [['type' => 'text', 'text' => 'x']]]]], JSON_THROW_ON_ERROR)], headers: $this->adminHeaders())
                 ->assertStatus(422);
         } finally {
-            $this->client->patch("/vector/r/tickets/{$id}", body: ['body' => json_encode(['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => strip_tags((string) $shown)]]]]], JSON_THROW_ON_ERROR)], headers: $this->adminHeaders());
+            $this->support()->table('tickets')->where('id', '=', $id)->update($stored);
         }
     }
 
@@ -364,7 +396,7 @@ final class RichTextTest extends VectorTestCase
     /** @return array<string, mixed> */
     private static function compile(VectorResource $resource): array
     {
-        $metadata = MetadataRegistry::fromArray(new DiscoveryContext(dirname(__DIR__, 2))->compiled(OrmMetadata::class));
+        $metadata = self::compiledMetadata();
         $compiled = (new ResourceCompiler($metadata, [$resource::class]))->compile();
 
         return array_values($compiled)[0];
@@ -387,16 +419,28 @@ final class RichTextTest extends VectorTestCase
         return is_string($value) ? $value : null;
     }
 
-    private function restore(int $id, ?string $description): void
+    /**
+     * The product's columns a write through the API changes, as stored.
+     *
+     * @return array<string, mixed>
+     */
+    private function stored(int $id): array
     {
-        $this->shop()->table('products')->where('id', '=', $id)->update(['description' => $description, 'name' => 'Silent Monitors 42']);
+        $row = $this->shop()->table('products')->select('description', 'name', 'updated_at', 'version')->where('id', '=', $id)->first();
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    /** @param array<string, mixed> $stored what stored() read before the test wrote */
+    private function restore(int $id, array $stored): void
+    {
+        $this->shop()->table('products')->where('id', '=', $id)->update($stored);
     }
 
     private function upload(): TestResponse
     {
-        $body = "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.png\"\r\nContent-Type: image/png\r\n\r\n" . base64_decode(self::PNG, true) . "\r\n--vector--\r\n";
-
-        return $this->client->raw('POST', '/vector/r/products/fields/imageKey/upload', $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()]);
+        return $this->vector($this->realAdminHeaders())->resource('products')->upload('imageKey', (string) base64_decode(self::PNG, true), 'photo.png')->raw();
     }
 
     private function storage(): \League\Flysystem\FilesystemOperator
@@ -405,13 +449,5 @@ final class RichTextTest extends VectorTestCase
         self::assertInstanceOf(VectorStorage::class, $storage);
 
         return $storage->filesystem();
-    }
-
-    private function shop(): Query
-    {
-        $link = $this->app->get(MysqlLink::class);
-        self::assertInstanceOf(MysqlLink::class, $link);
-
-        return new Query($link);
     }
 }

@@ -6,7 +6,7 @@ import VectorLayout from '#vector/app/layouts/vector.vue'
 import AuditPage from '#vector/app/pages/audit.vue'
 import type { VectorGlobalAuditEntry, VectorSchema } from '#vector/app/types/vector'
 import { endpoint, standaloneApi, type Received } from '../endpoints'
-import { resource, schema } from '../fixtures'
+import { capabilities, resource, schema } from '../fixtures'
 
 // The audit page: its menu entry follows capabilities.audit; its filters
 // live in the URL's query (read on a fresh load, written by Apply and
@@ -14,7 +14,7 @@ import { resource, schema } from '../fixtures'
 // opens to show its changes, links its record while it exists, and names
 // who made it; a 403 says why; a small screen shows cards.
 
-const capabilities = (audit: boolean): VectorSchema['capabilities'] => ({ impersonation: false, queue: false, audit })
+const withAudit = (audit: boolean): VectorSchema['capabilities'] => capabilities({ audit })
 
 const entry = (id: number, overrides: Partial<VectorGlobalAuditEntry> = {}): VectorGlobalAuditEntry => ({
     id,
@@ -50,7 +50,7 @@ describe('the Audit menu entry', () => {
     })
 
     it.each([[true], [false]])('is there when capabilities.audit is %s', async (audit) => {
-        cleanups.push(endpoint('/vector/schema', { body: schema([], { capabilities: capabilities(audit) }) }).unregister)
+        cleanups.push(endpoint('/vector/schema', { body: schema([], { capabilities: withAudit(audit) }) }).unregister)
         const wrapper = await mountSuspended(VectorLayout, { route: '/', slots: { default: () => h('p', 'Home') } })
         await flushPromises()
 
@@ -66,7 +66,7 @@ describe('the Audit page', () => {
     beforeEach(() => {
         standaloneApi()
         useVectorAuthStore().adopt('jwt', 3600, { id: 1, name: 'Vector Admin' })
-        useVectorSchema().schema.value = schema([resource(), resource({ slug: 'products', label: 'Products' })], { capabilities: capabilities(true) })
+        useVectorSchema().schema.value = schema([resource(), resource({ slug: 'products', label: 'Products' })], { capabilities: withAudit(true) })
     })
 
     afterEach(() => {

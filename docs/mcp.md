@@ -26,7 +26,7 @@ states:
 
 - **`writable`**: whether a create, an update, both or neither may write it.
 - **`required`**: whether a create must send it. It follows the writer's
-  own rule, so a create with just the required fields succeeds.
+  own rule, so a create with only the required fields succeeds.
 - **`rules`, `options`, `default`, `unique`**: what a value must satisfy.
 - **`format`**: what a value looks like, where the type alone doesn't
   say (a date, a rich-text document, a list of ids).
