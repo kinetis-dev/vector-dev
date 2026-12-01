@@ -6972,6 +6972,292 @@
             "ai.send": true
         }
     },
+    "profiles": {
+        "slug": "profiles",
+        "class": "App\\Vector\\ProfileResource",
+        "entity": "App\\Domain\\User",
+        "connection": "default",
+        "table": "users",
+        "label": "Profiles",
+        "labelSingular": "Profile",
+        "group": "Access",
+        "icon": "mdi-card-account-details-outline",
+        "primaryKey": {
+            "field": "id",
+            "column": "id",
+            "type": "int"
+        },
+        "titleField": "name",
+        "version": null,
+        "versionColumn": null,
+        "fields": [
+            {
+                "name": "id",
+                "type": "id",
+                "label": "ID",
+                "sortable": true,
+                "searchable": false,
+                "filterable": false,
+                "readonly": true,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "id",
+                "nullable": true,
+                "valueType": "int",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "name",
+                "type": "string",
+                "label": "Name",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\NotBlank",
+                        "args": []
+                    },
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\MaxLength",
+                        "args": [
+                            120
+                        ]
+                    }
+                ],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "name",
+                "nullable": false,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "email",
+                "type": "email",
+                "label": "Email",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": true,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\Email",
+                        "args": []
+                    }
+                ],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "email",
+                "nullable": false,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "createdAt",
+                "type": "datetime",
+                "label": "Created at",
+                "sortable": true,
+                "searchable": false,
+                "filterable": false,
+                "readonly": true,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "created_at",
+                "nullable": false,
+                "valueType": "timestamp",
+                "enum": null,
+                "operators": []
+            }
+        ],
+        "layout": null,
+        "columns": {
+            "id": "id",
+            "name": "name",
+            "email": "email",
+            "createdAt": "created_at"
+        },
+        "table_view": {
+            "columns": [
+                "id",
+                "name",
+                "email",
+                "createdAt"
+            ],
+            "extra": [],
+            "defaultSort": [
+                {
+                    "field": "id",
+                    "order": "asc"
+                }
+            ],
+            "perPage": 25,
+            "perPageOptions": [
+                10,
+                25,
+                50,
+                100
+            ],
+            "maxPerPage": 200,
+            "search": [
+                "name",
+                "email"
+            ],
+            "groupable": [
+                "name",
+                "email"
+            ],
+            "summaries": [],
+            "exportLimit": 10000,
+            "exportQueueLimit": 250000,
+            "bulkLimit": 1000
+        },
+        "show_view": {
+            "fields": [
+                "id",
+                "name",
+                "email",
+                "createdAt"
+            ],
+            "extra": []
+        },
+        "policy": "App\\Vector\\ProfilePolicy",
+        "entityProperties": {
+            "id": {
+                "kind": "column",
+                "nullable": true,
+                "hasDefault": true,
+                "type": "int"
+            },
+            "email": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string"
+            },
+            "name": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string"
+            },
+            "passwordHash": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string"
+            },
+            "isAdmin": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "bool"
+            },
+            "createdAt": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "timestamp"
+            }
+        },
+        "timestamps": {
+            "created": "createdAt",
+            "updated": null
+        },
+        "creation": {
+            "possible": false,
+            "reason": "the entity's \"email\" property is required but not administered; declare a field for it or override create()"
+        },
+        "ownedRelations": [],
+        "softDelete": null,
+        "searchColumns": {
+            "name": "name",
+            "email": "email"
+        },
+        "summaryPlan": [],
+        "replicable": false,
+        "globallySearchable": false,
+        "searchResult": {
+            "subtitle": null,
+            "image": null
+        },
+        "badge": null,
+        "actions": [],
+        "widgets": [],
+        "meta": {
+            "ai.send": false
+        }
+    },
     "support-teams": {
         "slug": "support-teams",
         "class": "App\\Vector\\Support\\TeamResource",

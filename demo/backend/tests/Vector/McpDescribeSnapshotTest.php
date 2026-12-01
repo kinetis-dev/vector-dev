@@ -5,21 +5,23 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 /**
- * vector_describe is a contract agents depend on: for every resource in
- * Fixtures/describe-7974585.json, recorded at commit 7974585, its answer
- * to an administrator is byte-identical to the recorded one, so the
- * metadata bag of none of those resources or their fields reaches an
- * agent through it. Orders' number has since declared `unique()`, enum
- * fields have become select fields, JSON fields JSON columns, and
- * products and tickets have gained a multiple select, tickets the
- * position their board orders them by, support teams a help centre URL
- * and ticket replies an attachment file; the fixture holds them.
+ * vector_describe is a contract agents depend on. Two checks:
+ *
+ * - No answer carries a `meta` key at any depth: a resource's and its
+ *   fields' metadata bag never reaches an agent.
+ * - A golden master: every resource's answer to an administrator,
+ *   together, is byte for byte Fixtures/describe-snapshot.json, so any
+ *   change to what agents are told shows up. Record it again after a
+ *   deliberate change by running this test with VECTOR_UPDATE_SNAPSHOTS=1
+ *   (MatchesSnapshot).
  */
 final class McpDescribeSnapshotTest extends VectorTestCase
 {
-    private const string FIXTURE = __DIR__ . '/Fixtures/describe-7974585.json';
+    use MatchesSnapshot;
 
-    public function testEveryExistingDescriptionIsUnchanged(): void
+    private const string FIXTURE = __DIR__ . '/Fixtures/describe-snapshot.json';
+
+    public function testNoDescriptionCarriesMetadataAndAllMatchTheSnapshot(): void
     {
         $headers = ['Authorization' => 'Bearer ' . $this->issue('1', true), 'MCP-Protocol-Version' => '2025-06-18', 'Content-Type' => 'application/json'];
         $index = $this->call($headers, 'vector_resources', [])['resources'];
@@ -31,21 +33,28 @@ final class McpDescribeSnapshotTest extends VectorTestCase
             $answers[$slug] = $this->call($headers, 'vector_describe', ['resource' => $slug]);
         }
 
-        ksort($answers);
-        $now = json_encode($answers, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+        self::assertNotEmpty($answers);
 
-        if (!is_file(self::FIXTURE)) {
-            file_put_contents(self::FIXTURE, $now);
-            self::markTestIncomplete('recorded ' . self::FIXTURE);
+        foreach ($answers as $slug => $answer) {
+            self::assertNoMetaKey($answer, $slug);
         }
 
-        $before = file_get_contents(self::FIXTURE);
-        self::assertIsString($before);
-        $recorded = json_decode($before, true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($recorded);
+        ksort($answers);
+        self::assertMatchesSnapshot(self::FIXTURE, json_encode($answers, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n");
+    }
 
-        self::assertSame(array_keys($recorded), array_keys(array_intersect_key($answers, $recorded)), 'every resource of then is still described');
-        self::assertSame($before, json_encode(array_intersect_key($answers, $recorded), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n");
+    /** Fails on a `meta` key in $value or anywhere below it, naming the path. */
+    private static function assertNoMetaKey(mixed $value, string $path): void
+    {
+        if (!is_array($value)) {
+            return;
+        }
+
+        self::assertArrayNotHasKey('meta', $value, "{$path} carries a meta key");
+
+        foreach ($value as $key => $child) {
+            self::assertNoMetaKey($child, "{$path}.{$key}");
+        }
     }
 
     /**

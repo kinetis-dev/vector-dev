@@ -31,6 +31,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ResourcesPerEntityTest extends TestCase
 {
+    use MatchesSnapshot;
+
     public function testTwoResourcesOverOneEntityCompileWithOneRelationTarget(): void
     {
         $data = VectorRegistry::compile(new DiscoveryContext(dirname(__DIR__, 2)));
@@ -105,35 +107,52 @@ final class ResourcesPerEntityTest extends TestCase
     }
 
     /**
-     * Every resource the demo had before an entity could have several
-     * compiles byte for byte as it did then: the fixture was captured
-     * from the compiler at 826da67. Users, now one of two resources over
-     * its entity, is among them. Products and tickets have since declared
-     * a searchable relation and full-text search, products and users their
-     * `ai.send` metadata (docs/ai.md), orders their bulk AI rewrite
-     * action (TidyOrderNotes) and their number's `unique()` (the
-     * orders_number_unique key), enum fields have become select fields
-     * (products' status a badge), JSON fields JSON columns, products
-     * and tickets a multiple select each, orders' lines a relationship
-     * repeater, products a JSON repeater and tags, tickets tags, ticket
-     * replies a JSON metadata column, tickets a calendar and a board
-     * ordered by a position field, support teams a help centre URL and
-     * ticket replies an attachment file, products an image crop (square,
-     * 4:3 or free);
-     * the fixture holds them with those declarations.
+     * The demo's whole compiled registry, in two checks:
+     *
+     * - Every relation links to its target entity's relation target: the
+     *   entity's only resource, or the one its #[Resource] marks
+     *   relationTarget, which for users is `users` and never `profiles`.
+     * - A golden master: every compiled resource, class names included,
+     *   is byte for byte Fixtures/resources-snapshot.json, so any change
+     *   to a descriptor shows up. Record it again after a deliberate
+     *   change by running this test with VECTOR_UPDATE_SNAPSHOTS=1
+     *   (MatchesSnapshot).
      */
-    public function testEveryExistingDescriptorIsUnchanged(): void
+    public function testEveryRelationLinksToItsRelationTargetAndTheRegistryMatchesTheSnapshot(): void
     {
-        $before = file_get_contents(__DIR__ . '/Fixtures/resources-826da67.json');
-        self::assertIsString($before);
-        $decoded = json_decode($before, true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-
         $resources = VectorRegistry::compile(new DiscoveryContext(dirname(__DIR__, 2)))['resources'];
-        $existing = array_intersect_key($resources, $decoded);
 
-        self::assertSame(array_keys($decoded), array_keys($existing), 'every resource of then is still compiled');
-        self::assertSame($before, json_encode($existing, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n");
+        $over = [];
+
+        foreach ($resources as $slug => $resource) {
+            $over[$resource['entity']][$resource['class']] = $slug;
+        }
+
+        $target = [];
+
+        foreach ($over as $entity => $slugs) {
+            $marked = array_filter($slugs, static fn (string $slug, string $class): bool => (new \ReflectionClass($class))->getAttributes(Resource::class)[0]->newInstance()->relationTarget, ARRAY_FILTER_USE_BOTH);
+            $target[$entity] = count($slugs) === 1 ? array_values($slugs)[0] : (array_values($marked)[0] ?? self::fail("{$entity} has no relation target"));
+        }
+
+        self::assertSame('users', $target[User::class]);
+        $relations = 0;
+
+        foreach ($resources as $slug => $resource) {
+            foreach ($resource['fields'] as $field) {
+                $linked = $field['relation']['resource'] ?? null;
+
+                if ($linked === null) {
+                    continue;
+                }
+
+                $relations++;
+                self::assertSame($target[$resources[$linked]['entity']], $linked, "{$slug}.{$field['name']} links to its entity's relation target");
+            }
+        }
+
+        self::assertGreaterThan(0, $relations, 'the demo declares relations');
+        self::assertMatchesSnapshot(__DIR__ . '/Fixtures/resources-snapshot.json', json_encode($resources, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n");
     }
 
     private static function metadata(): MetadataRegistry
