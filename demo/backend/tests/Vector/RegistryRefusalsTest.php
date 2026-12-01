@@ -24,11 +24,9 @@ use Kinetis\Vector\Fields\BelongsTo;
 use Kinetis\Vector\Fields\Currency;
 use Kinetis\Vector\Fields\HasMany;
 use Kinetis\Vector\Fields\Id;
-use Kinetis\Vector\Fields\Money;
 use Kinetis\Vector\Fields\Number;
 use Kinetis\Vector\Fields\Password;
 use Kinetis\Vector\Fields\Repeater;
-use Kinetis\Vector\Fields\RichText;
 use Kinetis\Vector\Fields\Text;
 use Kinetis\Vector\Registry\LayoutCompiler;
 use Kinetis\Vector\Registry\ResourceCompiler;
@@ -146,111 +144,6 @@ final class RegistryRefusalsTest extends TestCase
         };
         self::assertSame(self::fieldRefusal($none, 'currency', 'is a currency field that allows no currency'), self::refusal(static fn () => self::compile($none)));
         self::assertSame(self::fieldRefusal($password, 'isAdmin', 'is a hashed password, which stores its hash in a string property'), self::refusal(static fn () => self::compile($password)));
-    }
-
-    public function testARuleNamesAFrameworkConstraint(): void
-    {
-        $resource = new #[Resource(Tag::class, slug: 'rule-tags')] class extends VectorResource {
-            public function fields(): array
-            {
-                return [Id::make(), Text::make('name')->rule(\stdClass::class)];
-            }
-        };
-
-        self::assertSame(self::fieldRefusal($resource, 'name', 'has the rule stdClass, which is not a Kinetis\Validation\Constraint'), self::refusal(static fn () => self::compile($resource)));
-    }
-
-    /** A password field never reads its column back: not sorted, filtered, searched, edited in the list or shown. */
-    public function testAPasswordIsNeverReadBack(): void
-    {
-        $refused = [
-            'is a password and cannot be sortable' => new #[Resource(User::class, slug: 'sortable-password-users')] class extends VectorResource {
-                public function fields(): array
-                {
-                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->sortable()];
-                }
-            },
-            'is a password and cannot be filterable' => new #[Resource(User::class, slug: 'filterable-password-users')] class extends VectorResource {
-                public function fields(): array
-                {
-                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->filterable()];
-                }
-            },
-            'is a password and cannot be searchable' => new #[Resource(User::class, slug: 'searchable-password-users')] class extends VectorResource {
-                public function fields(): array
-                {
-                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->searchable()];
-                }
-            },
-            'is a password and cannot be inline' => new #[Resource(User::class, slug: 'inline-password-users')] class extends VectorResource {
-                public function fields(): array
-                {
-                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->inlineEditable()];
-                }
-            },
-            'is a password and cannot be shown on index' => new #[Resource(User::class, slug: 'index-password-users')] class extends VectorResource {
-                public function fields(): array
-                {
-                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnIndex()];
-                }
-            },
-            'is a password and cannot be shown on show' => new #[Resource(User::class, slug: 'show-password-users')] class extends VectorResource {
-                public function fields(): array
-                {
-                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnShow()];
-                }
-            },
-            'is a password and cannot be the title' => new #[Resource(User::class, slug: 'titled-password-users', title: 'passwordHash')] class extends VectorResource {
-                public function fields(): array
-                {
-                    return [Id::make(), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)];
-                }
-            },
-        ];
-
-        foreach ($refused as $reason => $resource) {
-            self::assertSame(self::fieldRefusal($resource, 'passwordHash', $reason), self::refusal(static fn () => self::compile($resource)));
-        }
-    }
-
-    public function testARichTextFeatureIsBuiltInOrAnExtensionName(): void
-    {
-        $resource = new #[Resource(Product::class, slug: 'featured-products')] class extends VectorResource {
-            public function fields(): array
-            {
-                return [Id::make(), RichText::make('description')->features(['bold', 'strike-through'])];
-            }
-        };
-
-        self::assertSame(self::fieldRefusal($resource, 'description', 'allows "strike-through", which is no rich-text feature and no extension name'), self::refusal(static fn () => self::compile($resource)));
-    }
-
-    public function testAMoneyFieldsCurrencyIsAColumnOrStartsWithABelongsTo(): void
-    {
-        $dotted = new #[Resource(Order::class, slug: 'dotted-currency-orders')] class extends VectorResource {
-            public function fields(): array
-            {
-                return [Id::make(), Text::make('notes'), Money::make('totalCents')->currencyField('notes.code')];
-            }
-        };
-        $unknown = new #[Resource(Order::class, slug: 'unknown-currency-orders')] class extends VectorResource {
-            public function fields(): array
-            {
-                return [Id::make(), Money::make('totalCents')->currencyField('ghost')];
-            }
-        };
-
-        self::assertSame(self::fieldRefusal($dotted, 'totalCents', 'currencyField "notes.code" does not start with a belongsTo field'), self::refusal(static fn () => self::compile($dotted)));
-        self::assertSame(self::fieldRefusal($unknown, 'totalCents', 'currencyField "ghost" is not a column-mapped field'), self::refusal(static fn () => self::compile($unknown)));
-
-        // on a form only, too
-        $formOnly = new #[Resource(Order::class, slug: 'form-currency-orders')] class extends VectorResource {
-            public function fields(): array
-            {
-                return [Id::make(), Money::make('totalCents')->currencyField('ghost.code')->onlyOnForms()];
-            }
-        };
-        self::assertSame(self::fieldRefusal($formOnly, 'totalCents', 'currencyField "ghost.code" does not start with a belongsTo field'), self::refusal(static fn () => self::compile($formOnly)));
     }
 
     public function testAFieldIsNotConditionalOnItself(): void

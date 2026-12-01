@@ -765,6 +765,23 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($sortable, 'description', 'is a rich-text field, which cannot be sorted or summarized'), $sortable);
     }
 
+    /** A feature is built in or an extension name: a letter, then letters and digits, and nothing after them, not even a newline. */
+    public function testARichTextFeatureIsBuiltInOrAnExtensionName(): void
+    {
+        $extension = new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts {};
+        self::assertSame(['bold', 'callout2'], self::field($this->compile($extension)['products'], 'description')['richtext']['features']);
+
+        $refused = [
+            'strike-through' => new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts { public const array FEATURES = ['bold', 'strike-through']; },
+            '2callout' => new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts { public const array FEATURES = ['bold', '2callout']; },
+            "callout\n" => new #[Resource(Product::class, slug: 'products')] class extends FeatureProducts { public const array FEATURES = ['bold', "callout\n"]; },
+        ];
+
+        foreach ($refused as $feature => $resource) {
+            $this->assertRefused(self::fieldRefusal($resource, 'description', "allows \"{$feature}\", which is no rich-text feature and no extension name"), $resource);
+        }
+    }
+
     public function testASearchableRelationMatchesItsTargetsTitleAndFullTextCoversSearchableTextFields(): void
     {
         $products = new #[Resource(Product::class, slug: 'products')] class extends VectorResource {
@@ -950,6 +967,79 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($notAClass, 'passwordHash', 'is hashed by int, which does not implement ' . PasswordHasherInterface::class), $notAClass);
     }
 
+    /** A password field never reads its column back: not sorted, filtered, searched, edited in the list or shown. */
+    public function testAPasswordIsNeverReadBack(): void
+    {
+        $refused = [
+            'is a password and cannot be sortable' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->sortable()];
+                }
+            },
+            'is a password and cannot be filterable' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->filterable()];
+                }
+            },
+            'is a password and cannot be searchable' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->searchable()];
+                }
+            },
+            'is a password and cannot be inline' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->inlineEditable()];
+                }
+            },
+            'is a password and cannot be shown on index' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnIndex()];
+                }
+            },
+            'is a password and cannot be shown on show' => new #[Resource(User::class, slug: 'users')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)->onlyOnShow()];
+                }
+            },
+            'is a password and cannot be the title' => new #[Resource(User::class, slug: 'users', title: 'passwordHash')] class extends VectorResource {
+                public function fields(): array
+                {
+                    return [Id::make(), Text::make('name'), Password::make('passwordHash')->hashed(DemoPasswordHasher::class)];
+                }
+            },
+        ];
+
+        foreach ($refused as $reason => $resource) {
+            $this->assertRefused(self::fieldRefusal($resource, 'passwordHash', $reason), $resource);
+        }
+    }
+
+    public function testARuleNamesAFrameworkConstraint(): void
+    {
+        $resource = new #[Resource(Tag::class, slug: 'tags')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name')->rule(\stdClass::class)];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($resource, 'name', 'has the rule stdClass, which is not a Kinetis\Validation\Constraint'), $resource);
+
+        // an action's input is compiled loose, through the same check
+        $action = new #[Resource(Tag::class, slug: 'tags')] class extends VectorResource {
+            public function actions(): array
+            {
+                return [CompilerRuleAction::class];
+            }
+        };
+        $this->assertRefused('Resource ' . CompilerRuleAction::class . ', field "note": has the rule stdClass, which is not a Kinetis\Validation\Constraint', $action);
+    }
+
     public function testACurrencyFieldDefaultsToAnAllowedCode(): void
     {
         $valid = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
@@ -1005,6 +1095,34 @@ final class ResourceCompilerTest extends TestCase
             }
         };
         $this->assertRefused(self::fieldRefusal($computed, 'unitPriceCents', 'currencyField "order.reference" names no text column of compiler-orders'), $computed);
+    }
+
+    public function testAMoneyFieldsCurrencyIsAColumnOrStartsWithABelongsTo(): void
+    {
+        $dotted = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('notes'), Money::make('totalCents')->currencyField('notes.code')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($dotted, 'totalCents', 'currencyField "notes.code" does not start with a belongsTo field'), $dotted);
+
+        $unknown = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Money::make('totalCents')->currencyField('ghost')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($unknown, 'totalCents', 'currencyField "ghost" is not a column-mapped field'), $unknown);
+
+        // on a form only, too: no list or record view reads the currency, so the field type check is the one that refuses
+        $formOnly = new #[Resource(Order::class, slug: 'orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Money::make('totalCents')->currencyField('ghost.code')->onlyOnForms()];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($formOnly, 'totalCents', 'currencyField "ghost.code" does not start with a belongsTo field'), $formOnly);
     }
 
     public function testARepeaterRowWritesTheFieldsItNamesAndEveryRequiredOne(): void
@@ -1733,6 +1851,31 @@ final class CompilerConditionAction extends VectorAction
     public function fields(): array
     {
         return [Text::make('note')->visibleWhen('missing', 'eq', 'x')];
+    }
+
+    public function handle(ActionRequest $request): ActionResponse
+    {
+        return ActionResponse::message('Done.');
+    }
+}
+
+/** Products whose description allows the rich-text features a subclass names in FEATURES. */
+abstract class FeatureProducts extends VectorResource
+{
+    /** @var list<string> */
+    public const array FEATURES = ['bold', 'callout2'];
+
+    public function fields(): array
+    {
+        return [Id::make(), Text::make('name'), RichText::make('description')->features(static::FEATURES)];
+    }
+}
+
+final class CompilerRuleAction extends VectorAction
+{
+    public function fields(): array
+    {
+        return [Text::make('note')->rule(\stdClass::class)];
     }
 
     public function handle(ActionRequest $request): ActionResponse
