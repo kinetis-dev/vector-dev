@@ -78,7 +78,7 @@ so an upload in a form not saved yet survives. A file is kept while:
 
 Keys outside `vector/`, folders of fields the registry no longer
 declares, and files whose names Vector did not generate are never
-touched. Run it from your scheduler ({ref}`scheduling`), for example
+touched. Run it from your scheduler ({ref}`scheduling <scheduling>`), for example
 nightly with cron:
 
 ```console

@@ -316,7 +316,7 @@ The answer has `buckets` (one per minute, zero-filled), and `queues` and
 average and longest duration in milliseconds, and `lastProcessedAt`.
 
 Nothing prunes the table on its own. Run the prune command from your
-scheduler ({ref}`scheduling`):
+scheduler ({ref}`scheduling <scheduling>`):
 
 ```console
 vendor/bin/kinetis vector:queues:prune-metrics --days=7
