@@ -175,7 +175,8 @@ final readonly class AuditFilter
 
         if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) === 1) {
             $at = DateTimeImmutable::createFromFormat('!Y-m-d', $value, $utc);
-            $at = $at !== false && $at->format('Y-m-d') === $value ? ($end ? $at->modify('+1 day') : $at) : null;
+            $at = $at !== false && $at->format('Y-m-d') === $value ? $at : null;
+            $at = $end ? $at?->modify('+1 day') : $at;
         } elseif (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/D', $value) === 1) {
             try {
                 $at = new DateTimeImmutable($value)->setTimezone($utc);

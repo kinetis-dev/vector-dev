@@ -338,29 +338,40 @@ final readonly class ModelBoundary
                 continue;
             }
 
-            $fields = $this->visible($visible)->fields();
-            $whole = ($entry['event'] ?? null) === 'create';
-            $changes = [];
-
-            // the store reads a recorded object back as stdClass; value() and truncated() judge arrays
-            $recorded = self::arrays($entry['changes'] ?? null);
-
-            foreach (is_array($recorded) ? $recorded : [] as $name => $change) {
-                $field = $fields[(string) $name] ?? null;
-
-                if ($field === null || !$this->sends($visible, (string) $name)) {
-                    continue;
-                }
-
-                $changes[(string) $name] = $whole || !is_array($change)
-                    ? $this->value($field, $change)
-                    : array_map(fn (mixed $value): mixed => $this->value($field, $value), array_intersect_key($change, ['from' => true, 'to' => true]));
-            }
-
-            $sent[] = [...$this->truncatedRow(array_intersect_key($entry, $kept)), 'changes' => $changes];
+            $sent[] = [...$this->truncatedRow(array_intersect_key($entry, $kept)), 'changes' => $this->auditChanges($visible, $entry)];
         }
 
         return ['data' => $sent, 'nextCursor' => is_int($result['nextCursor'] ?? null) ? $result['nextCursor'] : null] + ($omitted > 0 ? ['omittedEntries' => $omitted] : []);
+    }
+
+    /**
+     * An audit entry's changes, only the fields the model may see, each value as value() sends it.
+     *
+     * @param array<array-key, mixed> $entry
+     * @return array<string, mixed>
+     */
+    private function auditChanges(ResourceDescriptor $visible, array $entry): array
+    {
+        $fields = $this->visible($visible)->fields();
+        $whole = ($entry['event'] ?? null) === 'create';
+        $changes = [];
+
+        // the store reads a recorded object back as stdClass; value() and truncated() judge arrays
+        $recorded = self::arrays($entry['changes'] ?? null);
+
+        foreach (is_array($recorded) ? $recorded : [] as $name => $change) {
+            $field = $fields[(string) $name] ?? null;
+
+            if ($field === null || !$this->sends($visible, (string) $name)) {
+                continue;
+            }
+
+            $changes[(string) $name] = $whole || !is_array($change)
+                ? $this->value($field, $change)
+                : array_map(fn (mixed $value): mixed => $this->value($field, $value), array_intersect_key($change, ['from' => true, 'to' => true]));
+        }
+
+        return $changes;
     }
 
     /** $value with every stdClass, at any depth, an array of its properties. */
