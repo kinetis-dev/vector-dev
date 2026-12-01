@@ -57,6 +57,19 @@ the path-installed `kinetis/vector` as `dev-main as 0.22.0` so it
 satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.7.0`
 so it resolves at its released version too.
 
+## Migrations
+
+kinetis/migrations records the sha256 of a migration file when it runs
+the migration, and refuses to run anything while an applied migration's
+bytes differ from that record. So a published stub
+(`packages/vector/resources/migrations/`, and vector-ai's) and a
+migration committed to the demo are immutable, comments and attributes
+included. A schema change is a new timestamped migration: a `.mysql.stub`
+and a `.pgsql.stub` in the package, and its copies in
+`demo/backend/migrations/` and `demo/backend/migrations/admin/`, as the
+existing ones are laid out. A cosmetic change to an existing migration is
+not made at all.
+
 ## Tests
 
 ```console

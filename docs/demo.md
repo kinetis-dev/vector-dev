@@ -119,6 +119,21 @@ docker compose exec app vendor/bin/kinetis migrate
 docker compose exec --user www-data app vendor/bin/kinetis demo:seed
 ```
 
+`migrate` refuses to run when an applied migration's file differs from
+the checksum recorded when it ran: a demo database created before a
+committed migration was edited.
+Recreate the demo's databases (`down -v` deletes them) and seed again:
+
+```console
+docker compose down -v
+docker compose up --build -d
+docker compose exec app vendor/bin/kinetis migrate
+docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+```
+
+An application that published Vector's stubs keeps its own copies, which
+no package update changes, so it has nothing to do.
+
 A PHP change applies on the next request on `:8080`, and the admin UI
 hot-reloads. `:8081` keeps the code each worker thread booted with, so
 restart it after editing PHP, and after `vector:install-ui`:

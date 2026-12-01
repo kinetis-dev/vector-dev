@@ -245,5 +245,9 @@ application code.
 - The application runs in Docker. Run commands inside the container,
   from `demo/`: `docker compose exec app vendor/bin/phpunit`,
   `docker compose exec app vendor/bin/kinetis`.
+- A published migration stub and a migration committed to the demo are
+  immutable, comments and attributes included: a schema change is a new
+  timestamped migration. The rule and the file layout are in
+  `docs/contributing.md`.
 - Reach for the guides the context document links to for anything the
   document itself does not answer.
