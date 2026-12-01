@@ -25,7 +25,9 @@ The demo is published on its own, as the Composer project
 installs `kinetis/vector` and `kinetis/vector-ai` from Packagist and
 the hosted admin from npm, at exactly the versions released beside it.
 
-Then try the assistant, in the standalone admin (`localhost:3000`):
+Then try the assistant, in the hosted admin at
+`localhost:8080/vector/ui`, the published demo's default, or in the
+standalone admin (`localhost:3000`):
 
 1. Open the Products list and click the sparkle button in the app bar.
    The drawer opens beside the page; its context line reads *Products
