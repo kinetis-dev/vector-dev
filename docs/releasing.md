@@ -140,8 +140,24 @@ Each push to `main` runs the release:
 | Job | Does |
 |---|---|
 | Decide what this round publishes | Reads the manifest, `package.json`, every CHANGELOG and the UI pin at the pushed commit and checks them again. Asks each Composer product's mirror whether tag `v<version>` exists, and npm whether `@kinetis/vector-ui@<version>` exists. Puts each release's notes, its CHANGELOG section, on the run's summary page. |
+| Wait for every required workflow on this commit | Only when the round publishes something, and never on a rehearsal. Runs `scripts/release-gate.mjs`, which polls this commit's push runs on `main` every 20 seconds for up to 90 minutes, and fails as soon as a required workflow ends in anything but success. |
 | Publish @kinetis/vector-ui | Only when `@kinetis/vector-ui`'s version is not on npm yet. Builds the hosted bundle into `packages/vector-ui/dist/static` with `scripts/build-hosted-bundle.mjs --version=X.Y.Z`, the package's version, then runs `npm publish --provenance --tag latest` from `packages/vector-ui`, in the `npm-release` environment. The package's `prepack` refuses a missing bundle or one built for another version. |
 | Split and push the mirror | One job per Composer product whose version is not on its mirror yet, one at a time in the manifest's order (`kinetis/vector` first, which `kinetis/vector-ai` requires), and only after the npm job succeeded or had nothing to do. Splits the product's path and writes its mirror's `main` and its `vX.Y.Z` tag. One mirror's failure does not stop the next; re-run the failed job. |
+
+Nothing is published before the gate passes. The required workflows are
+`ci.yml`, `versions.yml`, `monorepo-validate.yml`, `semgrep.yml`,
+`infection.yml` and `sonarqube.yml`, named by file in
+`REQUIRED_WORKFLOWS`; `release.yml` itself and `deploy-docs.yml` are
+excluded. Only a workflow's push run on `main` at the release commit
+counts: a pull request's runs at the same commit do not. Each required
+workflow passes on any successful run; a run still going keeps the gate
+waiting; a cancelled, failed or skipped run fails it at once. A required
+workflow with no run at all fails it at the deadline, so every required
+workflow must run on any commit that bumps a version: `infection.yml`
+runs on a push that changes `packages.manifest.json` for that reason.
+The gate reads the runs with the job's own token and `actions: read`;
+`pnpm test:scripts` fails when a file in `.github/workflows/` is neither
+required nor excluded.
 
 A push that changes no version publishes nothing and succeeds. npm goes
 first, so a `kinetis/vector` tag never names a UI that cannot be
@@ -279,6 +295,11 @@ before writing.
 - **A failed mirror** does not stop another product's mirror after it:
   the mirror jobs run one at a time but do not fail fast. Re-run the
   failed mirror job; the others need nothing redone.
+- **The gate** failed: fix `main` with a new pull request. Its merge
+  commit runs every workflow again and its release publishes the
+  versions still not out. When the failure was transient, re-run the
+  failed workflow on the release commit until it succeeds, then re-run
+  the release's failed jobs; the gate counts the re-run's success.
 - **npm** is skipped when the version is already published. If the
   npm job failed, the mirror jobs did not run; re-run the failed jobs.
 - **A release shown as cancelled while pending** was replaced by a newer

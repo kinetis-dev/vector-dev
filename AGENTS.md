@@ -251,3 +251,20 @@ application code.
   `docs/contributing.md`.
 - Reach for the guides the context document links to for anything the
   document itself does not answer.
+
+## Pushing and releasing
+
+- Complete the push-ready checklist (`.claude/skills/push-ready/SKILL.md`)
+  before any push, and report what it found.
+- Never push a branch without the human's authorization. Passing the
+  checklist is not that authorization.
+- After a merge to `main`, watch every workflow that runs on the merge
+  commit until each reaches a terminal state, and report any that did
+  not succeed.
+- The release (`release.yml`) publishes nothing until its gate job has
+  seen every required workflow pass on the same commit
+  (`scripts/release-gate.mjs`, `docs/releasing.md`). A new workflow is
+  either required there or excluded, and the script tests fail until it
+  is one or the other.
+- After the release, confirm each published product: the `v<version>`
+  tag on its mirror, and `@kinetis/vector-ui`'s version on npm.

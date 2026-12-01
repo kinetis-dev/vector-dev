@@ -317,7 +317,9 @@ pull requests, each for the paths it covers:
 - `infection.yml`: `composer infection:workers`, then
   `composer infection:vector` or `composer infection:queues`,
   when Vector's Registry, Query or Queues or the mutation setup
-  changes; the mutated files are split over parallel jobs, each passing
+  changes, and on a push to `main` that changes `packages.manifest.json`
+  (a version bump, which the release gate waits on); the mutated files
+  are split over parallel jobs, each passing
   floors of its own and, for Registry and Query, `--filter`. The queue
   dashboard is one job of its own.
 - `sonarqube.yml`: the PHPUnit suite under pcov, its coverage of
@@ -328,6 +330,13 @@ pull requests, each for the paths it covers:
 
 `deploy-docs.yml` publishes this manual to `kinetis.dev/vector/docs/`
 when `docs/` changes on `main`.
+
+`release.yml` publishes from `main` only after its gate,
+`scripts/release-gate.mjs`, has seen every workflow above pass on the
+release commit's push to `main`; `release.yml` and `deploy-docs.yml`
+are the only workflows it does not wait for. A new workflow must be
+added to the gate's `REQUIRED_WORKFLOWS` or `EXCLUDED_WORKFLOWS`, or
+`pnpm test:scripts` fails. See {doc}`releasing`.
 
 ## See also
 
