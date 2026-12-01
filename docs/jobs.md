@@ -19,7 +19,7 @@ impersonator as the request's would.
 
 ## Requirements
 
-- `kinetis/queue` 1.7 or later, with a backend (SQL, Redis, SQS or
+- `kinetis/queue` 1.10.3 or later, with a backend (SQL, Redis, SQS or
   RabbitMQ) and a worker running `kinetis queue:work`.
 - An `ActorResolverInterface` binding; see {doc}`authentication`.
 

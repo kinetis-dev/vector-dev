@@ -25,7 +25,7 @@ own, per user:
   endpoint answers `404`, as a path no route matches does.
 - **Failed jobs** are part of it when, on top of that,
   [`kinetis/queue-failed-jobs`](https://github.com/kinetis-dev/queue-failed-jobs)
-  1.1 or later is installed, which binds its store and retrier:
+  1.2.1 or later is installed, which binds its store and retrier:
 
   ```console
   composer require kinetis/queue-failed-jobs
