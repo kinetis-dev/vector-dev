@@ -169,13 +169,14 @@ final readonly class AuditStore
      * Deletes up to $batch of the oldest entries recorded before $before
      * (a stored created_at), in two short statements, and answers how
      * many went: `vector:audit:prune` calls it until fewer than $batch
-     * go, so no statement holds its locks for long.
+     * go, so no statement holds its locks for long. Entries recorded at
+     * the same moment go lowest id first, the order they were written in.
      */
     public function pruneBatch(string $before, int $batch): int
     {
         $ids = array_map(
             static fn (array $row): int => (int) $row['id'],
-            $this->query()->table('vector_audit')->select('id')->where('created_at', '<', $before)->orderBy('created_at', 'ASC')->limit($batch)->get(),
+            $this->query()->table('vector_audit')->select('id')->where('created_at', '<', $before)->orderBy('created_at', 'ASC')->orderBy('id', 'ASC')->limit($batch)->get(),
         );
 
         return $ids === [] ? 0 : $this->query()->table('vector_audit')->whereIn('id', $ids)->delete();

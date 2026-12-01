@@ -43,6 +43,24 @@ final class AuditPruneCommandTest extends AuditTestCase
         self::assertSame(0, $store->pruneBatch('1919-12-31 00:00:00.000000', 2));
     }
 
+    /**
+     * Entries recorded at the same moment go lowest id first, whatever
+     * order the database holds them in: rewriting their time newest
+     * first stores PostgreSQL's new row versions in the opposite order
+     * of their ids.
+     */
+    public function testEntriesRecordedAtTheSameMomentGoLowestIdFirst(): void
+    {
+        $ids = $this->rows(5, ['created_at' => '1921-01-01 00:00:00.000000']);
+
+        foreach ($ids as $id) {
+            $this->vectorQuery()->table('vector_audit')->where('id', '=', $id)->update(['created_at' => self::OLD]);
+        }
+
+        self::assertSame(2, new AuditStore($this->database())->pruneBatch('1920-01-02 00:00:00.000000', 2));
+        self::assertSame(array_slice($ids, 0, 3), $this->mine(), 'the two lowest ids went');
+    }
+
     public function testDaysIsRequiredAndAWholeNumber(): void
     {
         $this->row(['created_at' => self::OLD]);
