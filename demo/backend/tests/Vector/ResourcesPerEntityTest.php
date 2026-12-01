@@ -131,8 +131,15 @@ final class ResourcesPerEntityTest extends TestCase
         $target = [];
 
         foreach ($over as $entity => $slugs) {
-            $marked = array_filter($slugs, static fn (string $slug, string $class): bool => (new \ReflectionClass($class))->getAttributes(Resource::class)[0]->newInstance()->relationTarget, ARRAY_FILTER_USE_BOTH);
-            $target[$entity] = count($slugs) === 1 ? array_values($slugs)[0] : (array_values($marked)[0] ?? self::fail("{$entity} has no relation target"));
+            $marked = [];
+
+            foreach ($slugs as $class => $slug) {
+                if (class_exists($class) && (new \ReflectionClass($class))->getAttributes(Resource::class)[0]->newInstance()->relationTarget) {
+                    $marked[] = $slug;
+                }
+            }
+
+            $target[$entity] = count($slugs) === 1 ? array_values($slugs)[0] : ($marked[0] ?? self::fail("{$entity} has no relation target"));
         }
 
         self::assertSame('users', $target[User::class]);
