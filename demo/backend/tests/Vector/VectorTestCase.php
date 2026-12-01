@@ -17,6 +17,17 @@ use Kinetis\Testing\ApplicationTestCase;
  * issued directly, so no test depends on the login endpoint, and the
  * statement counter reads MySQL's own session status on the one PDO
  * connection the test application holds.
+ *
+ * The demo is a live database a person may be using meanwhile, so every
+ * test leaves it as it found it. What a test writes through Vector's own
+ * tables is taken away after it: setUp() notes the highest id in
+ * vector_jobs, vector_notifications, vector_audit and
+ * vector_action_events, and tearDown() deletes every row above it, the
+ * jobs the SyncQueue double ran (with their files), their notifications,
+ * the audit entries and the action log the requests left. A row a person
+ * adds in the browser during a test goes with them. A settings group a
+ * test changes is set aside first (setSettingsAside()) and put back as
+ * it was stored.
  */
 abstract class VectorTestCase extends ApplicationTestCase
 {
@@ -62,6 +73,12 @@ abstract class VectorTestCase extends ApplicationTestCase
 
     private bool $viewerChose = false;
 
+    /** The tables whose rows above the highest id setUp() saw tearDown() deletes. */
+    private const array WRITTEN = ['vector_jobs', 'vector_notifications', 'vector_audit', 'vector_action_events'];
+
+    /** @var array<string, int> each WRITTEN table's highest id when the test started */
+    private array $highestIds = [];
+
     /** @var array<string, list<array<string, mixed>>> each settings group set aside, as stored, by name */
     private array $asideSettings = [];
 
@@ -78,6 +95,10 @@ abstract class VectorTestCase extends ApplicationTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        foreach (self::WRITTEN as $table) {
+            $this->highestIds[$table] = (int) $this->vectorQuery()->table($table)->max('id');
+        }
 
         $this->setSettingsAside('languages');
         $this->asideLanguage = $this->vectorQuery()->table('vector_preferences')->where('owner_id', '=', '1')->where('key', '=', 'locale')->get();
@@ -195,6 +216,10 @@ abstract class VectorTestCase extends ApplicationTestCase
 
         if ($this->asideLanguage !== []) {
             $this->vectorQuery()->table('vector_preferences')->insert($this->asideLanguage);
+        }
+
+        foreach ($this->highestIds as $table => $id) {
+            $this->vectorQuery()->table($table)->where('id', '>', $id)->delete();
         }
 
         parent::tearDown();

@@ -31,7 +31,7 @@ use Kinetis\Vector\Write\ValueConverter;
  * rows, counts and totals are read from the databases the test runs on;
  * the products a test trashes and restores are put back as they were,
  * and the history entries their restore recorded are removed. A queued
- * export leaves its job, as every export does.
+ * export's job goes with the rows VectorTestCase removes after each test.
  */
 final class ResourceServiceTest extends VectorTestCase
 {

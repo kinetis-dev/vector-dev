@@ -189,6 +189,9 @@ final class JobsTest extends VectorTestCase
         // the columns repricing changes, as stored, put back whatever the test does
         $before = (new Query($link))->table('products')->select('id', 'price_cents', 'updated_at', 'version')->where('status', '=', 'draft')->where('deleted_at', '=', null)->orderBy('id', 'ASC')->limit(3)->get();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $before);
+        // read-all below marks the admin's whole inbox read: what a person had not read yet becomes unread again after
+        $admin = (string) (new Query($link))->table('users')->select('id')->where('email', '=', 'admin@vector.local')->value('id');
+        $unread = array_map(static fn (array $r): int => (int) $r['id'], $this->vectorQuery()->table('vector_notifications')->select('id')->where('owner_id', '=', $admin)->where('read_at', '=', null)->get());
 
         try {
             $queued = $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 10]], headers: $this->realAdminHeaders())
@@ -214,11 +217,11 @@ final class JobsTest extends VectorTestCase
                 self::assertSame((int) round((int) $row['price_cents'] * 1.1), $now);
             }
 
-            // a notification landed, the job lists for its actor only, and the dialog is validated before queueing
+            // this job's notification landed, the job lists for its actor only, and the dialog is validated before queueing
             $inbox = $this->client->get('/vector/notifications', headers: $this->realAdminHeaders())->assertOk()->json();
             self::assertIsArray($inbox);
             self::assertGreaterThanOrEqual(1, $inbox['unread']);
-            self::assertStringContainsString('Reprice', $inbox['data'][0]['title']);
+            self::assertStringContainsString('Reprice', $this->notificationOf($inbox, $jobId)['title']);
             $this->client->get("/vector/jobs/{$jobId}", headers: ['Authorization' => 'Bearer ' . $this->tokenFor('42')])->assertNotFound();
             $this->client->post('/vector/r/products/actions/reprice-products', body: ['ids' => $ids, 'fields' => ['percent' => 'x']], headers: $this->realAdminHeaders())->assertValidationError('percent');
             $this->client->post('/vector/notifications/read-all', headers: $this->realAdminHeaders())->assertOk();
@@ -227,7 +230,31 @@ final class JobsTest extends VectorTestCase
             foreach ($before as $row) {
                 (new Query($link))->table('products')->where('id', '=', (int) $row['id'])->update(array_diff_key($row, ['id' => true]));
             }
+
+            if ($unread !== []) {
+                $this->vectorQuery()->table('vector_notifications')->whereIn('id', $unread)->update(['read_at' => null]);
+            }
         }
+    }
+
+    /**
+     * The inbox entry of one job, wherever it lists: a person using the
+     * demo meanwhile may have newer ones.
+     *
+     * @param array<string, mixed> $inbox
+     * @return array<string, mixed>
+     */
+    private function notificationOf(array $inbox, int $jobId): array
+    {
+        self::assertIsArray($inbox['data']);
+
+        foreach ($inbox['data'] as $entry) {
+            if (is_array($entry) && ($entry['link'] ?? null) === "/jobs/{$jobId}") {
+                return $entry;
+            }
+        }
+
+        self::fail("No notification for job {$jobId}.");
     }
 
     public function testAnExportAboveTheInlineLimitBecomesAJobWithADownload(): void
@@ -371,7 +398,7 @@ final class JobsTest extends VectorTestCase
             self::assertIsArray($job);
             $inbox = $this->client->get('/vector/notifications', headers: $this->realAdminHeaders())->assertOk()->json();
             self::assertIsArray($inbox);
-            self::assertStringContainsString('0 created, 3 updated, 0 failed.', json_encode($inbox['data'][0], JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('0 created, 3 updated, 0 failed.', json_encode($this->notificationOf($inbox, (int) $job['data']['id']), JSON_THROW_ON_ERROR));
 
             self::assertSame($count, (new Query($link))->table('products')->count(), 'no row was created');
             foreach ($this->products($skus) as $sku => $row) {
