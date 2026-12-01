@@ -317,26 +317,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The audit trail read its recorded values with every JSON object a PHP
   array, so `GET /vector/r/{resource}/{id}/audit` answered an empty
-  `KeyValue` map, or any recorded `{}`, as `[]`. It now answers a
-  recorded object as an object.
+  `KeyValue` map, or any recorded `{}`, as `[]`. It answers a recorded
+  object as an object.
 - Saving a record through a relationship `Repeater` deleted the children
   the child resource's `scope()` hides from the user, after running the
   delete policy and hooks and auditing the delete, and a row naming a
-  hidden child's `id` updated it. A save now leaves hidden children as
+  hidden child's `id` updated it. A save leaves hidden children as
   they are, position included, and refuses such a row as `unknown_row`.
 - `required()` on a `KeyValue` field refused every value. Any non-empty
-  object now passes, and an empty one is refused with `not_blank`, as a
+  object passes, and an empty one is refused with `not_blank`, as a
   blank string is.
 - A `KeyValue` key holding a NUL character was stored, a leading or
   trailing one trimmed away. Such a key is refused with
   `invalid_key`.
 - The rows endpoint of a relationship repeater loaded at most `max()`
-  children, so saving the form deleted every child past `max()`. It now
-  loads all of them, and `max()` refuses that save with a 422.
+  children, so saving the form deleted every child past `max()`. It loads
+  all of them, and `max()` refuses that save with a 422.
 - Vector wrote and read JSON 512 levels deep, which no database stores:
   on MySQL an audit row deeper than 100 levels failed the write with
   `SQLSTATE[22032]` (3157) after the record was saved. A `Json` field's
-  value, or a JSON repeater's rows, now nests at most the least of what
+  value, or a JSON repeater's rows, nests at most the least of what
   the record's connection stores, what Vector's connection stores less
   the two levels the audit row wraps around it, and 507, the most an
   answer carries; a deeper one is a `422` on the field, `too_deep`, with
@@ -347,7 +347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `type_mismatch`.
 - A record holding a value deeper than the audit row stores, saved
   before that limit, failed its next update with a `500` after the
-  record was saved. The audit entry now records that earlier value as
+  record was saved. The audit entry records that earlier value as
   `AuditStore::TOO_DEEP` (`{"truncated": "too_deep"}`), and reverting
   the entry is refused with `not_revertable` instead of writing the
   marker into the record.
@@ -495,10 +495,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   use `TestApplication::command()` instead.
 - An empty `VECTOR_UI_DIR`, `VECTOR_LOGIN_URL` or `VECTOR_LOGOUT_URL`
   (`KEY=`) falls back to its default, `public/vector/ui`, `/login` or
-  `/logout`, instead of an empty directory or URL. Every `VECTOR_*`
-  setting now treats an empty value as unset. Through framework 1.26's
-  `Config::string()` this also applies to `VECTOR_EXPORT_FORMATS`: an
-  empty value now offers the default `csv,xlsx` rather than CSV alone.
+  `/logout`, instead of an empty directory or URL. Every `VECTOR_*` setting
+  treats an empty value as unset. Through framework 1.26's
+  `Config::string()` this also applies to `VECTOR_EXPORT_FORMATS`: an empty
+  value offers the default `csv,xlsx` rather than CSV alone.
   Set `VECTOR_EXPORT_FORMATS=csv` to offer only CSV.
 - Requires `kinetis/framework` ^1.28.0, `kinetis/mcp` ^1.9.0,
   `kinetis/queue` ^1.10.2, `kinetis/migrations` ^1.5.0,
@@ -593,7 +593,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `defineWidget` in a runtime extension or `app.config`
   `vector.widgets`. `WidgetResult::extension()` refuses a built-in type
   and the keys `type`, `range` and `cached`. Any other type is still
-  refused at compile time, now with a message that says what a type may
+  refused at compile time, with a message that says what a type may
   be. The descriptor schema's widget `type` is the kebab-case pattern
   instead of the built-in enum, and `VectorWidget::BUILT_IN_TYPES`,
   `KEBAB_CASE` and `isExtensionType()` are new.
@@ -734,26 +734,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A job whose push the queue backend refused stored the backend's own
   message on its row (hosts, ports, and whatever else the driver put in
-  it), where the admin's Jobs page shows it. The row now says only that
-  the job failed unexpectedly, as a job failing in the worker does; the
+  it), where the admin's Jobs page shows it. The row says only that the job
+  failed unexpectedly, as a job failing in the worker does; the
   message reaches the log with the rethrown exception.
 - The MCP `vector://schema` resource listed every action of a resource,
   including those the policy's `runAction()` or the action's own
   `canRun()` refuses this user, which `GET /vector/schema` leaves out.
-  It now publishes the same actions.
+  It publishes the same actions.
 - `POST /vector/views/{resource}` saved a view of a resource whose list
   the policy's `viewAny()` refuses this user, which the views index
-  already refused. Creating a view now asks `viewAny()` first and
+  already refused. Creating a view asks `viewAny()` first and
   answers the same `403`.
 - An import's failed-rows file echoed the uploaded cells as they came,
   so a cell such as `=HYPERLINK(…)` ran as a formula when the admin
-  opened the file in a spreadsheet. Its headers and cells now get the
-  same formula guard as CSV and XLSX exports.
+  opened the file in a spreadsheet. Its headers and cells get the same
+  formula guard as CSV and XLSX exports.
 - `GET /vector/r/{resource}/{id}/files/{field}` served whatever key the
   record held. Only a write checks the key, and only when storage was
   available at the time, so a value written otherwise could point at
   another field's upload or walk out of its prefix with `..`. A download
-  now answers `404` for a key with an empty, `.` or `..` segment, a
+  answers `404` for a key with an empty, `.` or `..` segment, a
   leading `/`, a backslash or a control character, or one under
   `vector/` but outside the field's own `vector/{resource}/{field}/`.
   Keys outside `vector/`, which applications and uploads-off forms
@@ -761,23 +761,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Several request-value patterns ended in `$` without the `D` flag, so a
   trailing newline slipped through: a rich-text link's `rel`, a code
   block's `language`, an image's `src` and size, a date-time value, a
-  widget's `range`, a preference key and the branding colours. Each now
-  refuses it as it refuses any other value outside its pattern.
+  widget's `range`, a preference key and the branding colours. Each refuses
+  it as it refuses any other value outside its pattern.
 
 ### Fixed
 
 - A job whose completion notification could not be stored was marked
-  failed after its row had already been finished. The row now stays
-  done, and the failed notification is logged.
+  failed after its row had already been finished. The row stays done, and
+  the failed notification is logged.
 - An import whose failed-rows file came to more than 12 MiB, the most a
   job file holds, failed at the end with a `LengthException` although
-  every row had been processed. The file now keeps the failed rows that
-  fit, whole, the last one's `error` saying how many more are not in it,
+  every row had been processed. The file keeps the failed rows that fit,
+  whole, the last one's `error` saying how many more are not in it,
   and the import completes.
 - An enum value of the scalar type its enum is not backed by (any
   `filter[field]=…` on an int-backed enum, or a string sent for one in
-  a body) answered `500` with a `TypeError` from `tryFrom()`. A list
-  filter now matches an int-backed enum by its digits, and any other
+  a body) answered `500` with a `TypeError` from `tryFrom()`. A list filter
+  matches an int-backed enum by its digits, and any other
   value is refused as `invalid_choice` (`422`).
 - A CSV import refused a non-empty cell of a date-only field
   (`Kinetis\Orm\Date`) on every row with "must be a date as
@@ -860,7 +860,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list `total` and `lastPage` as `null` and documents `hasMore`;
   `vector_describe` marks it `withoutCount`, and `vector_query` says so.
 - `VectorResponse::assertHasMore()`. `assertTotal()` on an uncounted page
-  now fails with a message pointing to it.
+  fails with a message pointing to it.
 
 ### Changed
 
