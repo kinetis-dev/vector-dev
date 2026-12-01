@@ -1639,7 +1639,7 @@ final class ResourceCompiler
 
         /** @var list<string> $views */
         $views = $field['views'];
-        $shown = array_values(array_intersect($views, ['index', 'show']));
+        $shown = array_intersect($views, ['index', 'show']);
 
         if ($shown !== []) {
             throw ResourceCompileException::field($class, $name, 'is a password and cannot be shown on ' . implode(' or ', $shown));
