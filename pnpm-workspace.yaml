@@ -3,6 +3,12 @@ packages:
   - demo/frontend
   - demo/e2e
 
+# demo/frontend requires the exact @kinetis/vector-ui release, as the
+# published demo (kinetis/vector-demo) installs it from npm; here that
+# version is packages/vector-ui's own (scripts/validate-versions.mjs), so
+# pnpm links the workspace package instead.
+linkWorkspacePackages: true
+
 overrides:
   'js-beautify>glob': ^14.0.2
   'minimatch@>=7.0.0 <11.0.1': ^11.0.1

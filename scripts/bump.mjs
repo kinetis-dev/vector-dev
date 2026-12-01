@@ -3,7 +3,8 @@
 //
 //     node scripts/bump.mjs <product> <patch|minor> [--date=YYYY-MM-DD]
 //
-// <product> is a key of packages.manifest.json: vector or vector-ui.
+// <product> is a key of packages.manifest.json: vector, vector-ui,
+// vector-ai or vector-demo.
 //
 // It moves the product's version in packages.manifest.json one step under
 // scripts/version-policy.mjs; writes it to the product's package.json when
@@ -21,11 +22,23 @@
 // includes packages/vector-ui, whose release it pins. That is printed, not
 // done: each bump is its own decision, patch or minor, with its own
 // CHANGELOG entry.
+//
+// Bumping vector or vector-ai also moves the demo's requirement of it:
+// exactly the new version in demo/backend/composer.json, which the
+// published kinetis/vector-demo installs, and, on a minor bump, the
+// `dev-main as X.Y.0` alias in demo/backend/composer.monorepo.json, whose
+// lock then needs updating in the stack (printed). Bumping vector-ui
+// moves the demo's decoupled admin's requirement of it, exactly the new
+// version in demo/frontend/package.json and pnpm-lock.yaml's specifier
+// for it. The demo includes every package's path, so it needs its own
+// bump too.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { nextVersion, transitionProblem } from './version-policy.mjs'
-import { MANIFEST_FILE, PIN_FILE, parseManifest } from './validate-versions.mjs'
+import {
+    DEMO, DEMO_COMPOSER_FILE, DEMO_FRONTEND_FILE, DEMO_FRONTEND_IMPORTER, DEMO_MONOREPO_COMPOSER_FILE, DEMO_REQUIRES, MANIFEST_FILE, PIN_FILE, demoAlias, parseManifest,
+} from './validate-versions.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -88,6 +101,59 @@ export function setPinVersion(json, version, file = PIN_FILE) {
     return updated
 }
 
+/** The composer.json text with its `require` of `name` replaced by `constraint`, formatting kept. */
+export function setRequirement(json, name, constraint, file = 'composer.json') {
+    const pattern = new RegExp(`("${escape(name)}"\\s*:\\s*)"[^"]*"`)
+
+    if (!pattern.test(json)) {
+        throw new Error(`${file} does not require ${name}.`)
+    }
+
+    const updated = json.replace(pattern, `$1"${constraint}"`)
+
+    if (JSON.parse(updated).require?.[name] !== constraint) {
+        throw new Error(`${file}'s first "${name}" key is not its requirement; move it by hand.`)
+    }
+
+    return updated
+}
+
+/** The package.json text with its `dependencies` entry for `name` replaced by `version`, formatting kept. */
+export function setDependency(json, name, version, file = 'package.json') {
+    const pattern = new RegExp(`("${escape(name)}"\\s*:\\s*)"[^"]*"`)
+
+    if (!pattern.test(json)) {
+        throw new Error(`${file} does not depend on ${name}.`)
+    }
+
+    const updated = json.replace(pattern, `$1"${version}"`)
+
+    if (JSON.parse(updated).dependencies?.[name] !== version) {
+        throw new Error(`${file}'s first "${name}" key is not its dependency; move it by hand.`)
+    }
+
+    return updated
+}
+
+/**
+ * The pnpm-lock.yaml text with `importer`'s specifier for `name` set to
+ * `version`, everything else kept: the workspace still links the
+ * package, so its resolved `version: link:...` line stays as it is.
+ */
+export function setLockSpecifier(yaml, importer, name, version, file = 'pnpm-lock.yaml') {
+    const pattern = new RegExp(`(\\n  ${escape(importer)}:\\n(?:(?:    .*)?\\n)*?      '?${escape(name)}'?:\\n        specifier: )[^\\n]*`)
+
+    if (!pattern.test(yaml)) {
+        throw new Error(`${file} has no specifier for ${name} in ${importer}.`)
+    }
+
+    return yaml.replace(pattern, `$1${version}`)
+}
+
+function escape(text) {
+    return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+}
+
 function today() {
     return new Date().toISOString().slice(0, 10)
 }
@@ -141,6 +207,28 @@ export function bump(repo, key, component, { date = today() } = {}) {
         writes.push([pin, setPinVersion(readFileSync(pin, 'utf8'), to, `${vector.path}/${PIN_FILE}`)])
     }
 
+    const demo = manifest.packages[DEMO]
+    const notes = []
+
+    if (demo !== undefined && DEMO_REQUIRES.includes(key)) {
+        const shipped = path.join(repo, demo.path, DEMO_COMPOSER_FILE)
+        writes.push([shipped, setRequirement(readFileSync(shipped, 'utf8'), entry.name, to, `${demo.path}/${DEMO_COMPOSER_FILE}`)])
+
+        if (demoAlias(to) !== demoAlias(from)) {
+            const monorepo = path.join(repo, demo.path, DEMO_MONOREPO_COMPOSER_FILE)
+            writes.push([monorepo, setRequirement(readFileSync(monorepo, 'utf8'), entry.name, demoAlias(to), `${demo.path}/${DEMO_MONOREPO_COMPOSER_FILE}`)])
+            const names = DEMO_REQUIRES.map(other => manifest.packages[other]?.name).filter(name => name !== undefined)
+            notes.push(`${demo.path}/${DEMO_MONOREPO_COMPOSER_FILE} now requires ${entry.name} as "${demoAlias(to)}"; update its lock in the monorepo's stack (docs/releasing.md): docker compose exec app composer update ${names.join(' ')}`)
+        }
+    }
+
+    if (demo !== undefined && key === 'vector-ui') {
+        const frontend = path.join(repo, demo.path, DEMO_FRONTEND_FILE)
+        writes.push([frontend, setDependency(readFileSync(frontend, 'utf8'), entry.name, to, `${demo.path}/${DEMO_FRONTEND_FILE}`)])
+        const lock = path.join(repo, 'pnpm-lock.yaml')
+        writes.push([lock, setLockSpecifier(readFileSync(lock, 'utf8'), DEMO_FRONTEND_IMPORTER, entry.name, to)])
+    }
+
     for (const [file, contents] of writes) {
         writeFileSync(file, contents)
     }
@@ -149,7 +237,7 @@ export function bump(repo, key, component, { date = today() } = {}) {
         .filter(([other, { includes = [] }]) => other !== key && includes.some(dir => dir === entry.path || entry.path.startsWith(`${dir}/`)))
         .map(([other]) => other)
 
-    return { from, to, files: writes.map(([file]) => path.relative(repo, file)), alsoBump }
+    return { from, to, files: writes.map(([file]) => path.relative(repo, file)), alsoBump, notes }
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -163,9 +251,10 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
         }
 
         const date = flags.find(flag => flag.startsWith('--date='))?.slice('--date='.length)
-        const { from, to, files, alsoBump } = bump(root, positional[0], positional[1], date === undefined ? {} : { date })
+        const { from, to, files, alsoBump, notes } = bump(root, positional[0], positional[1], date === undefined ? {} : { date })
         console.log(`${positional[0]}: ${from} -> ${to}`)
         files.forEach(file => console.log(`  updated ${file}`))
+        notes.forEach(note => console.log(note))
         alsoBump.forEach(other => console.log(`${other} includes this product's path, so it needs a bump too: node scripts/bump.mjs ${other} <patch|minor>`))
     } catch (error) {
         console.error(error.message)

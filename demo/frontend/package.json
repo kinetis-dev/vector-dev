@@ -11,7 +11,7 @@
         "postinstall": "nuxt prepare"
     },
     "dependencies": {
-        "@kinetis/vector-ui": "workspace:*",
+        "@kinetis/vector-ui": "0.20.1",
         "@mdi/font": "^7.4.47",
         "nuxt": "^4.6.4",
         "vue": "^3.5.46",

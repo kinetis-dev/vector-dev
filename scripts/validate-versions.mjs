@@ -14,7 +14,11 @@
 //   - each product's CHANGELOG.md has a `## [<version>]` section;
 //   - each directory a product's optional `includes` names exists;
 //   - kinetis/vector's resources/ui.json pins exactly the vector-ui
-//     release in packages/vector-ui/package.json (see checkPin()).
+//     release in packages/vector-ui/package.json (see checkPin());
+//   - the demo, kinetis/vector-demo, requires exactly the kinetis/vector
+//     and kinetis/vector-ai versions in the manifest, and its decoupled
+//     admin exactly the @kinetis/vector-ui one; its monorepo Composer file
+//     is the same file on path packages (see checkDemo()).
 //
 // history, against a comparison base:
 //   - a product whose files under its path changed has its version bumped,
@@ -48,6 +52,27 @@ export const MANIFEST_FILE = 'packages.manifest.json'
 /** kinetis/vector's pin of the @kinetis/vector-ui release it expects, under its own path. */
 export const PIN_FILE = 'resources/ui.json'
 
+/** The demo's manifest key, and its application's Composer files under its path. */
+export const DEMO = 'vector-demo'
+export const DEMO_COMPOSER_FILE = 'backend/composer.json'
+export const DEMO_MONOREPO_COMPOSER_FILE = 'backend/composer.monorepo.json'
+
+/** The demo's decoupled admin, which requires the exact @kinetis/vector-ui release. */
+export const DEMO_FRONTEND_FILE = 'frontend/package.json'
+
+/** The pnpm workspace importer the demo's decoupled admin is, in pnpm-lock.yaml. */
+export const DEMO_FRONTEND_IMPORTER = 'demo/frontend'
+
+/**
+ * The manifest keys whose Composer package the demo requires, at exactly
+ * the manifest's version in DEMO_COMPOSER_FILE, and as a `dev-main as
+ * X.Y.0` alias of a path package in DEMO_MONOREPO_COMPOSER_FILE.
+ */
+export const DEMO_REQUIRES = ['vector', 'vector-ai']
+
+/** The DEMO_MONOREPO_COMPOSER_FILE keys that may differ from DEMO_COMPOSER_FILE's. */
+const MONOREPO_ONLY_KEYS = ['repositories', 'scripts', 'scripts-descriptions']
+
 const ENTRY_KEYS = ['name', 'path', 'version']
 const OPTIONAL_KEYS = ['includes']
 
@@ -56,7 +81,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 /**
  * The manifest, parsed and shape-checked: `{ packages: { <key>: { name,
  * path, version[, includes] } } }` and nothing else, every path a
- * `packages/<dir>`. Everything below indexes into it, so a malformed one
+ * `packages/<dir>`, or `demo` for the demo application. Everything below indexes into it, so a malformed one
  * throws here.
  *
  * `includes` names other directories whose changes count toward the
@@ -91,8 +116,8 @@ export function parseManifest(json, where = MANIFEST_FILE) {
             throw new Error(`${where}: "${key}" must have exactly ${ENTRY_KEYS.map(field => `"${field}"`).join(', ')}, each a non-empty string, and optionally ${OPTIONAL_KEYS.map(field => `"${field}"`).join(', ')}.`)
         }
 
-        if (!/^packages\/[a-z0-9][a-z0-9-]*$/.test(entry.path)) {
-            throw new Error(`${where}: "${key}" has path "${entry.path}"; expected packages/<directory>.`)
+        if (!/^(packages\/[a-z0-9][a-z0-9-]*|demo)$/.test(entry.path)) {
+            throw new Error(`${where}: "${key}" has path "${entry.path}"; expected packages/<directory>, or demo.`)
         }
 
         const problem = Object.hasOwn(entry, 'includes') ? includesProblem(entry) : null
@@ -213,7 +238,117 @@ export function checkConsistency(manifest, read) {
         }
     }
 
-    return [...problems, ...checkPin(manifest, read)]
+    return [...problems, ...checkPin(manifest, read), ...checkDemo(manifest, read)]
+}
+
+/** The `dev-main as X.Y.0` alias the monorepo's demo requires a path package as, for a manifest version. */
+export function demoAlias(version) {
+    const [major, minor] = version.split('.')
+
+    return `dev-main as ${major}.${minor}.0`
+}
+
+/**
+ * The problems of the demo's Composer files, when the manifest lists the
+ * demo. Its application's composer.json, the one the published
+ * kinetis/vector-demo installs from, requires each DEMO_REQUIRES package
+ * at exactly its manifest version and names no repository, so it
+ * resolves from Packagist alone. composer.monorepo.json, which the
+ * monorepo's stack reads instead (COMPOSER), is that same file but for
+ * MONOREPO_ONLY_KEYS (the path repositories and the QA scripts over the
+ * packages) and those requirements, each a `dev-main as X.Y.0` alias of
+ * the path package at the manifest's minor version. The decoupled admin,
+ * frontend/package.json, requires exactly the manifest's
+ * @kinetis/vector-ui, which the pnpm workspace links here and npm serves
+ * to the published demo. scripts/bump.mjs moves all three.
+ */
+export function checkDemo(manifest, read) {
+    const demo = manifest.packages[DEMO]
+
+    if (demo === undefined) {
+        return []
+    }
+
+    const problems = []
+    const parse = (file) => {
+        const json = read(file)
+
+        if (json === null) {
+            problems.push(`${DEMO}: ${file} is missing`)
+
+            return null
+        }
+
+        try {
+            return JSON.parse(json)
+        } catch {
+            problems.push(`${DEMO}: ${file} is not valid JSON`)
+
+            return null
+        }
+    }
+
+    const shippedFile = `${demo.path}/${DEMO_COMPOSER_FILE}`
+    const monorepoFile = `${demo.path}/${DEMO_MONOREPO_COMPOSER_FILE}`
+    const shipped = parse(shippedFile)
+    const monorepo = parse(monorepoFile)
+
+    if (shipped === null || monorepo === null) {
+        return problems
+    }
+
+    if (Object.hasOwn(shipped, 'repositories')) {
+        problems.push(`${DEMO}: ${shippedFile} names repositories; the published demo installs from Packagist alone`)
+    }
+
+    for (const key of DEMO_REQUIRES) {
+        const entry = manifest.packages[key]
+
+        if (entry === undefined) {
+            continue
+        }
+
+        const required = shipped.require?.[entry.name]
+        const aliased = monorepo.require?.[entry.name]
+
+        if (required !== entry.version) {
+            problems.push(`${DEMO}: ${shippedFile} requires ${entry.name} ${JSON.stringify(required ?? null)}, not exactly ${entry.version}; run scripts/bump.mjs ${key}, which moves it`)
+        }
+
+        if (aliased !== demoAlias(entry.version)) {
+            problems.push(`${DEMO}: ${monorepoFile} requires ${entry.name} ${JSON.stringify(aliased ?? null)}, not "${demoAlias(entry.version)}"`)
+        }
+    }
+
+    const names = DEMO_REQUIRES.map(key => manifest.packages[key]?.name).filter(name => name !== undefined)
+    const comparable = (composer) => {
+        const copy = structuredClone(composer)
+
+        for (const key of MONOREPO_ONLY_KEYS) {
+            delete copy[key]
+        }
+
+        for (const name of names) {
+            delete copy.require?.[name]
+        }
+
+        return copy
+    }
+
+    const ui = manifest.packages['vector-ui']
+    const frontendFile = `${demo.path}/${DEMO_FRONTEND_FILE}`
+    const frontend = ui === undefined ? null : parse(frontendFile)
+    const uiRequired = frontend?.dependencies?.[ui.name]
+
+    if (frontend !== null && uiRequired !== ui.version) {
+        problems.push(`${DEMO}: ${frontendFile} requires ${ui.name} ${JSON.stringify(uiRequired ?? null)}, not exactly ${ui.version}; run scripts/bump.mjs vector-ui, which moves it`)
+    }
+
+    if (!isDeepStrictEqual(comparable(shipped), comparable(monorepo))) {
+        problems.push(`${DEMO}: ${monorepoFile} differs from ${shippedFile} beyond ${MONOREPO_ONLY_KEYS.join(', ')} and the ${names.join(' and ')} requirements; make the same change in both`)
+    }
+
+    return problems
 }
 
 /**

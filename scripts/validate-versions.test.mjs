@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { checkConsistency, checkHistory, checkIncludes, checkPin, onlyTestToolingChanged, parseArguments, parseManifest, validate } from './validate-versions.mjs'
+import { checkConsistency, checkDemo, checkHistory, checkIncludes, checkPin, demoAlias, onlyTestToolingChanged, parseArguments, parseManifest, validate } from './validate-versions.mjs'
 
 const manifest = (vector, ui) => ({
     packages: {
@@ -455,4 +455,119 @@ test('a third, Composer-only product is held to its own CHANGELOG, composer.json
     ])
     assert.deepEqual(checkHistory(old, three('0.9.0', '0.9.0', '0.2.0'), { 'vector-addon': ['packages/vector-addon/src/Q.php'] }), [])
     assert.match(checkHistory(old, three('0.9.0', '0.9.0', '0.3.0'), { 'vector-addon': ['packages/vector-addon/src/Q.php'] }).join('\n'), /vector-addon: version jumped from 0\.1\.0 to 0\.3\.0/)
+})
+
+/** A manifest with the demo, which includes every package's path. */
+const demoManifest = ({ vector = '0.23.1', ai = '0.8.0', ui = '0.20.1', demo = '0.1.0' } = {}) => ({
+    packages: {
+        'vector': { name: 'kinetis/vector', path: 'packages/vector', includes: ['packages/vector-ui'], version: vector },
+        'vector-ui': { name: '@kinetis/vector-ui', path: 'packages/vector-ui', version: ui },
+        'vector-ai': { name: 'kinetis/vector-ai', path: 'packages/vector-ai', version: ai },
+        'vector-demo': { name: 'kinetis/vector-demo', path: 'demo', includes: ['packages/vector', 'packages/vector-ai', 'packages/vector-ui'], version: demo },
+    },
+})
+
+/** The demo's three files, consistent with demoManifest() unless overridden. */
+const demoTree = ({ shipped = {}, monorepo = {}, ui = '0.20.1' } = {}) => {
+    const base = {
+        name: 'kinetis/vector-demo',
+        require: { 'php': '>=8.4 <8.6', 'kinetis/framework': '^1.32.0', 'kinetis/vector': '0.23.1', 'kinetis/vector-ai': '0.8.0' },
+        autoload: { 'psr-4': { 'App\\': 'src/' } },
+        scripts: { phpstan: 'phpstan analyse' },
+    }
+    const shippedJson = { ...base, ...shipped, require: { ...base.require, ...shipped.require } }
+    const monorepoJson = {
+        ...base,
+        scripts: { phpstan: 'phpstan analyse --configuration=phpstan.monorepo.neon', 'infection:vector': 'infection' },
+        'scripts-descriptions': { 'infection:vector': 'Vector' },
+        repositories: [{ type: 'path', url: '../../packages/vector' }],
+        ...monorepo,
+        require: { ...base.require, 'kinetis/vector': 'dev-main as 0.23.0', 'kinetis/vector-ai': 'dev-main as 0.8.0', ...monorepo.require },
+    }
+
+    return {
+        'demo/backend/composer.json': JSON.stringify(shippedJson),
+        'demo/backend/composer.monorepo.json': JSON.stringify(monorepoJson),
+        'demo/frontend/package.json': JSON.stringify({ name: 'frontend', dependencies: { '@kinetis/vector-ui': ui } }),
+    }
+}
+
+test("the manifest takes the demo's own path, demo, beside packages/<directory>", () => {
+    assert.equal(parseManifest(JSON.stringify(demoManifest())).packages['vector-demo'].path, 'demo')
+    assert.throws(() => parseManifest(JSON.stringify({ packages: { d: { name: 'kinetis/d', path: 'demo/backend', version: '0.1.0' } } })), /has path "demo\/backend"; expected packages\/<directory>, or demo\./)
+    assert.throws(() => parseManifest(JSON.stringify({ packages: { d: { name: 'kinetis/d', path: 'demos', version: '0.1.0' } } })), /expected packages\/<directory>, or demo\./)
+})
+
+test("demo: the monorepo's alias is dev-main as the manifest's minor", () => {
+    assert.equal(demoAlias('0.23.1'), 'dev-main as 0.23.0')
+    assert.equal(demoAlias('0.8.0'), 'dev-main as 0.8.0')
+    assert.equal(demoAlias('1.2.13'), 'dev-main as 1.2.0')
+})
+
+test('demo: the consistent tree passes, and a manifest without the demo checks nothing', () => {
+    assert.deepEqual(checkDemo(demoManifest(), reader(demoTree())), [])
+    assert.deepEqual(checkDemo(manifest('0.9.0', '0.9.0'), reader({})), [])
+})
+
+test('demo: the published composer.json requires exactly each package\'s manifest version', () => {
+    assert.deepEqual(checkDemo(demoManifest({ vector: '0.23.2' }), reader(demoTree({ monorepo: {} }))), [
+        'vector-demo: demo/backend/composer.json requires kinetis/vector "0.23.1", not exactly 0.23.2; run scripts/bump.mjs vector, which moves it',
+    ])
+    assert.match(checkDemo(demoManifest(), reader(demoTree({ shipped: { require: { 'kinetis/vector-ai': '^0.8' } } }))).join('\n'),
+        /requires kinetis\/vector-ai "\^0\.8", not exactly 0\.8\.0/)
+})
+
+test('demo: the published composer.json names no repository; it installs from Packagist alone', () => {
+    assert.match(checkDemo(demoManifest(), reader(demoTree({ shipped: { repositories: [{ type: 'path', url: '../../packages/vector' }] } }))).join('\n'),
+        /demo\/backend\/composer\.json names repositories; the published demo installs from Packagist alone/)
+})
+
+test("demo: the monorepo's file aliases each package at its manifest minor", () => {
+    assert.deepEqual(checkDemo(demoManifest({ ai: '0.9.0' }), reader(demoTree({ shipped: { require: { 'kinetis/vector-ai': '0.9.0' } } }))), [
+        'vector-demo: demo/backend/composer.monorepo.json requires kinetis/vector-ai "dev-main as 0.8.0", not "dev-main as 0.9.0"',
+    ])
+})
+
+test("demo: the monorepo's file differs from the published one only in its repositories, scripts and the two aliases", () => {
+    const drift = 'vector-demo: demo/backend/composer.monorepo.json differs from demo/backend/composer.json beyond repositories, scripts, scripts-descriptions and the kinetis/vector and kinetis/vector-ai requirements; make the same change in both'
+    assert.deepEqual(checkDemo(demoManifest(), reader(demoTree({ monorepo: { require: { 'openspout/openspout': '^5.15.4' } } }))), [drift])
+    assert.deepEqual(checkDemo(demoManifest(), reader(demoTree({ shipped: { require: { 'kinetis/framework': '^1.33.0' } } }))), [drift])
+    assert.deepEqual(checkDemo(demoManifest(), reader(demoTree({ monorepo: { autoload: { 'psr-4': {} } } }))), [drift])
+})
+
+test("demo: the decoupled admin requires exactly the manifest's @kinetis/vector-ui", () => {
+    assert.deepEqual(checkDemo(demoManifest(), reader(demoTree({ ui: 'workspace:*' }))), [
+        'vector-demo: demo/frontend/package.json requires @kinetis/vector-ui "workspace:*", not exactly 0.20.1; run scripts/bump.mjs vector-ui, which moves it',
+    ])
+})
+
+test('demo: a missing or unreadable file is named', () => {
+    const files = demoTree()
+    delete files['demo/backend/composer.monorepo.json']
+    assert.deepEqual(checkDemo(demoManifest(), reader(files)), ['vector-demo: demo/backend/composer.monorepo.json is missing'])
+    assert.deepEqual(checkDemo(demoManifest(), reader({ ...demoTree(), 'demo/backend/composer.json': '{' })), ['vector-demo: demo/backend/composer.json is not valid JSON'])
+})
+
+test('demo: consistency runs the demo check', () => {
+    assert.match(checkConsistency(demoManifest({ vector: '0.23.2' }), reader(demoTree())).join('\n'), /requires kinetis\/vector "0\.23\.1", not exactly 0\.23\.2/)
+})
+
+test('history: any package change needs the demo bumped too, through its includes', () => {
+    const old = demoManifest()
+    assert.deepEqual(checkHistory(old, demoManifest({ ai: '0.8.1', demo: '0.1.1' }), {
+        'vector-ai': ['packages/vector-ai/src/A.php'],
+        'vector-demo': ['packages/vector-ai/src/A.php', 'demo/backend/composer.json'],
+    }), [])
+    assert.deepEqual(checkHistory(old, demoManifest({ ai: '0.8.1' }), {
+        'vector-ai': ['packages/vector-ai/src/A.php'],
+        'vector-demo': ['packages/vector-ai/src/A.php'],
+    }), ['vector-demo: files under packages/vector-ai (which kinetis/vector-demo includes) changed but its version is still 0.1.0 (packages/vector-ai/src/A.php); run node scripts/bump.mjs vector-demo <patch|minor>'])
+    // a change in the demo alone bumps the demo alone
+    assert.deepEqual(checkHistory(old, demoManifest({ demo: '0.1.1' }), { 'vector-demo': ['demo/README.md'] }), [])
+})
+
+test("this repository's own tree is consistent, the demo included", () => {
+    const root = new URL('..', import.meta.url).pathname
+    const { problems } = validate(root, { base: 'HEAD' })
+    assert.deepEqual(problems.filter(problem => problem.startsWith('[consistency]')), [])
 })
