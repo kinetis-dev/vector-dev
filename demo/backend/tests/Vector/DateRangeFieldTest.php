@@ -383,13 +383,7 @@ final class DateRangeFieldTest extends VectorTestCase
     /** @param array<string, int> $expected */
     private function assertImported(string $csv, array $expected): void
     {
-        $mapping = json_encode(['SKU' => 'sku', 'Promotion' => 'promotion'], JSON_THROW_ON_ERROR);
-        $body = "--vector\r\nContent-Disposition: form-data; name=\"mapping\"\r\n\r\n{$mapping}\r\n"
-            . "--vector\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\nupdate\r\n"
-            . "--vector\r\nContent-Disposition: form-data; name=\"key\"\r\n\r\nsku\r\n"
-            . "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"products.csv\"\r\nContent-Type: text/csv\r\n\r\n{$csv}\r\n--vector--\r\n";
-        $queued = $this->client->raw('POST', '/vector/r/products/import', $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()])->assertStatus(202)->json();
-        self::assertIsArray($queued);
+        $queued = $this->vector($this->realAdminHeaders())->resource('products')->import($csv, ['SKU' => 'sku', 'Promotion' => 'promotion'], 'update', 'sku')->assertStatus(202)->json();
         $result = $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->realAdminHeaders())->assertOk()->json()['data']['result'] ?? null;
         self::assertIsArray($result);
 

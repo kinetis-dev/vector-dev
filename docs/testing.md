@@ -28,7 +28,10 @@ final class CatalogAdminTest extends ApplicationTestCase
 - `resource($slug)` has one method per endpoint: `list`, `show`,
   `create`, `update`, `delete`, `restore`, `batch`, `changes`, `action`,
   `related`, `attach`, `detach`, `options`, `audit`, `revert`, `export`,
-  `upload` and `file`.
+  `upload`, `importPreview`, `import` and `file`. `importPreview($csv)`
+  answers the column mapping an import would start from, and
+  `import($csv, $mapping, $mode, $key)` queues the import, sending the
+  CSV as a browser's form would.
 - The client itself has `schema()`, `me()`, `search()`, `badges()` and
   `job()`; `withHeaders()` switches identity.
 

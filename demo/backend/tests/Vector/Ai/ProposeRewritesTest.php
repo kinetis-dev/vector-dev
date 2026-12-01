@@ -29,6 +29,7 @@ use Kinetis\VectorAi\Feature;
 use Kinetis\VectorAi\Writing\WritingAssistant;
 use Kinetis\VectorAi\Writing\WritingOperation;
 use NeuronAI\Exceptions\ProviderException;
+use Kinetis\Vector\Testing\InteractsWithVector;
 
 /**
  * The bulk ProposeRewrites action (the demo's TidyOrderNotes, on orders'
@@ -42,6 +43,8 @@ use NeuronAI\Exceptions\ProviderException;
  */
 final class ProposeRewritesTest extends WritingTestCase
 {
+    use InteractsWithVector;
+
     /** What a record the orders' policy here refuses to update starts with. */
     private const string LOCKED = 'LOCKED ';
 
@@ -718,16 +721,7 @@ final class ProposeRewritesTest extends WritingTestCase
     /** @return array<string, mixed> the import job of $csv, update mode keyed by id, as it ended */
     private function import(string $csv): array
     {
-        $body = '';
-
-        foreach (['mapping' => '{"id":"id","notes":"notes"}', 'mode' => 'update', 'key' => 'id'] as $name => $value) {
-            $body .= "--vector\r\nContent-Disposition: form-data; name=\"{$name}\"\r\n\r\n{$value}\r\n";
-        }
-
-        $body .= "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"proposals.csv\"\r\nContent-Type: text/csv\r\n\r\n{$csv}\r\n--vector--\r\n";
-        $queued = $this->client->raw('POST', '/vector/r/orders/import', $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->aiHeaders()])
-            ->assertStatus(202)->json();
-        self::assertIsArray($queued);
+        $queued = $this->vector($this->aiHeaders())->resource('orders')->import($csv, ['id' => 'id', 'notes' => 'notes'], 'update', 'id')->assertStatus(202)->json();
         $job = $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->aiHeaders())->assertOk()->assertJsonPath('data.status', 'done')->json();
         self::assertIsArray($job);
 

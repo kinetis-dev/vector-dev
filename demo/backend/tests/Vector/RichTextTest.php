@@ -18,6 +18,7 @@ use Kinetis\Vector\Registry\ResourceCompiler;
 use Kinetis\Vector\RichText\Document;
 use Kinetis\Vector\RichText\NodeSpec;
 use Kinetis\Vector\VectorResource;
+use Kinetis\Vector\Testing\InteractsWithVector;
 
 /**
  * Rich text stored as the editor's JSON document: validated against a
@@ -27,6 +28,8 @@ use Kinetis\Vector\VectorResource;
  */
 final class RichTextTest extends VectorTestCase
 {
+    use InteractsWithVector;
+
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     // --- the document ------------------------------------------------------
@@ -437,9 +440,7 @@ final class RichTextTest extends VectorTestCase
 
     private function upload(): TestResponse
     {
-        $body = "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.png\"\r\nContent-Type: image/png\r\n\r\n" . base64_decode(self::PNG, true) . "\r\n--vector--\r\n";
-
-        return $this->client->raw('POST', '/vector/r/products/fields/imageKey/upload', $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()]);
+        return $this->vector($this->realAdminHeaders())->resource('products')->upload('imageKey', (string) base64_decode(self::PNG, true), 'photo.png')->raw();
     }
 
     private function storage(): \League\Flysystem\FilesystemOperator

@@ -14,11 +14,15 @@ use Kinetis\Vector\Auth\ResourcePolicy;
 use Kinetis\Vector\Exception\VectorException;
 use Kinetis\Vector\Jobs\RunActionJob;
 use Kinetis\Vector\Store\JobStore;
+use Kinetis\Vector\Testing\InteractsWithVector;
+use Kinetis\Vector\Testing\ResourceClient;
 use Kinetis\Queue\QueueInterface;
 
 /** Queued actions, queued exports and imports, run inline through the sync queue, and what they leave behind. */
 final class JobsTest extends VectorTestCase
 {
+    use InteractsWithVector;
+
     private FrozenArchivedPolicy $policy;
 
     protected function registerTestDoubles(AppScope $app, Config $config): void
@@ -128,8 +132,7 @@ final class JobsTest extends VectorTestCase
             self::assertSame("{$products[0]['sku']},{$products[0]['category_id']},{$tags[0]}|{$tags[1]}", $lines[1]);
             self::assertSame("{$products[1]['sku']},{$products[1]['category_id']},", $lines[2]);
 
-            $preview = $this->upload('/vector/r/products/import/preview', $csv)->assertOk()->json();
-            self::assertIsArray($preview);
+            $preview = $this->imports('products')->importPreview($csv)->assertOk()->json();
             self::assertSame(['SKU' => 'sku', 'Category' => 'category', 'Tags' => 'tags'], $preview['mapping']);
             $this->assertResult(['created' => 0, 'updated' => 3, 'failed' => 0], $this->import($csv, $preview['mapping'], 'update', 'sku'));
 
@@ -294,8 +297,7 @@ final class JobsTest extends VectorTestCase
             . "IMP-{$stamp}-2,Imported two,imported-two-{$stamp},active,{$categoryId},2999,EUR,1,1,true,,2026-01-15T09:00:00Z,x\r\n"
             . "IMP-{$stamp}-3,Broken,imported-three-{$stamp},nope,{$categoryId},abc,EUR,1,1,false,,,x\r\n";
 
-        $preview = $this->upload('/vector/r/products/import/preview', $csv)->assertOk()->json();
-        self::assertIsArray($preview);
+        $preview = $this->imports('products')->importPreview($csv)->assertOk()->json();
         self::assertSame(3, $preview['rows']);
         self::assertSame('sku', $preview['mapping']['SKU']);
         self::assertSame('name', $preview['mapping']['Name']);
@@ -303,11 +305,12 @@ final class JobsTest extends VectorTestCase
         self::assertCount(3, $preview['sample']);
 
         $mapping = $preview['mapping'];
-        $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode(['SKU' => 'bogus'], JSON_THROW_ON_ERROR)])->assertStatus(422);
+        $this->imports('products')->import($csv, ['SKU' => 'bogus'])->assertStatus(422);
 
         try {
-            $queued = $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR)])
+            $queued = $this->imports('products')->import($csv, $mapping)
                 ->assertStatus(202)
+                ->raw()
                 ->assertJsonPath('rows', 3)
                 ->json();
             self::assertIsArray($queued);
@@ -352,8 +355,7 @@ final class JobsTest extends VectorTestCase
         $mapping = array_combine($fields = explode(',', $headers), $fields);
 
         try {
-            $queued = $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR)])->assertStatus(202)->json();
-            self::assertIsArray($queued);
+            $queued = $this->imports('products')->import($csv, $mapping)->assertStatus(202)->json();
             $job = $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->realAdminHeaders())->assertOk()->assertJsonPath('data.status', 'done');
             $this->assertResult(['created' => 1, 'failed' => 1, 'updated' => 0], $job);
 
@@ -383,8 +385,7 @@ final class JobsTest extends VectorTestCase
 
             return "{$cells[0]},\"{$cells[1]}\"," . ((int) $cells[2] + 100) . ",{$cells[3]}";
         }, array_slice($lines, 1))) . "\r\n";
-        $preview = $this->upload('/vector/r/products/import/preview', $csv)->assertOk()->json();
-        self::assertIsArray($preview);
+        $preview = $this->imports('products')->importPreview($csv)->assertOk()->json();
         self::assertSame(['SKU' => 'sku', 'Name' => 'name', 'Price' => 'priceCents', 'Stock' => 'stock'], $preview['mapping']);
         $count = (new Query($link))->table('products')->count();
         $auditBefore = $this->updateAudits($before);
@@ -454,13 +455,13 @@ final class JobsTest extends VectorTestCase
             [['sku' => 'sku', 'name' => 'name'], 'create', 'sku', 'key'], // a create matches nothing
             [['id' => 'id', 'name' => 'name'], 'create', '', 'mapping'], // the id is only ever a key
         ] as [$mapping, $mode, $key, $path]) {
-            $errors = $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR), 'mode' => $mode, 'key' => $key])
+            $errors = $this->imports('products')->import($csv, $mapping, $mode, $key)
                 ->assertStatus(422)->json()['errors'];
             self::assertSame($path, $errors[0]['path'][0], "{$mode} by '{$key}'");
         }
 
         // the resource's own key matches rows too, and is not written
-        $this->upload('/vector/r/products/import/preview', $csv)->assertOk()->assertJsonPath('mapping.id', 'id');
+        $this->imports('products')->importPreview($csv)->assertOk()->raw()->assertJsonPath('mapping.id', 'id');
         $id = (int) $this->products(['SKU-00001'])['SKU-00001']['id'];
         $name = (string) $this->products(['SKU-00001'])['SKU-00001']['name'];
 
@@ -496,10 +497,9 @@ final class JobsTest extends VectorTestCase
     {
         // users are never created from the admin, but they are updated: by email, which is unique
         $csv = "email,name\r\nnobody@vector.invalid,Nobody\r\n";
-        $this->upload('/vector/r/users/import', $csv, ['mapping' => json_encode(['name' => 'name'], JSON_THROW_ON_ERROR)])->assertStatus(403);
-        $this->upload('/vector/r/users/import', $csv, ['mapping' => json_encode(['email' => 'email', 'name' => 'name'], JSON_THROW_ON_ERROR), 'mode' => 'upsert', 'key' => 'email'])->assertStatus(202);
-        $queued = $this->upload('/vector/r/users/import', $csv, ['mapping' => json_encode(['email' => 'email', 'name' => 'name'], JSON_THROW_ON_ERROR), 'mode' => 'update', 'key' => 'email'])->assertStatus(202)->json();
-        self::assertIsArray($queued);
+        $this->imports('users')->import($csv, ['name' => 'name'])->assertStatus(403);
+        $this->imports('users')->import($csv, ['email' => 'email', 'name' => 'name'], 'upsert', 'email')->assertStatus(202);
+        $queued = $this->imports('users')->import($csv, ['email' => 'email', 'name' => 'name'], 'update', 'email')->assertStatus(202)->json();
         $this->assertResult(['created' => 0, 'updated' => 0, 'failed' => 1], $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->realAdminHeaders())->assertOk());
         self::assertSame(0, (new Query($this->link()))->table('users')->where('email', '=', 'nobody@vector.invalid')->count(), 'an upsert row is still authorized as the create it would be');
     }
@@ -535,6 +535,12 @@ final class JobsTest extends VectorTestCase
         return $tags;
     }
 
+    /** The seeded admin's client for a resource's imports. */
+    private function imports(string $slug): ResourceClient
+    {
+        return $this->vector($this->realAdminHeaders())->resource($slug);
+    }
+
     /**
      * Queues an import (the sync queue runs it) and returns its job.
      *
@@ -542,9 +548,8 @@ final class JobsTest extends VectorTestCase
      */
     private function import(string $csv, array $mapping, string $mode, string $key): \Kinetis\Testing\TestResponse
     {
-        $queued = $this->upload('/vector/r/products/import', $csv, ['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR), 'mode' => $mode, 'key' => $key])
+        $queued = $this->imports('products')->import($csv, $mapping, $mode, $key)
             ->assertStatus(202)->json();
-        self::assertIsArray($queued);
 
         return $this->client->get("/vector/jobs/{$queued['jobId']}", headers: $this->realAdminHeaders())->assertOk()->assertJsonPath('data.status', 'done');
     }
@@ -581,24 +586,6 @@ final class JobsTest extends VectorTestCase
     {
         return $this->vectorQuery()->table('vector_audit')->where('resource', '=', 'products')->where('event', '=', 'update')
             ->whereIn('record_id', array_map(static fn (array $r): string => (string) $r['id'], array_values($rows)))->count();
-    }
-
-    /**
-     * A real multipart body: the framework parses the stream itself.
-     *
-     * @param array<string, string> $fields
-     */
-    private function upload(string $uri, string $csv, array $fields = []): \Kinetis\Testing\TestResponse
-    {
-        $body = '';
-
-        foreach ($fields as $name => $value) {
-            $body .= "--vector\r\nContent-Disposition: form-data; name=\"{$name}\"\r\n\r\n{$value}\r\n";
-        }
-
-        $body .= "--vector\r\nContent-Disposition: form-data; name=\"file\"; filename=\"products.csv\"\r\nContent-Type: text/csv\r\n\r\n{$csv}\r\n--vector--\r\n";
-
-        return $this->client->raw('POST', $uri, $body, ['Content-Type' => 'multipart/form-data; boundary=vector', ...$this->realAdminHeaders()]);
     }
 }
 

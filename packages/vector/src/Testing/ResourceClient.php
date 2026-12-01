@@ -141,18 +141,57 @@ final readonly class ResourceClient
      */
     public function upload(string $field, string $contents, string $filename = 'upload.bin', int|string|null $record = null): VectorResponse
     {
-        $boundary = 'vector' . bin2hex(random_bytes(8));
-        $name = str_replace(['"', "\r", "\n"], ['%22', '%0D', '%0A'], $filename); // as a browser encodes it
-        $body = "--{$boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{$name}\"\r\nContent-Type: application/octet-stream\r\n\r\n{$contents}\r\n"
-            . ($record === null ? '' : "--{$boundary}\r\nContent-Disposition: form-data; name=\"record\"\r\n\r\n{$record}\r\n")
-            . "--{$boundary}--\r\n";
+        return $this->multipart("{$this->base}/fields/{$field}/upload", $contents, $filename, 'application/octet-stream', $record === null ? [] : ['record' => (string) $record]);
+    }
 
-        return new VectorResponse($this->client->raw('POST', "{$this->base}/fields/{$field}/upload", $body, [...$this->headers, 'Content-Type' => "multipart/form-data; boundary={$boundary}"]));
+    /**
+     * Uploads $csv for an import preview; the answer's `mapping` is the
+     * column-to-field match the import would start from.
+     */
+    public function importPreview(string $csv, string $filename = 'import.csv'): VectorResponse
+    {
+        return $this->multipart("{$this->base}/import/preview", $csv, $filename, 'text/csv');
+    }
+
+    /**
+     * Uploads $csv to be imported by a queued job; the answer's `jobId`
+     * names it. $mapping is column => field. $mode is `create`, `update`
+     * or `upsert`, and $key the field an update or upsert finds records
+     * by; null leaves either out, for the endpoint's own default.
+     *
+     * @param array<string, string> $mapping
+     */
+    public function import(string $csv, array $mapping, ?string $mode = null, ?string $key = null, string $filename = 'import.csv'): VectorResponse
+    {
+        $fields = array_filter(['mapping' => json_encode($mapping, JSON_THROW_ON_ERROR), 'mode' => $mode, 'key' => $key], static fn (?string $value): bool => $value !== null);
+
+        return $this->multipart("{$this->base}/import", $csv, $filename, 'text/csv', $fields);
     }
 
     public function file(int|string $id, string $field): VectorResponse
     {
         return $this->get("{$this->base}/{$id}/files/{$field}");
+    }
+
+    /**
+     * A multipart/form-data POST of one file part, after $fields as plain
+     * parts, the way a browser sends a form.
+     *
+     * @param array<string, string> $fields
+     */
+    private function multipart(string $uri, string $contents, string $filename, string $type, array $fields = []): VectorResponse
+    {
+        $boundary = 'vector' . bin2hex(random_bytes(8));
+        $name = str_replace(['"', "\r", "\n"], ['%22', '%0D', '%0A'], $filename); // as a browser encodes it
+        $body = '';
+
+        foreach ($fields as $field => $value) {
+            $body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"{$field}\"\r\n\r\n{$value}\r\n";
+        }
+
+        $body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{$name}\"\r\nContent-Type: {$type}\r\n\r\n{$contents}\r\n--{$boundary}--\r\n";
+
+        return new VectorResponse($this->client->raw('POST', $uri, $body, [...$this->headers, 'Content-Type' => "multipart/form-data; boundary={$boundary}"]));
     }
 
     /** @param array<string, mixed> $query */
