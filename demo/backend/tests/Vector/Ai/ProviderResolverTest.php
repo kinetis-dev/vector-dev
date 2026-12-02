@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector\Ai;
 
+use App\Vector\Ai\DemoAiReplies;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Neuron\Bedrock\BedrockProvider;
 use Kinetis\Neuron\InlineReasoningProvider;
@@ -83,7 +84,8 @@ final class ProviderResolverTest extends AiTestCase
         self::assertInstanceOf(ScriptedProvider::class, $scripted);
         self::assertSame('fake', $fake->model);
         $answer = $fake->provider->chat(new UserMessage('Hello'));
-        self::assertSame(ScriptedProvider::UNSCRIPTED, $answer->message()->getContent());
+        // the application's replies (the demo binds DemoAiReplies), for a message they do not script
+        self::assertSame(DemoAiReplies::FALLBACK, $answer->message()->getContent());
         self::assertCount(1, $scripted->getRecorded(), 'it records what it was sent');
     }
 

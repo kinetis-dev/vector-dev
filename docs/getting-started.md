@@ -151,19 +151,25 @@ admin shows a banner when they differ.
 
 ## Try the demo
 
-The Vector repository ships a complete demo: a shop on MySQL and a
-support desk on PostgreSQL, both admin modes, background jobs and a
-seeded catalog. From `demo/`:
+Vector's complete demo is a project of its own, `kinetis/vector-demo`:
+a shop on MySQL and a support desk on PostgreSQL, both admin modes,
+background jobs, a seeded catalog and the AI features on a scripted
+provider. Docker is the only requirement:
 
 ```console
+docker run --rm -v "$PWD":/app -w /app composer:2.11 \
+    create-project --no-install kinetis/vector-demo vector
+cd vector
 cp backend/.env.example backend/.env    # then set JWT_SECRET
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
 docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+docker compose exec app vendor/bin/kinetis vector:install-ui
+docker compose restart app frankenphp
 ```
 
-Open `http://localhost:3000` and sign in as `admin@vector.local` with
-the password `password`. {doc}`demo` covers the services, the hosted
+Open `http://localhost:8080/vector/ui` and sign in as
+`admin@vector.local` with the password `password`. {doc}`demo` covers the services, the hosted
 admin and the seed data.
 
 ## See also

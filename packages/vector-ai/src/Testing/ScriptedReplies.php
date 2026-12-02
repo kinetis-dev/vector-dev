@@ -10,7 +10,9 @@ namespace Kinetis\VectorAi\Testing;
  * text; for a filter request, the admin's sentence, which follows the
  * resource's schema. An application's test binds one on AppScope, and
  * every ScriptedProvider the resolver builds replays it. The default,
- * empty, answers every message with ScriptedProvider::UNSCRIPTED.
+ * empty, answers every message with its fallback, by default
+ * ScriptedProvider::UNSCRIPTED; a demo can name the messages it does
+ * answer there instead.
  *
  * A message can instead start a run that calls tools (of(), turn()), or
  * make the provider throw (failure()), as a failing provider call would.
@@ -26,20 +28,27 @@ final readonly class ScriptedReplies
      * @param array<string, list<array{text?: string, toolCalls?: list<array{name: string, arguments?: array<string, mixed>}>}>> $turns
      *     sha256 of a user message => the turns of a run that uses tools, in order
      * @param array<string, \Throwable> $failures sha256 of a user message => what the provider throws for it
+     * @param string $fallback the reply to a message nothing is scripted for
      */
-    public function __construct(public array $replies = [], public ?ScriptedCalls $calls = null, public array $turns = [], public array $failures = []) {}
+    public function __construct(
+        public array $replies = [],
+        public ?ScriptedCalls $calls = null,
+        public array $turns = [],
+        public array $failures = [],
+        public string $fallback = ScriptedProvider::UNSCRIPTED,
+    ) {}
 
     /**
      * A message's reply is either its text, or the turns of a tool-using
      * run: each turn answers with text, or asks for `toolCalls` (each a
      * tool's `name` and its `arguments`), and the next turn is the reply
-     * once those calls' results are in. A run past its last turn gets
-     * ScriptedProvider::UNSCRIPTED.
+     * once those calls' results are in. A run past its last turn, and any
+     * message not scripted, gets $fallback.
      *
      * @param array<string, string|list<array{text?: string, toolCalls?: list<array{name: string, arguments?: array<string, mixed>}>}>> $byMessage user message => reply
      * @param array<string, \Throwable> $failures user message => what the provider throws for it, instead of answering
      */
-    public static function of(array $byMessage, ?ScriptedCalls $calls = null, array $failures = []): self
+    public static function of(array $byMessage, ?ScriptedCalls $calls = null, array $failures = [], string $fallback = ScriptedProvider::UNSCRIPTED): self
     {
         $replies = [];
         $turns = [];
@@ -58,7 +67,7 @@ final readonly class ScriptedReplies
             $thrown[self::key((string) $message)] = $failure;
         }
 
-        return new self($replies, $calls, $turns, $thrown);
+        return new self($replies, $calls, $turns, $thrown, $fallback);
     }
 
     /** What the provider throws for $message, when that is scripted. */

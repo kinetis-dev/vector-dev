@@ -5,7 +5,22 @@ and `@kinetis/vector-ui`, and the AI companion `kinetis/vector-ai`) and
 the demo application ({doc}`demo`) that consumes them the way an
 adopter would.
 Every command on this page runs from `demo/`, with the stack up and
-seeded.
+seeded, and with the monorepo's overlay named:
+
+```console
+export COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml
+```
+
+`docker-compose.yml` is the published demo's own stack ({doc}`demo`),
+which installs the packages from Packagist and npm.
+`docker-compose.monorepo.yml` goes on top of it here: it mounts the
+whole repository at `/workspace`, points Composer at
+`backend/composer.monorepo.json` (`COMPOSER`), and runs the standalone
+admin in the pnpm workspace. Without `COMPOSE_FILE`, pass both files
+instead: `docker compose -f docker-compose.yml -f
+docker-compose.monorepo.yml up --build -d`. A command that creates
+containers (`up`, `run`, `build`) without the overlay recreates them as
+the published demo's, which cannot see `packages/`.
 
 ## Layout
 
@@ -14,10 +29,11 @@ packages/vector/            kinetis/vector: registry, REST API, jobs, the queue 
 packages/vector-ui/         @kinetis/vector-ui, the Nuxt layer, the AI UI included; its Vitest suite in test/nuxt/
   hosted/                   the hosted bundle's build entry: the layer alone, built into dist/static
 packages/vector-ai/         kinetis/vector-ai: AI configuration, sealed provider keys, the ai settings group, filters, the assistant and its approvals, writing help, bulk rewrites, the usage ledger, migration stubs
-demo/docker-compose.yml     the stack: app, worker, nginx, frankenphp, mysql, postgres, redis, node; e2e and oha on demand
+demo/docker-compose.yml     the published demo's stack: app, worker, scheduler, nginx, frankenphp, mysql, postgres, redis; node (ui profile) and oha on demand
+demo/docker-compose.monorepo.yml  this repository's overlay: the repository mounted, composer.monorepo.json, node in the pnpm workspace, e2e
 demo/docker/                the PHP images (PHP-FPM and FrankenPHP) and their shared extension recipe, nginx, the Caddyfile, php.ini
 demo/bin/                   check-frankenphp and benchmark, for the FrankenPHP worker service
-demo/backend/               the demo application, kinetis/vector and kinetis/vector-ai installed from ../../packages
+demo/backend/               the demo application: composer.json requires the exact releases (the published demo's); composer.monorepo.json installs them from ../../packages
   src/Auth/                 both sign-ins, their throttling, the vector and mcp group middleware, impersonation
   src/Console/              demo:seed, and demo:queue-flaky, which queues the flaky job below
   src/Jobs/                 SyncWarehouseStockJob, a job that fails on purpose, for the queue dashboard
@@ -33,8 +49,9 @@ demo/backend/               the demo application, kinetis/vector and kinetis/vec
   tests/                    PHPUnit (App\Tests\)
 demo/frontend/              the demo Nuxt app: extends @kinetis/vector-ui
 demo/e2e/                   the end-to-end suite: Playwright, both admin modes
+demo/README.md, AGENTS.md   the published demo's own README and agent contract, with LICENSE, CHANGELOG.md and composer.json
 docs/                       this manual (Sphinx, MyST Markdown)
-bin/orbitron-mcp            launches the Orbitron MCP server for demo/backend
+bin/orbitron-mcp            launches the Orbitron MCP server for demo/backend, through demo/bin/orbitron-mcp with the overlay
 ```
 
 Controllers, commands, entities and resources anywhere under `App\`,
@@ -42,20 +59,70 @@ Controllers, commands, entities and resources anywhere under `App\`,
 registry to edit. Nothing
 under `packages/` may reference `App\`.
 
-The demo installs `kinetis/vector` and `kinetis/vector-ai` as Composer
-`path` repositories, so `vendor/composer/installed.json` keeps each
-package's `composer.json` as it was at the last install. After changing
-one, its `extra.kinetis` keys especially, reinstall it so discovery sees
-the change:
+The demo is published on its own, as `kinetis/vector-demo` (the mirror
+of `demo/`, {doc}`releasing`), so its two Composer files differ only
+where the monorepo needs them to:
+
+- `backend/composer.json`, the published demo's, requires
+  `kinetis/vector` and `kinetis/vector-ai` at exactly the versions in
+  `packages.manifest.json`, from Packagist, and runs PHPStan and Psalm
+  over the demo's own sources. It has no lock: `docker compose up`
+  resolves it after `composer create-project`.
+- `backend/composer.monorepo.json`, which the overlay selects with
+  `COMPOSER`, is the same file with `path` repositories for the two
+  packages, each required as `dev-main as X.Y.0` at its manifest's minor
+  version (`kinetis/vector-ai` requires `kinetis/vector` `^0.23`, which
+  the alias satisfies), and the scripts that cover the packages too
+  (`phpstan.monorepo.neon`, `psalm.monorepo.xml`, `infection:vector`,
+  `infection:queues`). Its lock is `composer.monorepo.lock`.
+
+`node scripts/validate-versions.mjs` holds the two files to that, and
+`node scripts/bump.mjs` moves both. A dependency added to one goes into
+the other in the same change.
+
+Path packages install as symlinks, but `vendor/composer/installed.json`
+keeps each package's `composer.json` as it was at the last install.
+After changing one, its `extra.kinetis` keys especially, reinstall it so
+discovery sees the change:
 
 ```console
 docker compose exec app composer update kinetis/vector kinetis/vector-ai
 ```
 
-`kinetis/vector-ai` requires `kinetis/vector` `^0.23`; the demo requires
-the path-installed `kinetis/vector` as `dev-main as 0.23.0` so it
-satisfies that, and requires `kinetis/vector-ai` as `dev-main as 0.8.0`
-so it resolves at its released version too.
+Nothing the published demo ships may reach into the rest of the
+repository: `node scripts/validate-monorepo.mjs` fails on a relative
+path to `packages/`, `/workspace/packages` or a pnpm `workspace:`
+dependency in any file under `demo/` that `demo/.gitattributes` does not
+mark `export-ignore`. The files only this repository uses (the overlay,
+`composer.monorepo.json` and its lock, the monorepo QA configurations
+and `e2e/`) are marked so, and the published archive leaves them out.
+
+### Updating the demo's PHP dependencies
+
+Dependabot does not update `demo/backend`: an update has to move both
+Composer files and the monorepo's lock together, and release the demo.
+To raise a dependency, or add one:
+
+1. Make the same change in `backend/composer.json` and
+   `backend/composer.monorepo.json` (`node scripts/validate-versions.mjs`
+   refuses any other difference between them).
+2. Update the lock under the overlay, which points Composer at
+   `composer.monorepo.json`, so `composer.monorepo.lock` moves:
+
+   ```console
+   docker compose exec app composer update <vendor/package> --with-dependencies
+   ```
+
+3. Run the tests and static analysis above, then bump the demo, whose
+   path is `demo/`, after writing its CHANGELOG entry:
+
+   ```console
+   node scripts/bump.mjs vector-demo patch
+   ```
+
+`kinetis/vector` and `kinetis/vector-ai` are the exception: their
+versions follow the packages' own bumps, which `bump.mjs` writes into
+both files ({doc}`releasing`).
 
 ## Migrations
 
@@ -204,7 +271,8 @@ docker compose exec node pnpm --filter frontend generate
 ```
 
 PHPStan runs at level 8 over the demo, `packages/vector/src` and
-`packages/vector-ai/src`, with three Kinetis rules and kinetis/neuron's
+`packages/vector-ai/src` (`phpstan.monorepo.neon`, which includes the
+published demo's `phpstan.neon` and adds the packages), with three Kinetis rules and kinetis/neuron's
 `NoWorkerUnsafeNeuronRule`, which flags the Neuron features that block,
 fork or keep state in a worker. `NoStaticPropertiesRule` flags a `static` property,
 which outlives every request a worker handles; `NoBlockingIoRule` flags
@@ -221,7 +289,8 @@ docker compose exec app composer psalm          # Psalm, types and taints; write
 ```
 
 Psalm covers the demo's `src/` and `migrations/`,
-`packages/vector/src` and `packages/vector-ai/src`, at its level 7 (Psalm's 1 is its strictest).
+`packages/vector/src` and `packages/vector-ai/src` (`psalm.monorepo.xml`;
+the published demo's `psalm.xml` covers its own two), at its level 7 (Psalm's 1 is its strictest).
 Psalm 7 checks types and taints in one run. Request input reaches this
 code through PSR-7 and the framework's hydration, and SQL runs through
 Kinetis's own links. Psalm knows neither as a taint source or sink, so a
@@ -243,6 +312,15 @@ Infection runs the PHPUnit suite against each mutant and fails below the
 `backend/infection.vector.json5` and
 `backend/infection.queues.json5`. The last runs only the queue
 dashboard's tests (`tests/Vector/Queues`).
+
+`infection` runs PHPUnit on `backend/phpunit.xml`, the published demo's,
+whose `<source>` is the demo's `src/` alone. `infection:vector` and
+`infection:queues` run it on `backend/phpunit.monorepo/phpunit.xml`
+(their `phpUnit.configDir`), the same configuration with Vector's
+sources in `<source>`: Infection keeps that element as it is for its
+initial run, so a source directory it leaves out has no coverage and
+none of its mutants run. The monorepo file is export-ignored; keep the
+rest of it in step with `backend/phpunit.xml`.
 
 The mutated tests write to the databases, so each Infection worker runs
 on stores of its own. Infection numbers its worker processes in
@@ -303,21 +381,33 @@ pull requests, each for the paths it covers:
   nothing of that package; `pnpm lint`, `pnpm typecheck`, `pnpm test`,
   `pnpm test:scripts`, and `pnpm generate:hosted` followed by
   `node scripts/check-vector-ui-pack.mjs --packed`, which fails unless
-  npm would pack `vector-bundle.json` and every file it lists; and the
-  strict build of this manual.
+  npm would pack `vector-bundle.json` and every file it lists; the
+  strict build of this manual; and the published demo on its own: `git
+  archive` of `demo/` (the tree its mirror is split to, less what
+  `demo/.gitattributes` export-ignores) extracted outside the checkout,
+  its `composer.json` validated, installed without a lock with this
+  commit's two packages as path repositories at their manifest
+  versions, then migrated, seeded and run through its own PHPUnit,
+  PHPStan and Psalm. Any path from the demo into the rest of the
+  repository fails it.
 - `monorepo-validate.yml`: `node scripts/validate-monorepo.mjs`: no
-  `App\` reference under `packages/`.
+  `App\` reference under `packages/`, and nothing the published demo
+  ships reaching outside `demo/`.
 - `versions.yml`: `node scripts/validate-versions.mjs`: a pull request
   that changes files under `packages/vector` bumps `vector` in
   `packages.manifest.json` by one step, with `node scripts/bump.mjs`. One
   that changes files under `packages/vector-ui` bumps both `vector-ui`
   and `vector`, since `kinetis/vector` pins the UI release
   (`packages/vector/resources/ui.json`, which `bump.mjs vector-ui`
-  moves); see {doc}`releasing`.
+  moves). Any change under `packages/vector`, `packages/vector-ai`,
+  `packages/vector-ui` or `demo/` bumps `vector-demo` too, which
+  includes every package's path; see {doc}`releasing`.
 - `infection.yml`: `composer infection:workers`, then
   `composer infection:vector` or `composer infection:queues`,
   when Vector's Registry, Query or Queues or the mutation setup
-  changes; the mutated files are split over parallel jobs, each passing
+  changes, and on a push to `main` that changes `packages.manifest.json`
+  (a version bump, which the release gate waits on); the mutated files
+  are split over parallel jobs, each passing
   floors of its own and, for Registry and Query, `--filter`. The queue
   dashboard is one job of its own.
 - `sonarqube.yml`: the PHPUnit suite under pcov, its coverage of
@@ -328,6 +418,13 @@ pull requests, each for the paths it covers:
 
 `deploy-docs.yml` publishes this manual to `kinetis.dev/vector/docs/`
 when `docs/` changes on `main`.
+
+`release.yml` publishes from `main` only after its gate,
+`scripts/release-gate.mjs`, has seen every workflow above pass on the
+release commit's push to `main`; `release.yml` and `deploy-docs.yml`
+are the only workflows it does not wait for. A new workflow must be
+added to the gate's `REQUIRED_WORKFLOWS` or `EXCLUDED_WORKFLOWS`, or
+`pnpm test:scripts` fails. See {doc}`releasing`.
 
 ## See also
 

@@ -13,8 +13,10 @@ checks on every turn until the `orbitron` tools and resources are
 listed. Until then it answers questions about setup and these
 instructions, and nothing else.
 
-1. **Complete the stack's initial setup**, `docker compose up --build -d`,
-   so the `app` image exists and its vendor volume is populated. The MCP
+1. **Complete the stack's initial setup**, `docker compose up --build -d`
+   from the project's root (in the Vector repository, from `demo/` with
+   the monorepo's overlay, {doc}`contributing`), so the `app` image
+   exists and its vendor volume is populated. The MCP
    server runs in a disposable container built from that image. The
    launcher can do this part itself on a fresh clone (below), but its
    first launch then takes as long as the build and the install.
@@ -44,8 +46,13 @@ step fails it stops, names the step, quotes the error and points you to
   `CLAUDE.md` and `GEMINI.md` import it.
 - `bin/orbitron-mcp`, and one configuration per client: `.mcp.json`,
   `.codex/config.toml` and `.gemini/settings.json`. Each registers the
-  stdio server `orbitron`, launched as `./bin/orbitron-mcp`, plus the
-  Nuxt, Vuetify and Vue documentation servers for frontend work.
+  stdio server `orbitron`, launched as `./bin/orbitron-mcp`, plus, in
+  the Vector repository, the Nuxt, Vuetify and Vue documentation servers
+  for frontend work. The published demo, `kinetis/vector-demo`, ships
+  its own `AGENTS.md`, launcher and configuration, with `orbitron`
+  alone; the Vector repository's `bin/orbitron-mcp` runs the demo's
+  `demo/bin/orbitron-mcp` with the monorepo's overlay named in
+  `COMPOSE_FILE`.
 
 `bin/orbitron-mcp` runs `vendor/bin/kinetis-orbitron-mcp` through
 `docker compose --progress quiet run --rm -T --no-deps --entrypoint sh`

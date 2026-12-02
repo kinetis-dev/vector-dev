@@ -5,8 +5,6 @@ parameters:
     level: 8
     paths:
         - src
-        - ../../packages/vector/src
-        - ../../packages/vector-ai/src
         - migrations
         - bootstrap.php
         - public/index.php

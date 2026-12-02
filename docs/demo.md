@@ -11,15 +11,23 @@ relation shape Vector administers is exercised:
 
 It runs both admin modes, background jobs on a real queue, the queue
 dashboard ({doc}`queues`), a seeded catalog, and `kinetis/vector-ai`
-({doc}`ai`) installed but unconfigured: its *AI assistant* settings group
-is there, and no AI feature is offered. To try plain-language filters,
-the assistant and writing help without a model, configure the `fake` provider the
-demo scripts (`App\Vector\Ai\DemoAiReplies`) in `backend/.env`:
-`VECTOR_AI_PROVIDERS=demo` and `VECTOR_AI_DEMO_TYPE=fake`, and type
-*paid orders over 500* on the Orders list. The demo's profiles opt out
-of AI, and the users' e-mail field does.
+({doc}`ai`) on a `fake` provider that needs no model: `backend/.env.example`
+configures it (`VECTOR_AI_PROVIDERS=demo` and `VECTOR_AI_DEMO_TYPE=fake`),
+and `App\Vector\Ai\DemoAiReplies` scripts what it answers. Type
+*paid orders over 500* on the Orders list to try plain-language
+filters. Empty `VECTOR_AI_PROVIDERS` to run the demo without AI: its
+*AI assistant* settings group is still there, and no AI feature is
+offered. The demo's profiles opt out of AI, and the users' e-mail field
+does.
 
-Then try the assistant, in the standalone admin (`localhost:3000`):
+The demo is published on its own, as the Composer project
+`kinetis/vector-demo` ({doc}`releasing`): the same application, which
+installs `kinetis/vector` and `kinetis/vector-ai` from Packagist and
+the hosted admin from npm, at exactly the versions released beside it.
+
+Then try the assistant, in the hosted admin at
+`localhost:8080/vector/ui`, the published demo's default, or in the
+standalone admin (`localhost:3000`):
 
 1. Open the Products list and click the sparkle button in the app bar.
    The drawer opens beside the page; its context line reads *Products
@@ -58,20 +66,44 @@ job leaves a CSV of `id,notes` proposals on the **Jobs** page; orders
 without notes are left out and counted. Nothing changes until you import
 that CSV on the Orders list in *Update existing records* mode keyed by
 ID; then each order's Audit shows the change as your own update. With the demo's
-scripted provider every proposal reads *No reply is scripted for this
-message.*; with a real provider it is the corrected text ({doc}`ai/writing-help`).
+scripted provider every proposal is its fallback reply, below; with a
+real provider it is the corrected text ({doc}`ai/writing-help`).
 
-Any other question or text gets *No reply is scripted for this
-message.*; with a real provider configured instead
+Any other question or text gets the scripted provider's fallback
+(`DemoAiReplies::FALLBACK`): *No reply is scripted for this message.*,
+followed by the sentences above that it does answer; with a real provider configured instead
 (VECTOR_AI_PROVIDERS, {doc}`ai/setup`) the assistant answers what is asked,
 and writing help works on any text, but not on an identifier such as a
 product's SKU, a unique string, which it leaves alone.
 
 ## Run it
 
-Docker is the only requirement. From `demo/`:
+Docker is the only requirement. As a project of your own, from
+Packagist:
 
 ```console
+docker run --rm -v "$PWD":/app -w /app composer:2.11 \
+    create-project --no-install kinetis/vector-demo vector
+cd vector
+cp backend/.env.example backend/.env    # then set JWT_SECRET, as the file explains
+docker compose up --build -d
+docker compose exec app vendor/bin/kinetis migrate
+docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+docker compose exec app vendor/bin/kinetis vector:install-ui
+docker compose restart app frankenphp
+```
+
+Open `http://localhost:8080/vector/ui` and sign in as
+`admin@vector.local` with the password `password`. The project's
+`README.md` covers the decoupled admin, which runs under the `ui`
+profile there (`docker compose --profile ui up -d node`).
+
+In the Vector repository, run it from `demo/` with the monorepo's
+overlay ({doc}`contributing`), which installs the packages from
+`packages/` and starts the decoupled admin with the rest:
+
+```console
+export COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml
 cp backend/.env.example backend/.env    # then set JWT_SECRET, as the file explains
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
@@ -80,7 +112,7 @@ docker compose exec --user www-data app vendor/bin/kinetis demo:seed
 
 Open `http://localhost:3000` and sign in as `admin@vector.local` with the
 password `password`. Every `docker compose` command on this page runs
-from `demo/`.
+from `demo/`, the published project's root.
 
 ## What runs
 
@@ -88,15 +120,17 @@ from `demo/`.
 |---|---|---|
 | `nginx`, `app` | `localhost:8080` | The API: nginx and PHP-FPM. `/openapi` in development. Set `NGINX_HOST_PORT` to publish it on another host port when 8080 is taken. |
 | `frankenphp` | `localhost:8081` | The same application under FrankenPHP worker mode, Kinetis's primary runtime: 12 worker threads on the native database drivers. |
-| `node` | `localhost:3000` | The standalone admin: `nuxt dev` for `demo/frontend`, which extends `@kinetis/vector-ui`. |
+| `node` | `localhost:3000` | The standalone admin: `nuxt dev` for `demo/frontend`, which extends `@kinetis/vector-ui`; in the published project, only under the `ui` profile. |
 | `worker` | none | `queue:work --queue=default,vector`: the application's jobs first, then Vector's. |
 | `scheduler` | none | Every hour, `vector:jobs:reap` (jobs whose worker died are marked failed), then `vector-ai:approvals:prune` (stale assistant proposals, and the rewrite proposal rows of ended jobs), then `vector:jobs:prune --days=30` (jobs finished more than 30 days ago), in the order {ref}`ai-bulk-retention` gives. In production your scheduler runs these ({ref}`scheduling <scheduling>`). |
 | `mysql` | `localhost:3306` | The shop, and the SQL queue table the test suite uses. `vector` / `vector`. Set `MYSQL_HOST_PORT` to publish it on another host port when 3306 is taken. |
 | `postgres` | `localhost:5432` | `vector_support`, the support desk (connection `support`), and `vector_admin`, Vector's own tables (connection `admin`). `vector` / `vector`. |
 | `redis` | `localhost:6379` | The job queue (connection `jobs`) and, in database 1, the cache holding sign-in throttling and refresh tokens. |
 
-The repository is mounted at `/workspace`. `demo/backend/vendor/` and
-the `node_modules/` directories are named volumes. Uploaded files live
+The demo is mounted at `/workspace/demo`, and in the Vector repository
+the overlay mounts the whole repository at `/workspace`.
+`demo/backend/vendor/` and the `node_modules/` directories are named
+volumes. Uploaded files live
 on the private `storage` volume, shared by `app`, `worker`,
 `scheduler` and `frankenphp` and never served by nginx or Caddy. The file sessions are a
 volume too, so one browser session holds on both ports. Request bodies
@@ -275,7 +309,8 @@ extension in a worker image. Both images carry two:
 The hosted admin is the same UI served by the PHP application at
 `/vector/ui`, behind the session sign-in at `/login`. An application
 installs the published `@kinetis/vector-ui` release with
-`vector:install-ui`; the demo builds the bundle from this checkout and
+`vector:install-ui`, as the published demo does (Run it, above). In the
+Vector repository the demo builds the bundle from this checkout and
 installs that build instead:
 
 ```console

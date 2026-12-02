@@ -1,0 +1,18 @@
+{
+    "name": "kinetis/vector-demo",
+    "description": "A complete Kinetis application administered by Vector: a shop on MySQL and a support desk on PostgreSQL, in Docker. Create it with --no-install; docker compose up installs backend/.",
+    "type": "project",
+    "keywords": ["kinetis", "vector", "admin", "demo"],
+    "homepage": "https://kinetis.dev/vector/docs/demo.html",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Alon Noy"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/kinetis-dev/vector-dev/issues",
+        "source": "https://github.com/kinetis-dev/vector-dev/tree/main/demo",
+        "docs": "https://kinetis.dev/vector/docs/demo.html"
+    }
+}

@@ -77,8 +77,9 @@ test("npm: every published version, none before the first publish", () => {
 test('every Composer product has a mirror of its own', () => {
     assert.equal(mirrorOf('vector'), 'https://github.com/kinetis-dev/vector.git')
     assert.equal(mirrorOf('vector-ai'), 'https://github.com/kinetis-dev/vector-ai.git')
-    assert.throws(() => mirrorOf('vector-ui'), /"vector-ui" is not a product released to a mirror; the mirror products are vector, vector-ai\./)
-    assert.deepEqual(Object.keys(MIRRORS), ['vector', 'vector-ai'])
+    assert.equal(mirrorOf('vector-demo'), 'https://github.com/kinetis-dev/vector-demo.git')
+    assert.throws(() => mirrorOf('vector-ui'), /"vector-ui" is not a product released to a mirror; the mirror products are vector, vector-ai, vector-demo\./)
+    assert.deepEqual(Object.keys(MIRRORS), ['vector', 'vector-ai', 'vector-demo'])
     // another Composer product would have a mirror of its own beside it
     const two = { vector: MIRRORS.vector, 'vector-addon': 'https://github.com/kinetis-dev/vector-addon.git' }
     assert.equal(mirrorOf('vector-addon', two), 'https://github.com/kinetis-dev/vector-addon.git')
@@ -95,6 +96,9 @@ test("every product in this repository's manifest has a way out: a mirror, or np
         assert.equal(MIRRORS[key], `https://github.com/kinetis-dev/${products[key].name.replace(/^kinetis\//, '')}.git`)
     }
     assert.equal(Object.keys(products)[0], 'vector')
+    // the demo requires the others at their exact versions: it is split from demo/ and goes out last
+    assert.equal(products['vector-demo'].path, 'demo')
+    assert.equal(Object.keys(products).at(-1), 'vector-demo')
 })
 
 test("the plan's outputs: the mirror matrix in manifest order, and each product's decision", () => {

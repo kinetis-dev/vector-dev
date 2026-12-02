@@ -3,7 +3,12 @@ name: Infection
 on:
   push:
     branches: [main]
+    # packages.manifest.json on push alone: every version bump writes it,
+    # and the release gate (scripts/release-gate.mjs) waits for this
+    # workflow on the commit it publishes, a kinetis/vector-ai release
+    # with no other file here included.
     paths:
+      - 'packages.manifest.json'
       - 'packages/vector/**'
       - 'demo/backend/**'
       - 'demo/docker/**'
@@ -120,6 +125,7 @@ jobs:
             if ! git diff --diff-filter=AM --name-only "origin/$BASE_REF" -- \
                 packages/vector/src/Registry packages/vector/src/Query packages/vector/src/Queues \
                 demo/backend/infection.vector.json5 demo/backend/infection.queues.json5 \
+                demo/backend/phpunit.monorepo \
                 .github/workflows/infection.yml | grep -q .; then
               echo "Registry, Query, Queues and the mutation setup are unchanged; skipping."
               echo "run=false" >> "$GITHUB_OUTPUT"
@@ -139,7 +145,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/composer-cache
-          key: composer-${{ hashFiles('demo/backend/composer.lock') }}
+          key: composer-${{ hashFiles('demo/backend/composer.monorepo.lock') }}
           restore-keys: composer-
 
       - name: Build the demo's PHP image
@@ -183,11 +189,16 @@ jobs:
         # The shard's files and floors override its config's minMsi and
         # minCoveredMsi (infection.vector.json5's or
         # infection.queues.json5's), which stay the floors of a
-        # whole run. This step does not set pcov.directory, unlike
-        # sonarqube.yml: the image leaves that ini setting empty, and
-        # Infection then sets it for its initial run to the common base
-        # of the config's source directories, packages/vector/src or
-        # packages/vector/src/Queues.
+        # whole run. Both configs run PHPUnit on
+        # demo/backend/phpunit.monorepo/phpunit.xml (their
+        # phpUnit.configDir), whose <source> names Vector's sources:
+        # Infection keeps a PHPUnit 12 config's <source> for its initial
+        # run, and the published demo's phpunit.xml covers only its own
+        # src, which would leave every mutant uncovered. This step does
+        # not set pcov.directory, unlike sonarqube.yml: the image leaves
+        # that ini setting empty, and Infection then sets it for its
+        # initial run to the common base of the config's source
+        # directories, packages/vector/src or packages/vector/src/Queues.
         # --mutators replaces the config's mutators rather than narrowing
         # them, so the rest shard runs a copy of the config with
         # SPLIT_MUTATORS switched off: a mutator in neither list still

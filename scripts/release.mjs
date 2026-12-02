@@ -3,7 +3,8 @@
 // main: each product whose version in packages.manifest.json is not yet
 // published goes out. A Composer product goes to a mirror of its own,
 // which Packagist serves under its name, packages/vector to
-// kinetis-dev/vector (kinetis/vector); MIRRORS lists them.
+// kinetis-dev/vector (kinetis/vector), and demo/ to kinetis-dev/vector-demo
+// (kinetis/vector-demo, a Composer project); MIRRORS lists them.
 // packages/vector-ui goes to npm (@kinetis/vector-ui). Every product
 // versions independently; the vector-dev monorepo itself carries no tags.
 //
@@ -66,6 +67,9 @@ import { highestVersion, parseVersion, transitionProblem } from './version-polic
 export const MIRRORS = Object.freeze({
     'vector': 'https://github.com/kinetis-dev/vector.git',
     'vector-ai': 'https://github.com/kinetis-dev/vector-ai.git',
+    // the demo application (demo/), which requires the two above at their
+    // exact versions, so it is last in the manifest and goes out last
+    'vector-demo': 'https://github.com/kinetis-dev/vector-demo.git',
 })
 
 export const MIRROR = MIRRORS.vector

@@ -21,7 +21,8 @@ use NeuronAI\Tools\ToolCall;
  * a stream or a structured call alike. It records every request it saw
  * (getRecorded(), from FakeAIProvider), and hands each to the replies'
  * ScriptedCalls when they carry one. A message no reply is scripted for
- * gets "No reply is scripted for this message.". A message whose failure
+ * gets the replies' fallback: UNSCRIPTED, "No reply is scripted for this
+ * message.", unless they name another. A message whose failure
  * is scripted (ScriptedReplies::failure()) throws it instead, before
  * anything is recorded.
  *
@@ -138,7 +139,7 @@ class ScriptedProvider extends FakeAIProvider
                 array_keys($turn['toolCalls']),
             )),
             $turn !== null => new AssistantMessage($turn['text'] ?? ''),
-            default => new AssistantMessage($this->replies->replyTo($text) ?? self::UNSCRIPTED),
+            default => new AssistantMessage($this->replies->replyTo($text) ?? $this->replies->fallback),
         };
         $reply->setUsage(new Usage(max(1, intdiv(strlen($text), 4)), max(1, intdiv(strlen(is_string($content = $reply->getContent()) ? $content : (string) json_encode($reply)), 4))));
         $this->addResponses($reply);

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The vector-dev monorepo's PHPUnit configuration for mutation testing
+    Vector's own sources (infection.vector.json5, infection.queues.json5,
+    whose phpUnit.configDir names this directory). Infection looks for a
+    file named phpunit.xml in that directory, hence a directory of its own.
+
+    It is ../phpunit.xml with Vector's sources added to <source>. On
+    PHPUnit 12 and later, Infection keeps an existing <source><include>
+    for its initial run unchanged, so coverage of the files it mutates
+    exists only when <source> names them; ../phpunit.xml, which the
+    published demo ships, covers the demo's src alone. PHPUnit has no way
+    to include one configuration in another: keep everything else here in
+    step with ../phpunit.xml. Infection makes the relative paths below
+    absolute against this directory, and PHPUnit resolves them against it
+    too, so they all start from ../ (demo/backend).
+
+    Monorepo only: export-ignored in demo/.gitattributes.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="../tests/bootstrap.php"
+         colors="true"
+         cacheDirectory="../.phpunit.cache">
+    <php>
+        <!-- FailedRowsFileTest writes and reads back a failed-rows file
+             at a job file's 12 MiB limit, which with coverage collected
+             (SonarQube, Infection) outgrows PHP's default 128M -->
+        <ini name="memory_limit" value="512M"/>
+        <!-- The suite decides which AI providers exist, test by test:
+             backend/.env's (the demo's `fake` one, or a real one) never
+             reach it. The process environment wins over .env. -->
+        <env name="VECTOR_AI_PROVIDERS" value="" force="true"/>
+    </php>
+    <testsuites>
+        <testsuite name="App">
+            <directory>../tests</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>../src</directory>
+            <directory>../../../packages/vector/src</directory>
+            <directory>../../../packages/vector-ai/src</directory>
+        </include>
+    </source>
+</phpunit>

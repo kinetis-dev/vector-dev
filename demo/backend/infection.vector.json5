@@ -28,6 +28,11 @@
         "excludes": ["ResourceDescriptor.php", "SettingsDescriptor.php", "VectorRegistry.php", "RowSerializer.php", "CsvWriter.php"]
     },
     "testFramework": "phpunit",
+    // phpunit.monorepo/phpunit.xml, not phpunit.xml: the published demo's
+    // covers only its own src, and Infection keeps a PHPUnit 12 config's
+    // <source> as it is, so the initial run would cover none of the
+    // directories above and every mutant would go uncovered.
+    "phpUnit": { "configDir": "phpunit.monorepo" },
     "testFrameworkOptions": "--filter 'VectorRegistryTest|ListGrammarTest|SchemaControllerTest|ResourceControllerTest|ActionsAndSettingsTest|ResourceCompilerTest|ResourceServiceTest|ListRequestTest|LayoutCompilerTest|WidgetCompilerTest|SettingsCompilerTest|XlsxWriterTest|XlsxExportTest|XlsxUnavailableTest'",
     "timeout": 60,
     "logs": { "text": "infection.vector.log", "summary": "infection.vector.summary.log" },

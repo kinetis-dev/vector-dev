@@ -15,14 +15,25 @@ server to set up.
 This file is the whole agent contract for this project. `CLAUDE.md` and
 `GEMINI.md` import it and add nothing.
 
-The repository is a monorepo. The two products are `packages/vector`
-(the `kinetis/vector` Composer package) and `packages/vector-ui` (the
-`@kinetis/vector-ui` Nuxt layer). The Kinetis application (the Orbitron
-project, the one with `composer.json`, `src/` and `tests/`) is the demo
-in `demo/backend`; its Nuxt app is `demo/frontend`; the Docker stack is
-`demo/docker-compose.yml`. Every `docker compose` command in this file
-runs from `demo/`, and every `pwd -P` comparison refers to
-`demo/backend`.
+The repository is a monorepo. Its products are `packages/vector` (the
+`kinetis/vector` Composer package), `packages/vector-ui` (the
+`@kinetis/vector-ui` Nuxt layer), `packages/vector-ai` (the
+`kinetis/vector-ai` Composer package) and `demo/` (the
+`kinetis/vector-demo` Composer project, published as a mirror of that
+directory). The Kinetis application (the Orbitron project, the one with
+`composer.json`, `src/` and `tests/`) is the demo in `demo/backend`; its
+Nuxt app is `demo/frontend`; the Docker stack is
+`demo/docker-compose.yml`, the published demo's own, with
+`demo/docker-compose.monorepo.yml` on top of it here. Every
+`docker compose` command in this file runs from `demo/` with both files:
+`COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml` in its
+environment, or `-f docker-compose.yml -f docker-compose.monorepo.yml`
+before the subcommand. `exec`, `logs` and `ps` act on the running
+containers either way; `up`, `run` and `build` without the overlay
+recreate them as the published demo's, which cannot see `packages/`.
+Every `pwd -P` comparison refers to `demo/backend`. `demo/AGENTS.md` is
+the published demo's own contract; in this repository this file
+governs.
 
 ## Initialize Orbitron on the earliest turn it is available
 
@@ -60,6 +71,7 @@ hold, say so and wait rather than working around it.
 
    ```sh
    cd demo
+   export COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml
    docker compose ps
    docker compose up --build -d
    ```
@@ -159,7 +171,8 @@ Once Orbitron is ready, every task runs the same way:
    it at all. They accept any package this project installed, not only
    `kinetis/*`, so an exact third-party dependency's behavior is settled
    the same way; `orbitron_inspect` names the `kinetis/*` packages and
-   `composer.lock` names every other.
+   `composer.lock` names every other (here `demo/backend`'s
+   `composer.monorepo.lock`, the lock of the file the stack installs).
 
    - **First.** Read the package's own `composer.json` for its
      description, requirements, autoload roots and `extra.kinetis`.
@@ -245,9 +258,34 @@ application code.
 - The application runs in Docker. Run commands inside the container,
   from `demo/`: `docker compose exec app vendor/bin/phpunit`,
   `docker compose exec app vendor/bin/kinetis`.
+- `demo/` is published as it stands, so nothing in it that the
+  published demo ships may reach into the rest of the repository
+  (`node scripts/validate-monorepo.mjs`). A file only this repository
+  uses is marked `export-ignore` in `demo/.gitattributes`. A dependency
+  added to `demo/backend/composer.json` goes into
+  `composer.monorepo.json` too (`docs/contributing.md`).
 - A published migration stub and a migration committed to the demo are
   immutable, comments and attributes included: a schema change is a new
   timestamped migration. The rule and the file layout are in
   `docs/contributing.md`.
 - Reach for the guides the context document links to for anything the
   document itself does not answer.
+
+## Pushing and releasing
+
+- Complete the push-ready checklist (`.claude/skills/push-ready/SKILL.md`)
+  before any push, and report what it found.
+- Never push a branch without the human's authorization. Passing the
+  checklist is not that authorization.
+- After a merge to `main`, watch every workflow that runs on the merge
+  commit until each reaches a terminal state, and report any that did
+  not succeed.
+- The release (`release.yml`) publishes nothing until its gate job has
+  seen every required workflow pass on the same commit
+  (`scripts/release-gate.mjs`, `docs/releasing.md`). A new workflow is
+  either required there or excluded, and the script tests fail until it
+  is one or the other.
+- After the release, confirm each published product: the `v<version>`
+  tag on its mirror (`kinetis-dev/vector`, `kinetis-dev/vector-ai`,
+  `kinetis-dev/vector-demo`), and `@kinetis/vector-ui`'s version on
+  npm.

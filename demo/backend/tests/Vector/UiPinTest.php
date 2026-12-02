@@ -104,11 +104,17 @@ final class UiPinTest extends TestCase
         UiPin::fromFile($file);
     }
 
-    public function testTheShippedPinNamesTheVectorUiPackageVersion(): void
+    /**
+     * The hosted admin and the decoupled one are the same release: the one
+     * kinetis/vector pins is exactly the one frontend/package.json requires
+     * (scripts/bump.mjs moves both with @kinetis/vector-ui's version).
+     */
+    public function testTheShippedPinNamesTheReleaseTheDecoupledAdminRequires(): void
     {
-        $package = json_decode((string) file_get_contents(dirname(__DIR__, 4) . '/packages/vector-ui/package.json'), true, 16, JSON_THROW_ON_ERROR);
+        $package = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/frontend/package.json'), true, 16, JSON_THROW_ON_ERROR);
         self::assertIsArray($package);
+        self::assertIsArray($package['dependencies'] ?? null);
 
-        self::assertSame($package['version'], UiPin::fromFile(UiPin::path())->version);
+        self::assertSame($package['dependencies']['@kinetis/vector-ui'] ?? null, UiPin::fromFile(UiPin::path())->version);
     }
 }

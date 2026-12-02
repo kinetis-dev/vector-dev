@@ -1,0 +1,15 @@
+# What the published kinetis/vector-demo leaves out of its archives (the
+# dist `composer create-project` downloads): the end-to-end suite, and the
+# vector-dev monorepo's own files, which point at its packages/.
+# scripts/validate-monorepo.mjs checks that nothing else does.
+/e2e export-ignore
+/e2e/** export-ignore
+/docker-compose.monorepo.yml export-ignore
+/backend/composer.monorepo.json export-ignore
+/backend/composer.monorepo.lock export-ignore
+/backend/phpstan.monorepo.neon export-ignore
+/backend/psalm.monorepo.xml export-ignore
+/backend/infection.vector.json5 export-ignore
+/backend/infection.queues.json5 export-ignore
+/backend/phpunit.monorepo export-ignore
+/backend/phpunit.monorepo/** export-ignore
