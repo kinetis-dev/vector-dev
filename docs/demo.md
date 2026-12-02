@@ -6,6 +6,8 @@ Vector, published as a Composer project of its own. It installs
 from npm, at exactly the versions released beside it, and runs in
 Docker.
 
+(where-to-look)=
+(the-queue-dashboard)=
 ## What the demo contains
 
 - **Two domains on two databases.** A shop on MySQL (customers, orders,
@@ -49,6 +51,7 @@ Docker.
 - **An AI coding agent setup.** `AGENTS.md` and the MCP configuration
   for building on the demo ({doc}`coding-agents`).
 
+(the-hosted-admin)=
 ## Run it
 
 Docker is the only requirement.
@@ -136,6 +139,8 @@ application runs as, since it stores product images as an upload would.
 | `editor@vector.local` | `password` | A user without admin access: refused by the admin. |
 | `e2e@vector.local` | `password` | The end-to-end suite's own admin. |
 
+(threads-and-database-connections)=
+(the-event-loop-ext-uv-and-ext-event)=
 ## FrankenPHP worker mode
 
 `frankenphp` runs the same `public/index.php` as PHP-FPM, but each

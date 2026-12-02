@@ -128,7 +128,7 @@ $app->instance(AuditPolicyInterface::class, new AdminAuditPolicy());
 ```
 
 The policy holds no request state ({ref}`one instance per worker <policy-state>`). The demo's `App\Auth\DemoAuditPolicy` lets admins
-browse ({doc}`demo`).
+browse.
 
 ### What a viewer sees
 

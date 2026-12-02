@@ -194,7 +194,7 @@ one matching their own theme. The spec is skipped unless
 
 The AI captures ask the demo's scripted `fake` provider, so each run
 shows the same answers: configure it in `backend/.env`
-(`VECTOR_AI_PROVIDERS=demo` and `VECTOR_AI_DEMO_TYPE=fake`, {doc}`demo`)
+(`VECTOR_AI_PROVIDERS=demo` and `VECTOR_AI_DEMO_TYPE=fake`, {doc}`ai/setup`)
 and pass `VECTOR_E2E_FAKE_AI=1` to the run, which says that is the
 provider. To regenerate the screenshots, start from the stock data set and the
 queue dashboard's failed jobs, then capture:
