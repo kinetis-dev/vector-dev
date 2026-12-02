@@ -5,6 +5,22 @@ All notable changes to `@kinetis/vector-ui` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.20.2] - 2026-12-02
+
+### Changed
+
+- The `nuxt` peer dependency is `^4.7.0`, and `vuetify-nuxt-module`
+  `^1.0.0-rc.7`.
+- The Tiptap dependencies (`@tiptap/core`, `@tiptap/pm`, `@tiptap/vue-3`,
+  `@tiptap/starter-kit`, `@tiptap/markdown`, `@tiptap/suggestion` and the
+  image, link, mention, placeholder and table extensions) require
+  `^3.35.1`, `@codemirror/lang-markdown` `^6.5.3`, `@codemirror/view`
+  `^6.44.2`, `@vueuse/core` and `@vueuse/nuxt` `^15.1.0`, and `vue-i18n`
+  `^11.4.24`. The `vuetify` peer range is unchanged; the package is
+  built and tested against 4.3.5.
+
 ## [0.20.1] - 2026-12-01
 
 ### Security

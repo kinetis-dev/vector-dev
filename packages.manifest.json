@@ -11,7 +11,7 @@
         "vector-ui": {
             "name": "@kinetis/vector-ui",
             "path": "packages/vector-ui",
-            "version": "0.20.1"
+            "version": "0.20.2"
         },
         "vector-ai": {
             "name": "kinetis/vector-ai",
@@ -26,7 +26,7 @@
                 "packages/vector-ai",
                 "packages/vector-ui"
             ],
-            "version": "0.1.0"
+            "version": "0.1.1"
         }
     }
 }
