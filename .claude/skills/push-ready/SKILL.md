@@ -49,11 +49,11 @@ the changed files against it:
 - `bump.mjs` keeps the demo's requirements on the new versions: exactly
   in `demo/backend/composer.json` (`vector`, `vector-ai`) and
   `demo/frontend/package.json` with `pnpm-lock.yaml` (`vector-ui`). On
-  a `vector` or `vector-ai` minor bump it also moves the
-  `dev-main as 0.X.0` alias in `demo/backend/composer.monorepo.json`;
+  a `vector` or `vector-ai` minor or major bump it also moves the
+  `dev-main as X.Y.0` alias in `demo/backend/composer.monorepo.json`;
   then update `demo/backend/composer.monorepo.lock` in the stack
   (`docker compose exec app composer update kinetis/vector kinetis/vector-ai`).
-- A `vector` minor bump also moves `kinetis/vector`'s `^0.x` constraint
+- A `vector` major bump also moves `kinetis/vector`'s `^X.0` constraint
   in `packages/vector-ai/composer.json` by hand (so `vector-ai` is
   bumped too).
 
@@ -89,7 +89,7 @@ changed:
 
 ```sh
 docker compose exec app composer validate --strict
-docker compose exec app composer validate --strict composer.json
+docker compose exec app composer validate --strict --no-check-all composer.json
 docker compose exec app vendor/bin/phpunit
 docker compose exec -e VECTOR_TEST_DB_CONNECTION=default app vendor/bin/phpunit
 docker compose exec app composer phpstan
