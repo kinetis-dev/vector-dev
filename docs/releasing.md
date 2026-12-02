@@ -35,16 +35,18 @@ Every rule is in `scripts/version-policy.mjs`,
 ## Versions
 
 A version is `X.Y.Z` with no prerelease or build suffix, and no
-component has a leading zero. Every product stays on the `0.x` line: the
-major version is pinned to 0 by `PINNED_MAJOR` in
-`scripts/version-policy.mjs`, and moving to 1.0.0 is a deliberate change
-of that constant. Within the line a product moves exactly one step at a
-time:
+component has a leading zero. A product moves exactly one step at a
+time, on any major line, under `scripts/version-policy.mjs`:
 
 | Bump | From | To | For |
 |---|---|---|---|
-| `patch` | `0.m.p` | `0.m.(p+1)` | a fix |
-| `minor` | `0.m.p` | `0.(m+1).0` | a new capability, or a breaking change |
+| `patch` | `M.m.p` | `M.m.(p+1)` | a fix |
+| `minor` | `M.m.p` | `M.(m+1).0` | a new capability (on the `0.x` line, a breaking change too) |
+| `major` | `M.m.p` | `(M+1).0.0` | a breaking change; `0.23.2` to `1.0.0` leaves the `0.x` line |
+
+Anything else is refused: a skipped number (`0.23.2` to `1.0.1`, or to
+`2.0.0`), a major bump that keeps a minor or patch (`0.23.2` to
+`1.1.0`), and any move backwards (`1.0.0` to `0.24.0`).
 
 One step at a time keeps every version reachable: since every version
 that lands on `main` is published, a jump from `0.9.1` to `0.9.3` would
@@ -96,7 +98,7 @@ A pull request that changes anything under `packages/vector-ai` bumps
 package, bumps `vector-demo`: the demo includes every package's path,
 so each package release is a demo release too.
 
-Each bump is its own choice of `patch` or `minor`, with its own
+Each bump is its own choice of `patch`, `minor` or `major`, with its own
 CHANGELOG entry. `bump.mjs` prints the reminder to bump each product
 that includes the one bumped (`vector` for `vector-ui`, `vector-demo`
 for every package), but does not bump it for you.
@@ -124,7 +126,7 @@ step. For `vector-ui` it also writes the version into
 `packages/vector/resources/ui.json`, into the demo's
 `demo/frontend/package.json` and into `pnpm-lock.yaml`'s specifier for
 it. For `vector` and `vector-ai` it writes the version into the demo's
-`demo/backend/composer.json`, and on a minor bump moves the
+`demo/backend/composer.json`, and on a minor or major bump moves the
 `dev-main as X.Y.0` alias in `demo/backend/composer.monorepo.json`
 too, then prints the lock update that needs, run in the monorepo's
 stack:
@@ -133,10 +135,13 @@ stack:
 docker compose exec app composer update kinetis/vector kinetis/vector-ai
 ```
 
-A `vector` minor bump also leaves `kinetis/vector-ai`'s `^0.Y`
-requirement of it behind: move it in `packages/vector-ai/composer.json`
-in the same pull request, with a `vector-ai` bump of its own, before
-updating the lock. A Composer product's
+`kinetis/vector-ai` requires `kinetis/vector` with a caret constraint,
+which `bump.mjs` does not move. On the `0.x` line `^0.Y` admits only
+`0.Y.*`, so a `vector` minor bump leaves it behind; from `1.0.0` on,
+`^X.Y` admits every later `X.*` release, so only a `vector` major bump
+does (`1.0.0` needs `^1.0`). When it is left behind, move it in
+`packages/vector-ai/composer.json` in the same pull request, with a
+`vector-ai` bump of its own, before updating the lock. A Composer product's
 `composer.json` has no version, and must not get one: Packagist reads it
 from the mirror's tag. It turns the product's `## [Unreleased]` CHANGELOG section into
 `## [X.Y.Z] - <today>` under a fresh, empty `## [Unreleased]`. It
@@ -156,8 +161,8 @@ push to `main`. Run it locally the same way. `--base=<ref>` names the
 commit to compare against. Without it, the base is `GITHUB_EVENT_BEFORE`
 when that is set, and `HEAD^` otherwise.
 
-- **Consistency**, on the tree: every manifest version parses and is on
-  the `0.x` line; `packages/vector-ui/package.json` carries the
+- **Consistency**, on the tree: every manifest version parses;
+  `packages/vector-ui/package.json` carries the
   manifest's name and version; each Composer product's `composer.json`
   carries its name and no version; each product's CHANGELOG has a
   `## [<version>]` section; each directory an `includes` lists exists;

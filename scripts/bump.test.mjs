@@ -122,7 +122,7 @@ test('a refused bump writes nothing', () => {
         assert.equal(read('packages/vector-ui/package.json'), packageJson)
 
         assert.throws(() => bump(repo, 'vector-uix', 'patch'), /has no product "vector-uix"; expected one of vector, vector-ui/)
-        assert.throws(() => bump(repo, 'vector', 'major'), /Unknown bump component "major"/)
+        assert.throws(() => bump(repo, 'vector', 'epoch'), /Unknown bump component "epoch"/)
         assert.throws(() => bump(repo, 'vector', 'patch', { date: '19/10/2026' }), /is not YYYY-MM-DD/)
         assert.equal(read('packages.manifest.json'), manifestJson)
 
@@ -268,6 +268,52 @@ test("bump vector-ai minor: the demo's exact requirement and its monorepo alias 
         assert.equal(JSON.parse(read('demo/backend/composer.monorepo.json')).require['kinetis/vector'], 'dev-main as 0.9.0')
         assert.equal(result.notes.length, 1)
         assert.match(result.notes[0], /demo\/backend\/composer\.monorepo\.json now requires kinetis\/vector-ai as "dev-main as 0\.4\.0".*composer update kinetis\/vector kinetis\/vector-ai$/)
+        assert.deepEqual(checkConsistency(parseManifest(read('packages.manifest.json')), treeReader(repo)), [])
+    } finally {
+        done()
+    }
+})
+
+test("bump vector major: 1.0.0 in the manifest, the CHANGELOG, the demo's exact requirement and its monorepo alias, and the checks accept it", () => {
+    const { repo, read, done } = scratch(withDemo, demoFiles())
+
+    try {
+        const old = parseManifest(read('packages.manifest.json'))
+        const result = bump(repo, 'vector', 'major', { date: '2026-12-02' })
+        assert.equal(result.from, '0.9.0')
+        assert.equal(result.to, '1.0.0')
+        assert.deepEqual(result.files, ['packages.manifest.json', 'packages/vector/CHANGELOG.md', 'demo/backend/composer.json', 'demo/backend/composer.monorepo.json'])
+        assert.deepEqual(result.alsoBump, ['vector-demo'])
+        assert.match(read('packages/vector/CHANGELOG.md'), /## \[Unreleased\]\n\n## \[1\.0\.0\] - 2026-12-02\n/)
+        assert.equal(JSON.parse(read('demo/backend/composer.json')).require['kinetis/vector'], '1.0.0')
+        assert.equal(JSON.parse(read('demo/backend/composer.monorepo.json')).require['kinetis/vector'], 'dev-main as 1.0.0')
+        assert.equal(JSON.parse(read('demo/backend/composer.monorepo.json')).require['kinetis/vector-ai'], 'dev-main as 0.3.0', 'only the bumped package moves')
+        assert.match(result.notes[0], /now requires kinetis\/vector as "dev-main as 1\.0\.0"/)
+
+        const now = parseManifest(read('packages.manifest.json'))
+        assert.deepEqual(checkConsistency(now, treeReader(repo)), [])
+        assert.deepEqual(checkHistory(old, now, { vector: ['packages/vector/CHANGELOG.md'], 'vector-demo': ['demo/backend/composer.json'] }), ['vector-demo: files under demo changed but its version is still 0.1.0 (demo/backend/composer.json); run node scripts/bump.mjs vector-demo <patch|minor|major>'])
+
+        // And on from 1.0.0: the next major is 2.0.0, its alias 2.0.0 too.
+        writeFileSync(path.join(repo, 'packages/vector/CHANGELOG.md'), changelog('kinetis/vector'))
+        assert.equal(bump(repo, 'vector', 'major', { date: '2026-12-03' }).to, '2.0.0')
+        assert.equal(JSON.parse(read('demo/backend/composer.monorepo.json')).require['kinetis/vector'], 'dev-main as 2.0.0')
+    } finally {
+        done()
+    }
+})
+
+test("bump vector-ui major: the pin, the decoupled admin's dependency and its lock specifier all name 1.0.0", () => {
+    const { repo, read, done } = scratch(withDemo, demoFiles())
+
+    try {
+        const result = bump(repo, 'vector-ui', 'major', { date: '2026-12-02' })
+        assert.equal(result.to, '1.0.0')
+        assert.deepEqual(result.alsoBump, ['vector', 'vector-demo'])
+        assert.equal(read('packages/vector/resources/ui.json'), '{"package":"@kinetis/vector-ui","version":"1.0.0"}\n')
+        assert.equal(JSON.parse(read('packages/vector-ui/package.json')).version, '1.0.0')
+        assert.equal(JSON.parse(read('demo/frontend/package.json')).dependencies['@kinetis/vector-ui'], '1.0.0')
+        assert.match(read('pnpm-lock.yaml'), /demo\/frontend:\n {4}dependencies:\n {6}'@kinetis\/vector-ui':\n {8}specifier: 1\.0\.0\n/)
         assert.deepEqual(checkConsistency(parseManifest(read('packages.manifest.json')), treeReader(repo)), [])
     } finally {
         done()

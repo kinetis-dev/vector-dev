@@ -36,7 +36,7 @@ files: it decides which steps below apply.
 the changed files against it:
 
 - One bump per product per branch, with `node scripts/bump.mjs <product>
-  <patch|minor>`, after its CHANGELOG's `## [Unreleased]` entry is
+  <patch|minor|major>`, after its CHANGELOG's `## [Unreleased]` entry is
   written. The versions check measures the branch against its merge
   base as one change, so a second bump of the same product is refused.
 - A change under `packages/vector` bumps `vector`.

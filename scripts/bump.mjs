@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Bumps one product's version, in the pull request that changes it:
 //
-//     node scripts/bump.mjs <product> <patch|minor> [--date=YYYY-MM-DD]
+//     node scripts/bump.mjs <product> <patch|minor|major> [--date=YYYY-MM-DD]
 //
 // <product> is a key of packages.manifest.json: vector, vector-ui,
 // vector-ai or vector-demo.
@@ -20,14 +20,14 @@
 // names the vector-ui release beside it. A product whose `includes` names
 // the bumped product's path needs its own bump too — kinetis/vector
 // includes packages/vector-ui, whose release it pins. That is printed, not
-// done: each bump is its own decision, patch or minor, with its own
+// done: each bump is its own decision, patch, minor or major, with its own
 // CHANGELOG entry.
 //
 // Bumping vector or vector-ai also moves the demo's requirement of it:
 // exactly the new version in demo/backend/composer.json, which the
-// published kinetis/vector-demo installs, and, on a minor bump, the
-// `dev-main as X.Y.0` alias in demo/backend/composer.monorepo.json, whose
-// lock then needs updating in the stack (printed). Bumping vector-ui
+// published kinetis/vector-demo installs, and, on a minor or major bump,
+// the `dev-main as X.Y.0` alias in demo/backend/composer.monorepo.json,
+// whose lock then needs updating in the stack (printed). Bumping vector-ui
 // moves the demo's decoupled admin's requirement of it, exactly the new
 // version in demo/frontend/package.json and pnpm-lock.yaml's specifier
 // for it. The demo includes every package's path, so it needs its own
@@ -247,7 +247,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
         const unknown = flags.find(flag => !flag.startsWith('--date='))
 
         if (positional.length !== 2 || unknown !== undefined) {
-            throw new Error('Usage: node scripts/bump.mjs <product> <patch|minor> [--date=YYYY-MM-DD], <product> being a key of packages.manifest.json')
+            throw new Error('Usage: node scripts/bump.mjs <product> <patch|minor|major> [--date=YYYY-MM-DD], <product> being a key of packages.manifest.json')
         }
 
         const date = flags.find(flag => flag.startsWith('--date='))?.slice('--date='.length)
@@ -255,7 +255,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
         console.log(`${positional[0]}: ${from} -> ${to}`)
         files.forEach(file => console.log(`  updated ${file}`))
         notes.forEach(note => console.log(note))
-        alsoBump.forEach(other => console.log(`${other} includes this product's path, so it needs a bump too: node scripts/bump.mjs ${other} <patch|minor>`))
+        alsoBump.forEach(other => console.log(`${other} includes this product's path, so it needs a bump too: node scripts/bump.mjs ${other} <patch|minor|major>`))
     } catch (error) {
         console.error(error.message)
         process.exitCode = 1

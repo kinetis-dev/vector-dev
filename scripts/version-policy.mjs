@@ -4,21 +4,15 @@
 // through it; so a bump the tool writes is exactly a bump the checks
 // accept. After tools/version-policy.php in kinetis.
 //
-// Vector stays on the 0.x line for now. Within it a product moves one step
-// at a time: 0.m.p -> 0.m.(p+1) for a fix, or 0.m.p -> 0.(m+1).0 for a new
-// capability or a breaking change. One step at a time is what keeps every
-// version reachable: the release publishes whatever version lands on main,
-// so jumping 0.9.1 -> 0.9.3 would leave 0.9.2 permanently unpublished
-// while its content ships inside 0.9.3.
-
-/**
- * Every product stays on this major line. Moving to 1.0.0 is a deliberate
- * change of this one constant, made in the pull request that bumps to it.
- */
-export const PINNED_MAJOR = 0
+// A product moves one step at a time: M.m.p -> M.m.(p+1) for a patch,
+// M.m.p -> M.(m+1).0 for a minor, or M.m.p -> (M+1).0.0 for a major. One
+// step at a time is what keeps every version reachable: the release
+// publishes whatever version lands on main, so jumping 0.9.1 -> 0.9.3
+// would leave 0.9.2 permanently unpublished while its content ships
+// inside 0.9.3.
 
 /** The bump sizes the policy offers, smallest first. */
-export const BUMP_COMPONENTS = ['patch', 'minor']
+export const BUMP_COMPONENTS = ['patch', 'minor', 'major']
 
 const COMPONENT = '(0|[1-9][0-9]{0,8})'
 const VERSION = new RegExp(`^${COMPONENT}\\.${COMPONENT}\\.${COMPONENT}$`)
@@ -51,8 +45,10 @@ export function nextVersion(current, component) {
             return `${v.major}.${v.minor}.${v.patch + 1}`
         case 'minor':
             return `${v.major}.${v.minor + 1}.0`
+        case 'major':
+            return `${v.major + 1}.0.0`
         default:
-            throw new Error(`Unknown bump component "${component}": expected ${BUMP_COMPONENTS.join(' or ')}.`)
+            throw new Error(`Unknown bump component "${component}": expected ${BUMP_COMPONENTS.join(', ')}.`)
     }
 }
 
@@ -82,17 +78,7 @@ export function highestVersion(versions) {
 
 /** Why `version` is not a version this project can carry at all, or null when it is. */
 export function versionProblem(version) {
-    const parts = parseVersion(version)
-
-    if (parts === null) {
-        return `version '${version}' is not a canonical X.Y.Z version`
-    }
-
-    if (parts.major !== PINNED_MAJOR) {
-        return `version '${version}' leaves the ${PINNED_MAJOR}.x line; a breaking change ships as a minor bump until PINNED_MAJOR moves`
-    }
-
-    return null
+    return parseVersion(version) === null ? `version '${version}' is not a canonical X.Y.Z version` : null
 }
 
 /**
@@ -112,10 +98,6 @@ export function transitionProblem(old, version) {
         return `previous version '${old}' is not a canonical X.Y.Z version`
     }
 
-    if (oldParts.major !== PINNED_MAJOR) {
-        return `previous version '${old}' is not on the ${PINNED_MAJOR}.x line`
-    }
-
     const allowed = allowedNextVersions(old)
 
     if (allowed.includes(version)) {
@@ -130,7 +112,7 @@ export function transitionProblem(old, version) {
         return `version ${version} is lower than ${old}`
     }
 
-    return `version jumped from ${old} to ${version}; the only steps allowed are ${allowed.join(' or ')}, so every version in between stays reachable`
+    return `version jumped from ${old} to ${version}; the only steps allowed are ${allowed.join(', ')}, so every version in between stays reachable`
 }
 
 /**

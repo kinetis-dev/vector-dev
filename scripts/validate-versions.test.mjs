@@ -89,7 +89,7 @@ test('history: a change under an included path needs the including product bumpe
 
     // vector-ui changed and only vector-ui bumped: kinetis/vector fails, naming the included path.
     assert.deepEqual(checkHistory(old, at('0.9.0', '0.9.1'), { 'vector': ui, 'vector-ui': ui }), [
-        'vector: files under packages/vector-ui (which kinetis/vector includes) changed but its version is still 0.9.0 (packages/vector-ui/app/x.ts); run node scripts/bump.mjs vector <patch|minor>',
+        'vector: files under packages/vector-ui (which kinetis/vector includes) changed but its version is still 0.9.0 (packages/vector-ui/app/x.ts); run node scripts/bump.mjs vector <patch|minor|major>',
     ])
     // Both bumped: passes, and vector's bump is no "unchanged product" bump.
     assert.deepEqual(checkHistory(old, at('0.9.1', '0.9.1'), { 'vector': ui, 'vector-ui': ui }), [])
@@ -108,10 +108,10 @@ test('consistency: the clean tree passes', () => {
     assert.deepEqual(checkConsistency(manifest('0.9.0', '0.9.1'), reader(tree('0.9.0', '0.9.1'))), [])
 })
 
-test('consistency: every manifest version must parse and stay on the 0.x line', () => {
+test('consistency: every manifest version must parse, on any major line', () => {
     const files = tree('0.9.0', '0.9.0')
     assert.match(checkConsistency(manifest('0.9', '0.9.0'), reader(files)).join('\n'), /^vector: version '0\.9' is not a canonical X\.Y\.Z version$/m)
-    assert.match(checkConsistency(manifest('0.9.0', '1.0.0'), reader(files)).join('\n'), /^vector-ui: version '1\.0\.0' leaves the 0\.x line/m)
+    assert.deepEqual(checkConsistency(manifest('1.0.0', '2.3.4'), reader(tree('1.0.0', '2.3.4'))), [])
 })
 
 test("consistency: vector-ui's package.json must carry the manifest's version and name", () => {
@@ -178,7 +178,7 @@ test('history: a changed product needs a bump, an unchanged one keeps its versio
     assert.deepEqual(checkHistory(old, manifest('0.9.1', '0.9.0'), { vector: ['packages/vector/src/A.php'] }), [])
 
     assert.match(checkHistory(old, manifest('0.9.0', '0.9.0'), { vector: ['packages/vector/src/A.php', 'packages/vector/src/B.php', 'packages/vector/src/C.php', 'packages/vector/README.md'] }).join('\n'),
-        /^vector: files under packages\/vector changed but its version is still 0\.9\.0 \(packages\/vector\/src\/A\.php, packages\/vector\/src\/B\.php, packages\/vector\/src\/C\.php, …\); run node scripts\/bump\.mjs vector <patch\|minor>$/)
+        /^vector: files under packages\/vector changed but its version is still 0\.9\.0 \(packages\/vector\/src\/A\.php, packages\/vector\/src\/B\.php, packages\/vector\/src\/C\.php, …\); run node scripts\/bump\.mjs vector <patch\|minor\|major>$/)
     assert.match(checkHistory(old, manifest('0.9.0', '0.9.1'), {}).join('\n'), /^vector-ui: version moved from 0\.9\.0 to 0\.9\.1, but nothing under packages\/vector-ui changed/)
 })
 
@@ -186,16 +186,20 @@ test('history: a version change is exactly one legal step', () => {
     const old = manifest('0.9.0', '0.9.0')
     const changed = { 'vector': ['x'], 'vector-ui': ['y'] }
     assert.deepEqual(checkHistory(old, manifest('0.10.0', '0.9.1'), changed), [])
+    assert.deepEqual(checkHistory(old, manifest('1.0.0', '0.9.1'), changed), [])
+    assert.deepEqual(checkHistory(manifest('1.4.2', '1.0.0'), manifest('2.0.0', '1.1.0'), changed), [])
     assert.deepEqual(checkHistory(old, manifest('0.9.2', '0.9.0'), { vector: ['x'] }), [
-        'vector: version jumped from 0.9.0 to 0.9.2; the only steps allowed are 0.9.1 or 0.10.0, so every version in between stays reachable',
+        'vector: version jumped from 0.9.0 to 0.9.2; the only steps allowed are 0.9.1, 0.10.0, 1.0.0, so every version in between stays reachable',
     ])
-    assert.match(checkHistory(old, manifest('0.8.9', '1.0.0'), changed).join('\n'), /vector: version 0\.8\.9 is lower than 0\.9\.0\nvector-ui: version '1\.0\.0' leaves the 0\.x line/)
+    assert.match(checkHistory(old, manifest('0.8.9', '1.0.1'), changed).join('\n'), /vector: version 0\.8\.9 is lower than 0\.9\.0\nvector-ui: version jumped from 0\.9\.0 to 1\.0\.1/)
+    assert.match(checkHistory(manifest('1.0.0', '1.0.0'), manifest('0.24.0', '1.0.0'), { vector: ['x'] }).join('\n'), /vector: version 0\.24\.0 is lower than 1\.0\.0/)
 })
 
 test('history: a product new to the manifest only needs a version the policy accepts', () => {
     const old = { packages: { vector: manifest('0.9.0', '0.9.0').packages.vector } }
     assert.deepEqual(checkHistory(old, manifest('0.9.0', '0.3.0'), { 'vector-ui': ['z'] }), [])
-    assert.match(checkHistory(old, manifest('0.9.0', '1.0.0'), {}).join('\n'), /vector-ui: version '1\.0\.0' leaves the 0\.x line/)
+    assert.deepEqual(checkHistory(old, manifest('0.9.0', '1.0.0'), { 'vector-ui': ['z'] }), [])
+    assert.match(checkHistory(old, manifest('0.9.0', '1.0'), {}).join('\n'), /vector-ui: version '1\.0' is not a canonical X\.Y\.Z version/)
 })
 
 /** A vector-ui package.json at 0.9.0, with `change` applied to its parsed form. */
@@ -251,7 +255,7 @@ test('history: a product changed only in exempt files may keep its version or bu
     assert.match(checkHistory(old, manifest('0.9.0', '0.9.1'), {}, {}).join('\n'), /^vector-ui: version moved from 0\.9\.0 to 0\.9\.1, but nothing under packages\/vector-ui changed/)
     // Another file beside an exempt package.json still needs the bump.
     assert.deepEqual(checkHistory(old, manifest('0.9.0', '0.9.0'), { 'vector-ui': ['packages/vector-ui/app/x.ts'] }, { 'vector-ui': pkg }), [
-        'vector-ui: files under packages/vector-ui changed but its version is still 0.9.0 (packages/vector-ui/app/x.ts); run node scripts/bump.mjs vector-ui <patch|minor>',
+        'vector-ui: files under packages/vector-ui changed but its version is still 0.9.0 (packages/vector-ui/app/x.ts); run node scripts/bump.mjs vector-ui <patch|minor|major>',
     ])
 })
 
@@ -340,7 +344,7 @@ test('history on a real history: base to head end to end, the working tree inclu
         const middle = run(repo, 'rev-parse', 'HEAD')
         commit({ ...tree('0.9.2', '0.9.0'), 'packages/vector/src/C.php': '<?php\n' }, 'Vector 0.9.2')
         assert.deepEqual(validate(repo, { base: middle }).problems, [])
-        assert.deepEqual(validate(repo, { base }).problems, ['[history] vector: version jumped from 0.9.0 to 0.9.2; the only steps allowed are 0.9.1 or 0.10.0, so every version in between stays reachable'])
+        assert.deepEqual(validate(repo, { base }).problems, ['[history] vector: version jumped from 0.9.0 to 0.9.2; the only steps allowed are 0.9.1, 0.10.0, 1.0.0, so every version in between stays reachable'])
 
         // GITHUB_EVENT_BEFORE is the base when no --base is given.
         assert.equal(validate(repo, { before: base }).problems.length, 1)
@@ -348,7 +352,7 @@ test('history on a real history: base to head end to end, the working tree inclu
         // An uncommitted change to vector-ui, unbumped, is seen too.
         write({ 'packages/vector-ui/app/new.ts': 'export {}\n' })
         assert.deepEqual(validate(repo, { base: middle }).problems, [
-            '[history] vector-ui: files under packages/vector-ui changed but its version is still 0.9.0 (packages/vector-ui/app/new.ts); run node scripts/bump.mjs vector-ui <patch|minor>',
+            '[history] vector-ui: files under packages/vector-ui changed but its version is still 0.9.0 (packages/vector-ui/app/new.ts); run node scripts/bump.mjs vector-ui <patch|minor|major>',
         ])
         rmSync(path.join(repo, 'packages/vector-ui/app'), { recursive: true })
 
@@ -374,7 +378,7 @@ test('history on a real history: a vector-ui change needs kinetis/vector bumped 
         // vector-ui changed, only vector-ui bumped: its pin in packages/vector moved too.
         write({ ...tree('0.9.0', '0.9.1'), 'packages.manifest.json': including('0.9.0', '0.9.1'), 'packages/vector-ui/app/x.ts': 'export const x = 1\n' })
         assert.deepEqual(validate(repo, { base }).problems, [
-            '[history] vector: files under packages/vector and packages/vector-ui (which kinetis/vector includes) changed but its version is still 0.9.0 (packages/vector-ui/CHANGELOG.md, packages/vector-ui/app/x.ts, packages/vector-ui/package.json, …); run node scripts/bump.mjs vector <patch|minor>',
+            '[history] vector: files under packages/vector and packages/vector-ui (which kinetis/vector includes) changed but its version is still 0.9.0 (packages/vector-ui/CHANGELOG.md, packages/vector-ui/app/x.ts, packages/vector-ui/package.json, …); run node scripts/bump.mjs vector <patch|minor|major>',
         ])
 
         // Both bumped.
@@ -413,8 +417,8 @@ test('history on a real history: a test-tooling devDependency bump needs no rele
         // nuxt moved too: both products need a bump, and the refusal names the file.
         write(files('0.9.0', '0.9.0', p => { tooling(p); p.devDependencies.nuxt = '^4.6.0' }))
         assert.deepEqual(validate(repo, { base }).problems, [
-            '[history] vector: files under packages/vector-ui (which kinetis/vector includes) changed but its version is still 0.9.0 (packages/vector-ui/package.json); run node scripts/bump.mjs vector <patch|minor>',
-            '[history] vector-ui: files under packages/vector-ui changed but its version is still 0.9.0 (packages/vector-ui/package.json); run node scripts/bump.mjs vector-ui <patch|minor>',
+            '[history] vector: files under packages/vector-ui (which kinetis/vector includes) changed but its version is still 0.9.0 (packages/vector-ui/package.json); run node scripts/bump.mjs vector <patch|minor|major>',
+            '[history] vector-ui: files under packages/vector-ui changed but its version is still 0.9.0 (packages/vector-ui/package.json); run node scripts/bump.mjs vector-ui <patch|minor|major>',
         ])
 
         // Another file under packages/vector-ui beside the exempt change: both need a bump.
@@ -451,7 +455,7 @@ test('a third, Composer-only product is held to its own CHANGELOG, composer.json
     // its changes ask for its own bump, not kinetis/vector's
     const old = three('0.9.0', '0.9.0', '0.1.0')
     assert.deepEqual(checkHistory(old, three('0.9.0', '0.9.0', '0.1.0'), { 'vector-addon': ['packages/vector-addon/src/Q.php'] }), [
-        'vector-addon: files under packages/vector-addon changed but its version is still 0.1.0 (packages/vector-addon/src/Q.php); run node scripts/bump.mjs vector-addon <patch|minor>',
+        'vector-addon: files under packages/vector-addon changed but its version is still 0.1.0 (packages/vector-addon/src/Q.php); run node scripts/bump.mjs vector-addon <patch|minor|major>',
     ])
     assert.deepEqual(checkHistory(old, three('0.9.0', '0.9.0', '0.2.0'), { 'vector-addon': ['packages/vector-addon/src/Q.php'] }), [])
     assert.match(checkHistory(old, three('0.9.0', '0.9.0', '0.3.0'), { 'vector-addon': ['packages/vector-addon/src/Q.php'] }).join('\n'), /vector-addon: version jumped from 0\.1\.0 to 0\.3\.0/)
@@ -502,6 +506,7 @@ test("demo: the monorepo's alias is dev-main as the manifest's minor", () => {
     assert.equal(demoAlias('0.23.1'), 'dev-main as 0.23.0')
     assert.equal(demoAlias('0.8.0'), 'dev-main as 0.8.0')
     assert.equal(demoAlias('1.2.13'), 'dev-main as 1.2.0')
+    assert.equal(demoAlias('1.0.0'), 'dev-main as 1.0.0')
 })
 
 test('demo: the consistent tree passes, and a manifest without the demo checks nothing', () => {
@@ -561,7 +566,7 @@ test('history: any package change needs the demo bumped too, through its include
     assert.deepEqual(checkHistory(old, demoManifest({ ai: '0.8.1' }), {
         'vector-ai': ['packages/vector-ai/src/A.php'],
         'vector-demo': ['packages/vector-ai/src/A.php'],
-    }), ['vector-demo: files under packages/vector-ai (which kinetis/vector-demo includes) changed but its version is still 0.1.0 (packages/vector-ai/src/A.php); run node scripts/bump.mjs vector-demo <patch|minor>'])
+    }), ['vector-demo: files under packages/vector-ai (which kinetis/vector-demo includes) changed but its version is still 0.1.0 (packages/vector-ai/src/A.php); run node scripts/bump.mjs vector-demo <patch|minor|major>'])
     // a change in the demo alone bumps the demo alone
     assert.deepEqual(checkHistory(old, demoManifest({ demo: '0.1.1' }), { 'vector-demo': ['demo/README.md'] }), [])
 })
