@@ -147,7 +147,7 @@ volumes and seed again:
 
 ```console
 docker compose rm --stop --force postgres mysql
-docker volume rm vector_postgres vector_mysql
+docker volume rm vector-demo_postgres vector-demo_mysql
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
 docker compose exec --user www-data app vendor/bin/kinetis demo:seed

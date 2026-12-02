@@ -9,7 +9,7 @@
 # In the vector-dev monorepo, docker-compose.monorepo.yml goes on top of
 # this file (docs/contributing.md): it mounts the whole repository, so
 # the packages come from ../packages instead.
-name: vector
+name: vector-demo
 
 x-php: &php
   # One image for app and worker, and the frankenphp service's built from
