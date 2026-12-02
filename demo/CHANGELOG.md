@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The first stable release, 1.0.0.
+- Requires `kinetis/vector` 1.0.0 and `kinetis/vector-ai` 1.0.0.
+- The decoupled admin requires `@kinetis/vector-ui` 1.0.0.
+
 ## [0.1.2] - 2026-12-02
 
 ### Changed
