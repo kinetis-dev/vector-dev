@@ -17,7 +17,11 @@ use Kinetis\QueryBuilder\Query;
 use Kinetis\Queue\QueueInterface;
 use Kinetis\Queue\SyncQueue;
 use Kinetis\Testing\ApplicationTestCase;
+use Kinetis\Testing\TestApplication;
 use Kinetis\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Before;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * Boots the demo application against its seeded MySQL. Tokens are
@@ -41,6 +45,26 @@ abstract class VectorTestCase extends ApplicationTestCase
     protected function projectRoot(): string
     {
         return dirname(__DIR__, 2);
+    }
+
+    /**
+     * Boots as ApplicationTestCase does, with a silent logger bound first.
+     * The suite takes failure paths on purpose, and the framework's
+     * default logger would print each of them to stderr. It is bound here
+     * rather than in registerTestDoubles(), which many tests replace
+     * whole; a test that asserts on log output binds its own logger there,
+     * which wins.
+     */
+    #[Before]
+    #[\Override]
+    protected function bootApplication(): void
+    {
+        $this->application = TestApplication::boot($this->projectRoot(), $this->configOverrides(), function (AppScope $app, Config $config): void {
+            $app->instance(LoggerInterface::class, new NullLogger());
+            $this->registerTestDoubles($app, $config);
+        });
+        $this->client = $this->application->client();
+        $this->app = $this->application->app;
     }
 
     /**
