@@ -47,6 +47,8 @@ test('plan: a published version is done; an unpublished one goes out after its p
     assert.deepEqual(productPlan({ product, version: '0.9.0', published: true, publishedVersions: ['0.9.0'] }), { publish: false, notice: 'kinetis/vector 0.9.0 is already published; nothing to do.' })
     assert.equal(productPlan({ product, version: '0.9.1', published: false, publishedVersions: ['0.9.0'] }).publish, true)
     assert.equal(productPlan({ product, version: '0.10.0', published: false, publishedVersions: ['0.9.0', '0.9.3'] }).publish, true)
+    assert.deepEqual(productPlan({ product, version: '1.0.0', published: false, publishedVersions: ['0.23.1', '0.23.2'] }), { publish: true, notice: 'kinetis/vector 1.0.0 follows the published 0.23.2.' })
+    assert.equal(productPlan({ product, version: '2.0.0', published: false, publishedVersions: ['1.0.0', '1.4.2'] }).publish, true)
 })
 
 test('plan: the first release of a product needs no predecessor', () => {
@@ -57,6 +59,7 @@ test('plan: a version whose predecessor is not published is refused', () => {
     assert.throws(() => productPlan({ product: 'kinetis/vector', version: '0.9.2', published: false, publishedVersions: ['0.9.0'] }),
         /kinetis\/vector 0\.9\.2 does not follow what is published \(highest 0\.9\.0\): version jumped from 0\.9\.0 to 0\.9\.2/)
     assert.throws(() => productPlan({ product: 'kinetis/vector', version: '0.9.1', published: false, publishedVersions: ['0.9.0', '0.9.2'] }), /lower than 0\.9\.2/)
+    assert.throws(() => productPlan({ product: 'kinetis/vector', version: '1.0.1', published: false, publishedVersions: ['0.23.2'] }), /version jumped from 0\.23\.2 to 1\.0\.1/)
 })
 
 test('npm: published, not yet, or no answer', () => {

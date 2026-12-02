@@ -485,7 +485,7 @@ export function checkHistory(oldManifest, newManifest, changed, exempt = {}) {
                 .filter(dir => files.some(file => under(file, dir)))
                 .map(dir => (dir === entry.path ? dir : `${dir} (which ${entry.name} includes)`))
                 .join(' and ')
-            problems.push(`${key}: files under ${where} changed but its version is still ${entry.version} (${shown}); run node scripts/bump.mjs ${key} <patch|minor>`)
+            problems.push(`${key}: files under ${where} changed but its version is still ${entry.version} (${shown}); run node scripts/bump.mjs ${key} <patch|minor|major>`)
             continue
         }
 
