@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Requires `kinetis/vector` 0.23.2.
 - The decoupled admin requires `@kinetis/vector-ui` 0.20.2, `nuxt`
   `^4.7.0` and `vuetify-nuxt-module` `^1.0.0-rc.7`.
 - The PHPUnit suite's application logs nothing: the failure paths the
