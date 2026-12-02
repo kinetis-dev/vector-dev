@@ -29,7 +29,7 @@ packages/vector/            kinetis/vector: registry, REST API, jobs, the queue 
 packages/vector-ui/         @kinetis/vector-ui, the Nuxt layer, the AI UI included; its Vitest suite in test/nuxt/
   hosted/                   the hosted bundle's build entry: the layer alone, built into dist/static
 packages/vector-ai/         kinetis/vector-ai: AI configuration, sealed provider keys, the ai settings group, filters, the assistant and its approvals, writing help, bulk rewrites, the usage ledger, migration stubs
-demo/docker-compose.yml     the published demo's stack: app, worker, scheduler, nginx, frankenphp, mysql, postgres, redis; node (ui profile) and oha on demand
+demo/docker-compose.yml     the published demo's stack: app, worker, scheduler, nginx, frankenphp, mysql, postgres, redis; node; oha on demand
 demo/docker-compose.monorepo.yml  this repository's overlay: the repository mounted, composer.monorepo.json, node in the pnpm workspace, e2e
 demo/docker/                the PHP images (PHP-FPM and FrankenPHP) and their shared extension recipe, nginx, the Caddyfile, php.ini
 demo/bin/                   check-frankenphp and benchmark, for the FrankenPHP worker service

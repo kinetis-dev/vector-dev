@@ -14,15 +14,17 @@ are the same release.
 
 ## Running it
 
-From the project's root, with the stack up (`README.md`, "Running it"):
+`docker compose up` starts it with the rest of the stack, as the `node`
+service (`README.md`, "Running it"). The service installs the
+dependencies into its own volume with npm, then starts the development
+server. To watch it until the dev server listens on :3000, from the
+project's root:
 
 ```sh
-docker compose --profile ui up -d node
-docker compose logs -f node    # until the dev server listens on :3000
+docker compose logs -f node
 ```
 
-The `node` service installs the dependencies into its own volume with
-npm, then starts the development server. Open
+Open
 [http://localhost:3000](http://localhost:3000) and sign in as
 `admin@vector.local` with the password `password`.
 
