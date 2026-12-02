@@ -28,10 +28,9 @@ services:
     volumes:
       - ..:/workspace
 
-  # The standalone admin, started by `up` here: `nuxt dev` for
-  # demo/frontend in the pnpm workspace, on packages/vector-ui.
+  # The standalone admin: `nuxt dev` for demo/frontend in the pnpm
+  # workspace, on packages/vector-ui.
   node:
-    profiles: !reset []
     working_dir: /workspace
     command: sh -c "npm install -g pnpm@10.17.1 && pnpm install --frozen-lockfile=false && pnpm --filter frontend dev"
     volumes: !override

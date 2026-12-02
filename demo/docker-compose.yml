@@ -2,7 +2,7 @@
 # kinetis/vector and kinetis/vector-ai from Packagist, and its hosted
 # admin UI. This directory is mounted at /workspace/demo; each service
 # works in its own directory under it. The decoupled admin in frontend/
-# is the `ui` profile's `node` service (frontend/README.md). The project
+# is the `node` service (frontend/README.md). The project
 # name is fixed so the volumes stay the same whatever directory this
 # file lives in.
 #
@@ -208,11 +208,10 @@ services:
       retries: 20
 
   # The decoupled admin (frontend/README.md): `nuxt dev` for frontend/,
-  # which extends the @kinetis/vector-ui release from npm. Not started by
-  # `up` unless its profile is: `docker compose --profile ui up -d`.
+  # which extends the @kinetis/vector-ui release from npm, on :3000.
+  # `up` starts it with the rest; it installs its packages on first start.
   node:
     image: node:26-alpine
-    profiles: [ui]
     working_dir: /workspace/demo/frontend
     command: sh -c "npm install --no-audit --no-fund && npm run dev"
     environment:
