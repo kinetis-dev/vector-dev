@@ -177,7 +177,9 @@ jobs:
           .github/scripts/php composer validate --strict ../../packages/vector/composer.json
           .github/scripts/php composer validate --strict ../../packages/vector-ai/composer.json
           .github/scripts/php composer validate --strict
-          .github/scripts/php composer validate --strict composer.json
+          # The demo pins its packages exactly (scripts/validate-versions.mjs),
+          # which Composer warns about from 1.0 on: skip only that check.
+          .github/scripts/php composer validate --strict --no-check-all composer.json
 
       - name: Install dependencies
         run: .github/scripts/php composer install --no-interaction --prefer-dist --no-progress
@@ -429,7 +431,8 @@ jobs:
           echo "MIRROR_PHP=$RUNNER_TEMP/mirror-php" >> "$GITHUB_ENV"
 
       - name: Validate the published composer.json
-        run: $MIRROR_PHP composer validate --strict
+        # exact package pins are the demo's policy: skip only the constraint check
+        run: $MIRROR_PHP composer validate --strict --no-check-all
 
       - name: Install this commit's packages at the versions the demo requires
         # Those versions are not on Packagist until this commit releases

@@ -89,7 +89,7 @@ changed:
 
 ```sh
 docker compose exec app composer validate --strict
-docker compose exec app composer validate --strict composer.json
+docker compose exec app composer validate --strict --no-check-all composer.json
 docker compose exec app vendor/bin/phpunit
 docker compose exec -e VECTOR_TEST_DB_CONNECTION=default app vendor/bin/phpunit
 docker compose exec app composer phpstan
