@@ -31,8 +31,8 @@
         "kinetis/queue-sql": "^1.6.13",
         "kinetis/session": "^1.4.1",
         "kinetis/storage": "^1.2.9",
-        "kinetis/vector": "0.23.2",
-        "kinetis/vector-ai": "0.9.0",
+        "kinetis/vector": "1.0.0",
+        "kinetis/vector-ai": "1.0.0",
         "openspout/openspout": "^5.15.4",
         "psr/http-message": "^2.0"
     },
