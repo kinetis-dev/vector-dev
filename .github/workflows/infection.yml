@@ -6,7 +6,8 @@ on:
     # packages.manifest.json on push alone: every version bump writes it,
     # and the release gate (scripts/release-gate.mjs) waits for this
     # workflow on the commit it publishes, a kinetis/vector-ai release
-    # with no other file here included.
+    # with no other file here included. sonarqube.yml lists it for the
+    # same reason.
     paths:
       - 'packages.manifest.json'
       - 'packages/vector/**'

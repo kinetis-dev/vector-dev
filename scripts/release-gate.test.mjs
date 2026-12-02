@@ -1,7 +1,7 @@
 // node --test scripts/*.test.mjs; the release gate, on its pure parts and
 // on its polling loop with an injected fetch and clock (no network).
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import {
@@ -67,6 +67,21 @@ test('every workflow file is required by the gate or excluded from it, and nothi
     // and every required workflow exists, so a deleted or renamed file is not waited on forever
     for (const required of Object.keys(REQUIRED_WORKFLOWS)) {
         assert.ok(files.includes(required), `${required} is required but does not exist`)
+    }
+})
+
+test('a required workflow that filters its push paths runs on every version bump', () => {
+    // A release commit always writes packages.manifest.json; a required
+    // workflow whose push filter skips that commit never runs on it, and
+    // the gate waits for it until the deadline.
+    for (const required of Object.keys(REQUIRED_WORKFLOWS)) {
+        const source = readFileSync(fileURLToPath(new URL(`../${required}`, import.meta.url)), 'utf8')
+        // The push trigger's block: from `  push:` to the next key at its indentation.
+        const push = source.match(/^ {2}push:\n((?: {3,}.*\n|\s*\n)*)/m)?.[1] ?? ''
+
+        if (/^ {4}paths:/m.test(push)) {
+            assert.match(push, /^ {6}- 'packages\.manifest\.json'$/m, `${required} filters its push paths without packages.manifest.json`)
+        }
     }
 })
 

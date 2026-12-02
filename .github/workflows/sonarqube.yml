@@ -3,7 +3,13 @@ name: SonarQube Cloud
 on:
   push:
     branches: [main]
+    # packages.manifest.json on push alone, as in infection.yml: every
+    # version bump writes it, and the release gate
+    # (scripts/release-gate.mjs) waits for this workflow on the commit it
+    # publishes, a release whose other changes are outside these paths
+    # included.
     paths:
+      - 'packages.manifest.json'
       - 'packages/**'
       - 'demo/backend/**'
       - 'demo/docker/**'
