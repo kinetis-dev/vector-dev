@@ -84,7 +84,7 @@ jobs:
     # own CI status always speaks for the code at that commit. Pull
     # requests keep the path filter.
     if: github.event_name == 'push' || needs.changes.outputs.php == 'true'
-    name: PHP ${{ matrix.php-version }}
+    name: PHP ${{ matrix.php-version }} (${{ matrix.db }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -99,6 +99,11 @@ jobs:
         # defaults to 8.4 and builds on 8.5 with the same extension recipe.
         # php-image is the patch release each job builds on: at least
         # 8.4.27 and 8.5.12, raised with the Dockerfile's default.
+        php-version: ['8.4', '8.5']
+        # Where Vector's own tables live for the suite: PostgreSQL, as
+        # backend/.env.example says, or MySQL, the default connection. Each
+        # job still needs every service: the shop stays on MySQL.
+        db: [MySQL, PostgreSQL]
         include:
           - php-version: '8.4'
             php-image: '8.4.27'
@@ -127,6 +132,10 @@ jobs:
           POSTGRES_DB: vector_admin
           POSTGRES_USER: vector
           POSTGRES_PASSWORD: vector
+          # The suite violates constraints on purpose; a service takes no
+          # command, so initdb writes this into postgresql.conf. Errors
+          # stay out of the service log, FATAL and PANIC still reach it.
+          POSTGRES_INITDB_ARGS: '-c log_min_messages=fatal'
         options: >-
           --health-cmd="pg_isready -U vector -d vector_admin"
           --health-interval=5s --health-timeout=3s --health-retries=20
@@ -196,25 +205,31 @@ jobs:
           .github/scripts/php vendor/bin/kinetis demo:seed
 
       - name: PHPUnit (Vector's tables on PostgreSQL)
+        if: matrix.db == 'PostgreSQL'
         run: .github/scripts/php vendor/bin/phpunit
 
       - name: PHPUnit (Vector's tables on MySQL)
+        if: matrix.db == 'MySQL'
         env:
           VECTOR_TEST_DB_CONNECTION: default
         run: .github/scripts/php vendor/bin/phpunit
 
+      # Static analysis does not depend on the database: once per PHP
+      # version, in the MySQL job.
       - name: PHPStan
+        if: matrix.db == 'MySQL'
         run: .github/scripts/php composer phpstan
 
       # One run reports both ordinary and taint issues (Psalm 7).
       - name: Psalm
+        if: matrix.db == 'MySQL'
         # writes demo/backend/psalm.sarif
         run: .github/scripts/php composer psalm
 
       - name: Upload Psalm SARIF to code scanning
         # Soft-fails rather than reddening the run over a dashboard step
         # when code scanning is unavailable for the repository.
-        if: always()
+        if: always() && matrix.db == 'MySQL'
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:

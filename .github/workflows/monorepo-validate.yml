@@ -30,6 +30,7 @@ jobs:
 
       # Dependency-free Node, so no install step: no App\ reference under
       # packages/. Versions are versions.yml's; composer validate --strict
-      # runs in ci.yml's PHP job.
+      # runs in each of ci.yml's PHP jobs (one per PHP version and
+      # database).
       - name: Validate the monorepo
         run: node scripts/validate-monorepo.mjs

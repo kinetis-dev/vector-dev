@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+### Changed
+
+- Requires `kinetis/vector` 0.23.2.
+- The decoupled admin requires `@kinetis/vector-ui` 0.20.2, `nuxt`
+  `^4.7.0` and `vuetify-nuxt-module` `^1.0.0-rc.7`.
+- The PHPUnit suite's application logs nothing: the failure paths the
+  tests take on purpose no longer print log lines to the test output. A
+  test that asserts on log output binds its own logger, as before.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added
