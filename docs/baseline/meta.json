@@ -135,7 +135,7 @@
   },
   "demo.html": {
    "canonical": "https://kinetis.dev/vector/docs/demo.html",
-   "description": "The Vector repository ships a complete Kinetis application administered by Vector, the one the packages are developed and tested against. It has two business domains on two databases, so every fiel...",
+   "description": "kinetis/vector-demo is a complete Kinetis application administered by Vector, published as a Composer project of its own. It installs kinetis/vector and kinetis/vector-ai from Packagist and the adm...",
    "og:image": "https://kinetis.dev/vector/docs/_static/og-image.png",
    "og:url": "https://kinetis.dev/vector/docs/demo.html",
    "title": "The demo application - Kinetis Vector"

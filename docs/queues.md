@@ -170,7 +170,7 @@ $app->instance(QueueDashboardPolicyInterface::class, new AdminQueuePolicy());
 (policy-state)=
 One instance answers every request a worker handles, so a policy holds
 no request state. The demo's `App\Auth\DemoQueueDashboardPolicy` lets
-admins mutate ({doc}`demo`).
+admins mutate.
 
 Every retry, forget, prune and clear writes to Vector's audit trail
 ({doc}`audit`) under the resource `vector-queues` (prefixed to keep it apart from your own resources), with the actor and any
@@ -343,7 +343,7 @@ attempts and fails the given share of them, so the metrics show releases
 and failures, and a job that runs out of attempts lands in **Failed
 jobs**. Its `apiKey` argument is `#[Sensitive]`, so its detail shows it
 as `[redacted]`. Add `--delay=<seconds>` (up to 900) to hold the jobs
-back first and watch them wait. See {doc}`demo`.
+back first and watch them wait.
 
 ## See also
 

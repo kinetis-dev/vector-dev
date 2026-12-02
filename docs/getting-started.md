@@ -160,17 +160,21 @@ provider. Docker is the only requirement:
 docker run --rm -v "$PWD":/app -w /app composer:2.11 \
     create-project --no-install kinetis/vector-demo vector
 cd vector
-cp backend/.env.example backend/.env    # then set JWT_SECRET
+cp backend/.env.example backend/.env
+```
+
+Set `JWT_SECRET` in `backend/.env` to at least 32 bytes, for example the
+output of `openssl rand -hex 32`. Then:
+
+```console
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
 docker compose exec --user www-data app vendor/bin/kinetis demo:seed
-docker compose exec app vendor/bin/kinetis vector:install-ui
-docker compose restart app frankenphp
 ```
 
-Open `http://localhost:8080/vector/ui` and sign in as
-`admin@vector.local` with the password `password`. {doc}`demo` covers the services, the hosted
-admin and the seed data.
+Open `http://localhost:3000` and sign in as `admin@vector.local` with
+the password `password`. {doc}`demo` covers the hosted admin, the
+services and the seed data.
 
 ## See also
 

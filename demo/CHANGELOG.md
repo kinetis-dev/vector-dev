@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-02
+
+### Changed
+
+- `docker compose up` starts the decoupled admin on `localhost:3000`
+  with the rest of the stack; the `ui` profile is gone.
+- The README sets `JWT_SECRET` as a step of its own, before the stack
+  starts.
+
 ## [0.1.1] - 2026-12-02
 
 ### Changed

@@ -18,9 +18,9 @@
 ---
 
 Part of [Kinetis](https://kinetis.dev/), a non-blocking PHP framework for
-API-first applications. The Vector demo is developed in the
-[kinetis-dev/vector-dev](https://github.com/kinetis-dev/vector-dev)
-monorepo, beside Vector's PHP package, its AI package and its admin UI.
+API-first applications. The Vector demo is developed in
+[kinetis-dev/vector-dev](https://github.com/kinetis-dev/vector-dev),
+beside Vector's PHP package, its AI package and its admin UI.
 
 The application [Vector](https://kinetis.dev/vector/docs/) is developed
 and tested against, as a project of your own. Two business domains on
@@ -31,7 +31,7 @@ administers:
 - a support desk on PostgreSQL: teams, agents, tickets, replies and
   labels.
 
-It runs the hosted admin, background jobs on a real queue, the queue
+It runs both admins, background jobs on a real queue, the queue
 dashboard, a seeded catalog, and
 [`kinetis/vector-ai`](https://packagist.org/packages/kinetis/vector-ai)
 on a scripted provider that needs no model. Each release requires the
@@ -39,22 +39,38 @@ exact `kinetis/vector` and `kinetis/vector-ai` releases cut beside it.
 
 ## Running it
 
-Docker is the only requirement:
+Docker is the only requirement.
 
-```sh
-docker run --rm -v "$PWD":/app -w /app composer:2.11 \
-    create-project --no-install kinetis/vector-demo vector
-cd vector
-cp backend/.env.example backend/.env    # then set JWT_SECRET: openssl rand -hex 32
-docker compose up --build -d
-docker compose exec app vendor/bin/kinetis migrate
-docker compose exec --user www-data app vendor/bin/kinetis demo:seed
-```
+1. Create the project and its environment file:
+
+   ```sh
+   docker run --rm -v "$PWD":/app -w /app composer:2.11 \
+       create-project --no-install kinetis/vector-demo vector
+   cd vector
+   cp backend/.env.example backend/.env
+   ```
+
+2. Set `JWT_SECRET` in `backend/.env` to at least 32 bytes, for example
+   the output of `openssl rand -hex 32`. Without it, every request fails.
+
+3. Start the stack, then create and seed the databases:
+
+   ```sh
+   docker compose up --build -d
+   docker compose exec app vendor/bin/kinetis migrate
+   docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+   ```
 
 `--no-install` fetches the project without resolving its dependencies:
 `docker compose up` installs them into `backend/vendor` inside the
 container that runs them, so no PHP or Composer has to exist on the
 host. Every `docker compose` command here runs from the project's root.
+
+Then open either admin and sign in as `admin@vector.local` with the
+password `password`: the decoupled one at
+[http://localhost:3000](http://localhost:3000), which needs nothing
+more, or the hosted one at `/vector/ui` once its bundle is installed
+(below).
 
 | Service | Address | What it is |
 |---|---|---|
@@ -63,7 +79,7 @@ host. Every `docker compose` command here runs from the project's root.
 | `worker` | none | The queue worker: the application's jobs, then Vector's. |
 | `scheduler` | none | Every hour, Vector's and Vector AI's housekeeping commands. |
 | `mysql`, `postgres`, `redis` | loopback only | The shop, the support desk and Vector's own tables, the queue and the cache. |
-| `node` | `localhost:3000` | The decoupled admin, under the `ui` profile only. |
+| `node` | `localhost:3000` | The decoupled admin. |
 
 ## The hosted UI
 
@@ -85,7 +101,9 @@ pinned one.
 ## The decoupled UI
 
 The same admin as an app of its own, on its own origin, extending
-`@kinetis/vector-ui` and calling the API with a bearer token: see
+`@kinetis/vector-ui` and calling the API with a bearer token.
+`docker compose up` starts it on [http://localhost:3000](http://localhost:3000);
+its first start installs its packages, so give it a minute. See
 [frontend/README.md](frontend/README.md).
 
 ## Trying the AI

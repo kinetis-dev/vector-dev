@@ -40,7 +40,13 @@ overlay ([Working on Vector](docs/contributing.md)):
 
 ```sh
 export COMPOSE_FILE=docker-compose.yml:docker-compose.monorepo.yml
-cp backend/.env.example backend/.env   # then set JWT_SECRET, as the file explains
+cp backend/.env.example backend/.env
+```
+
+Set `JWT_SECRET` in `backend/.env` to at least 32 bytes, for example the
+output of `openssl rand -hex 32`. Then:
+
+```sh
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
 docker compose exec --user www-data app vendor/bin/kinetis demo:seed
