@@ -54,12 +54,19 @@ export function composerNames(manifest) {
     return Object.values(manifest.packages).map(entry => entry.name).filter(name => !name.startsWith('@'))
 }
 
+/** A page's title: its first `# ` heading, or null without one. */
+export function pageTitle(markdown) {
+    const heading = markdown.split(/\r?\n/).find(line => line.startsWith('# '))
+
+    return heading === undefined ? null : heading.slice(2).trim()
+}
+
 /**
  * Every problem with `catalogue` (parsed JSON) against the `pages` under
- * docs/ and the Composer `packages` that may own one; empty when it is
- * sound.
+ * docs/, the Composer `packages` that may own one and, when given, each
+ * page's `titles` (path to first heading); empty when it is sound.
  */
-export function catalogueProblems(catalogue, { pages, packages }) {
+export function catalogueProblems(catalogue, { pages, packages, titles = {} }) {
     const problems = []
 
     if (catalogue === null || typeof catalogue !== 'object' || Array.isArray(catalogue)) {
@@ -104,6 +111,8 @@ export function catalogueProblems(catalogue, { pages, packages }) {
 
             if (!pages.includes(entry.path)) {
                 problems.push(`${where} names no page under docs/.`)
+            } else if (filled(entry.title) && Object.hasOwn(titles, entry.path) && titles[entry.path] !== entry.title) {
+                problems.push(`${where} is titled "${entry.title}", but the page's first heading is ${JSON.stringify(titles[entry.path])}.`)
             }
         }
 
@@ -121,6 +130,7 @@ export function catalogueProblems(catalogue, { pages, packages }) {
 
 export function main(repo = root) {
     const pages = docsPages(path.join(repo, 'docs'))
+    const titles = Object.fromEntries(pages.map(page => [page, pageTitle(readFileSync(path.join(repo, 'docs', page), 'utf8'))]))
     const packages = composerNames(JSON.parse(readFileSync(path.join(repo, 'packages.manifest.json'), 'utf8')))
     let catalogue
 
@@ -130,7 +140,7 @@ export function main(repo = root) {
         return [`${CATALOGUE_FILE} cannot be read as JSON: ${error.message}`]
     }
 
-    return catalogueProblems(catalogue, { pages, packages })
+    return catalogueProblems(catalogue, { pages, packages, titles })
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
