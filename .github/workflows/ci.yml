@@ -71,6 +71,7 @@ jobs:
             docs:
               - 'docs/**'
               - 'scripts/validate-docs-catalogue.mjs'
+              - 'packages.manifest.json'
               - '.github/workflows/ci.yml'
             demo:
               - 'demo/**'
