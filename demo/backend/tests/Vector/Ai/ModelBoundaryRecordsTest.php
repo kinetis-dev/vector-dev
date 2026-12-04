@@ -171,7 +171,7 @@ final class ModelBoundaryRecordsTest extends AiTestCase
 
         [$sending] = $this->boundary();
         self::assertSame(['id' => 4, 'label' => 'Acme GmbH'], $sending->record($sending->sendable('orders') ?? self::fail('orders'), $record)['customer']);
-        $this->scope?->dispose();
+        $this->scope->dispose();
 
         // the customers' title field opts out: the label is that field's value
         [$boundary, $resources] = $this->boundary($this->registryWith(['customers.name' => ['ai.send' => false]]));
@@ -185,12 +185,12 @@ final class ModelBoundaryRecordsTest extends AiTestCase
 
         [$sending] = $this->boundary();
         self::assertSame(['id' => 2, 'label' => 'Berlin'], $sending->record($sending->sendable('customers') ?? self::fail('customers'), $customer)['profile']);
-        $this->scope?->dispose();
+        $this->scope->dispose();
 
         // the profiles' title field opts out: the label is that field's value
         [$boundary, $resources] = $this->boundary($this->registryWith(['customer-profiles.city' => ['ai.send' => false]]));
         self::assertSame(['id' => 2], $boundary->record($resources->resource('customers'), $customer)['profile']);
-        $this->scope?->dispose();
+        $this->scope->dispose();
 
         [$boundary, $resources] = $this->boundary($this->registryWith(['customer-profiles' => ['ai.send' => false]]));
         self::assertSame(['id' => 2], $boundary->record($resources->resource('customers'), $customer)['profile'], 'a target kept from the model: its id alone');
@@ -204,7 +204,7 @@ final class ModelBoundaryRecordsTest extends AiTestCase
         // categories opt in, their name does not
         [$boundary, $resources] = $this->boundary($this->registryWith(['categories' => ['ai.send' => true]]));
         self::assertSame(['id' => 2], $boundary->record($resources->resource('products'), $product)['category']);
-        $this->scope?->dispose();
+        $this->scope->dispose();
 
         [$boundary, $resources] = $this->boundary($this->registryWith(['categories' => ['ai.send' => true], 'categories.name' => ['ai.send' => true]]));
         self::assertSame(['id' => 2, 'label' => 'Lighting'], $boundary->record($resources->resource('products'), $product)['category']);
@@ -217,7 +217,7 @@ final class ModelBoundaryRecordsTest extends AiTestCase
 
         [$sending] = $this->boundary();
         self::assertSame(['id' => 9, 'label' => 'ORD-9', 'currency' => 'EUR'], $sending->record($sending->sendable('order-lines') ?? self::fail('order-lines'), $line)['order']);
-        $this->scope?->dispose();
+        $this->scope->dispose();
 
         [$boundary, $resources] = $this->boundary($this->registryWith(['orders.currency' => ['ai.send' => false]]));
         self::assertSame(['id' => 9, 'label' => 'ORD-9'], $boundary->record($resources->resource('order-lines'), $line)['order']);
