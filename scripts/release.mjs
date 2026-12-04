@@ -6,23 +6,29 @@
 // kinetis-dev/vector (kinetis/vector), and demo/ to kinetis-dev/vector-demo
 // (kinetis/vector-demo, a Composer project); MIRRORS lists them.
 // packages/vector-ui goes to npm (@kinetis/vector-ui). Every product
-// versions independently; the vector-dev monorepo itself carries no tags.
+// versions independently, and each release also tags the vector-dev
+// monorepo itself: <manifest key>/v<version> (vector/v1.0.0,
+// vector-ui/v1.0.0) at the source commit, so the documentation under
+// docs/ can be read as it stood for that release.
 //
 //     node scripts/release.mjs plan --source=<sha> [--ref=refs/heads/main] [--dry-run]
 //     node scripts/release.mjs notes --product=<key> --version=0.9.0
 //     node scripts/release.mjs split --source=<sha> [--product=<mirror key>]
 //     node scripts/release.mjs npm-published --version=0.9.0
-//     node scripts/release.mjs publish-mirror --version=0.9.0 --source=<sha> --split=<sha> [--product=<mirror key>] [--mirror=<url>] [--dry-run]
+//     node scripts/release.mjs publish-mirror --version=0.9.0 --source=<sha> --split=<sha> [--product=<mirror key>] [--mirror=<url>] [--monorepo=<url>] [--dry-run]
+//     node scripts/release.mjs monorepo-tag --product=<key> --version=0.9.0 --source=<sha> [--monorepo=<url>] [--dry-run]
 //
 // --product is a key of MIRRORS, `vector` when absent; --mirror overrides
-// that product's mirror URL.
+// that product's mirror URL. monorepo-tag takes any manifest key: the npm
+// job runs it for vector-ui, and publish-mirror does the same for its own
+// product. --monorepo overrides the monorepo's URL.
 //
 // The mirror's history rule. A mirror's main is the pure subtree split
 // S of its product's path: `git subtree split` derives every commit from the
 // monorepo commit it comes from, metadata included, so S is a function of
 // the source history and each release's S descends from the last one's,
 // main only ever fast-forwards. The version tag v<version> points at that
-// same S, and is the only tag a release makes. The hosted admin bundle is
+// same S, and is the only tag a release makes on the mirror. The hosted admin bundle is
 // not in the mirror at all: it ships inside @kinetis/vector-ui, and
 // kinetis/vector pins the release it expects in resources/ui.json, which
 // `vector:install-ui` installs. So the workflow writes the mirror only
@@ -44,11 +50,18 @@
 //   rerun meets, since S is deterministic. Anything else under the tag is
 //   a failure: two contents cannot both be one version, and choosing is a
 //   person's decision.
+// - The monorepo tag follows the same rule against the source commit
+//   (monorepoTagPlan()), and publish-mirror ensures it on every path,
+//   including a run that finds the mirror already published. So
+//   re-running the failed job of the same workflow run repairs a tag push
+//   that failed after the mirror push succeeded; a later push to main
+//   does not, because its plan finds the version published and runs no
+//   mirror job for it.
 //
-// The mirror credential arrives in RELEASE_DEPLOY_TOKEN, leaves this
-// process's environment before any child starts, and reaches git only
-// through an askpass helper (owner-only, removed afterwards) passed to
-// the push alone, never in a URL, an argument or a config value, all of
+// The deploy credential, for the mirrors and the monorepo tags, arrives
+// in RELEASE_DEPLOY_TOKEN, leaves this process's environment before any
+// child starts, and reaches git only through an askpass helper
+// (owner-only, removed afterwards) passed to the push alone, never in a URL, an argument or a config value, all of
 // which git can echo. The username is GitHub's x-access-token.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -73,6 +86,9 @@ export const MIRRORS = Object.freeze({
 })
 
 export const MIRROR = MIRRORS.vector
+
+/** The vector-dev monorepo, which carries <manifest key>/v<version> at each release's source commit. */
+export const MONOREPO = 'https://github.com/kinetis-dev/vector-dev.git'
 export const PREFIX = 'packages/vector'
 export const NPM_PACKAGE = '@kinetis/vector-ui'
 
@@ -193,6 +209,33 @@ export function publicationPlan({ split, remote, splitDescends, mainDescends }) 
     }
 
     return { main, tag, notices }
+}
+
+/** The monorepo's tag for one product's release: <manifest key>/v<version>. */
+export function monorepoTag(product, version) {
+    return `${product}/v${version}`
+}
+
+/**
+ * Whether the monorepo tag still needs pushing, from the commit it peels
+ * to now (null when it does not exist). Pure, so every case is tested; the
+ * read and the push are in ensureMonorepoTag().
+ *
+ * A tag already at the source is done; a tag at any other commit is
+ * refused, as on a mirror: one version has one source.
+ *
+ * Returns { push: bool, notices[] }, or throws.
+ */
+export function monorepoTagPlan({ tag, source, remote }) {
+    if (remote === null) {
+        return { push: true, notices: [] }
+    }
+
+    if (remote === source) {
+        return { push: false, notices: [`The monorepo's tag ${tag} is already at ${source}.`] }
+    }
+
+    throw new Error(`The monorepo's tag ${tag} points at ${remote}, not this release's source ${source}; one version cannot have two sources. A person decides which stands.`)
 }
 
 function git(cwd, args, { env, input } = {}) {
@@ -375,7 +418,7 @@ function credential(mirror, token) {
     }
 
     if (token === undefined || token === '') {
-        throw new Error(`${DEPLOY_CREDENTIAL_VARIABLE} is not set; the mirror push needs it.`)
+        throw new Error(`${DEPLOY_CREDENTIAL_VARIABLE} is not set; the push needs it.`)
     }
 
     const dir = mkdtempSync(path.join(tmpdir(), 'vector-release-askpass-'))
@@ -437,6 +480,74 @@ export function sourceProblem(repo, { source, version, product = PRODUCTS.vector
 }
 
 /**
+ * Ensures the monorepo tag <product>/v<version> at the source commit:
+ * reads it (unauthenticated: the monorepo is public), decides with
+ * monorepoTagPlan(), and when it is missing re-checks the source with
+ * sourceProblem() and pushes it, lightweight, through the deploy
+ * credential, or, on a dry run, says what it would push. The push never
+ * moves a tag that appeared in between: git refuses to update an
+ * existing tag without --force, which this never passes.
+ *
+ * Returns the plan, { push, notices }.
+ */
+export function ensureMonorepoTag(repo, { product, version, source, monorepo = MONOREPO, dryRun = false, token, log = console.log }) {
+    const tag = monorepoTag(product, version)
+    const plan = monorepoTagPlan({ tag, source: sha(source, 'the source commit'), remote: remoteTagCommit(repo, monorepo, tag) })
+    plan.notices.forEach(notice => log(notice))
+
+    if (!plan.push) {
+        return plan
+    }
+
+    const problem = sourceProblem(repo, { source, version, product })
+
+    if (problem !== null && dryRun) {
+        log(`${problem}; a real run would refuse to tag the monorepo.`)
+    } else if (problem !== null) {
+        throw new Error(`${problem}; refusing to tag the monorepo.`)
+    }
+
+    const push = ['push', monorepo, `${source}:refs/tags/${tag}`]
+
+    if (dryRun) {
+        log(`Dry run: would run git ${push.join(' ')}`)
+
+        return plan
+    }
+
+    const auth = credential(monorepo, token)
+
+    try {
+        const result = spawnSync('git', push, { cwd: repo, env: { ...process.env, ...auth?.env }, encoding: 'utf8' })
+
+        if (result.status !== 0) {
+            throw new Error(`git push of the monorepo tag ${tag} failed: ${result.stderr.trim()}`)
+        }
+    } finally {
+        if (auth !== null) {
+            rmSync(auth.dir, { recursive: true, force: true })
+        }
+    }
+
+    log(`Pushed ${source}:refs/tags/${tag} to ${monorepo}.`)
+
+    return plan
+}
+
+/**
+ * Writes the mirror with writeMirror(), then ensures the monorepo tag
+ * with ensureMonorepoTag() on every path, a mirror that already holds the
+ * release included: that is what lets a re-run repair a tag push that
+ * failed after the mirror push succeeded. Returns the mirror's plan.
+ */
+export function publishMirror(repo, { version, source, split: splitCommit, product = PRODUCTS.vector, mirror = mirrorOf(product), monorepo = MONOREPO, dryRun = false, token, log = console.log }) {
+    const plan = writeMirror(repo, { version, source, split: splitCommit, product, mirror, dryRun, token, log })
+    ensureMonorepoTag(repo, { product, version, source, monorepo, dryRun, token, log })
+
+    return plan
+}
+
+/**
  * Reads the mirror (unauthenticated: it is public), decides with
  * publicationPlan(), re-checks the source with sourceProblem(), and
  * writes what is left in one atomic push, or, on a dry run, says what it
@@ -445,7 +556,7 @@ export function sourceProblem(repo, { source, version, product = PRODUCTS.vector
  * workflow already runs this only after the npm publish succeeded or had
  * nothing to publish.
  */
-export function publishMirror(repo, { version, source, split: splitCommit, product = PRODUCTS.vector, mirror = mirrorOf(product), dryRun = false, token, log = console.log }) {
+function writeMirror(repo, { version, source, split: splitCommit, product, mirror, dryRun, token, log }) {
     const tag = `v${version}`
     const remote = { main: remoteMain(repo, mirror), tag: remoteTagCommit(repo, mirror, tag) }
     const fetched = [remote.main, remote.tag].filter(commit => commit !== null)
@@ -646,8 +757,8 @@ function summary(result, names) {
 
 export function main(argv) {
     // Out of the environment before any child starts; only the plan's read of
-    // the mirror's tags (mirrorVersions) and the mirror push get it, each
-    // through the askpass helper.
+    // the mirror's tags (mirrorVersions), the mirror push and the monorepo
+    // tag push get it, each through the askpass helper.
     const token = process.env[DEPLOY_CREDENTIAL_VARIABLE]
     delete process.env[DEPLOY_CREDENTIAL_VARIABLE]
 
@@ -703,12 +814,23 @@ export function main(argv) {
                 split: sha(required(opts, 'split'), '--split'),
                 product: opts.product ?? PRODUCTS.vector,
                 mirror: opts.mirror ?? mirrorOf(opts.product ?? PRODUCTS.vector),
+                monorepo: opts.monorepo ?? MONOREPO,
+                dryRun,
+                token,
+            })
+            break
+        case 'monorepo-tag':
+            ensureMonorepoTag(root, {
+                product: required(opts, 'product'),
+                version: required(opts, 'version'),
+                source: sha(required(opts, 'source'), '--source'),
+                monorepo: opts.monorepo ?? MONOREPO,
                 dryRun,
                 token,
             })
             break
         default:
-            throw new Error('Usage: release.mjs plan|notes|split|npm-published|publish-mirror [--option=value ...]')
+            throw new Error('Usage: release.mjs plan|notes|split|npm-published|publish-mirror|monorepo-tag [--option=value ...]')
     }
 }
 
