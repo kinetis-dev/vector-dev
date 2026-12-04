@@ -1,0 +1,431 @@
+{
+    "version": 1,
+    "pages": [
+        {
+            "path": "actions.md",
+            "title": "Actions",
+            "description": "Operations with dialogs, run on records, selections or everything a filter matches, directly or queued.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "ai.md",
+            "title": "AI",
+            "description": "kinetis/vector-ai, AI for the admin: what it adds and the pages below. Its UI is part of @kinetis/vector-ui and shows when the API publishes capabilities.ai.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "ai/assistant.md",
+            "title": "The assistant",
+            "description": "The in-admin assistant, its governed tools and limits, and the changes it proposes for a person to approve.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "ai/data-and-access.md",
+            "title": "Data and access",
+            "description": "The access policy, and data governance with meta('ai.send'): what each tool may send a model.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "ai/endpoints.md",
+            "title": "The endpoints",
+            "description": "POST /vector/ai/filters, /assistant (streaming and JSON fallback), /approvals/{id}/approve and /reject, and /writing, bulk rewrite runs, and capabilities.ai in the schema.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "ai/filters.md",
+            "title": "Plain-language filters",
+            "description": "Describing the records a list should show, turned into the list's own filter.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "ai/operations.md",
+            "title": "Operations",
+            "description": "Usage and the daily budget, limits, billing, failures, status codes and logging, vector-ai:approvals:prune, safeguards and testing.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "ai/setup.md",
+            "title": "Setup",
+            "description": "Installing kinetis/vector-ai, the VECTOR_AI_* configuration, the AI settings and sealed provider keys.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "ai/writing-help.md",
+            "title": "Writing help",
+            "description": "Rewriting, shortening, correcting or translating a text field, and bulk rewrite proposals as a CSV to import.",
+            "package": "kinetis/vector-ai"
+        },
+        {
+            "path": "audit.md",
+            "title": "Audit trail and impersonation",
+            "description": "The field-level audit of each record, the audit page across resources and its access rules, retention, revert, and acting as another user.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "authentication.md",
+            "title": "Authentication",
+            "description": "The vector middleware group, bearer and session modes, and the actor resolver for jobs.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "authorization.md",
+            "title": "Authorization",
+            "description": "Resource policies, row scope, field visibility and per-record permissions.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "coding-agents.md",
+            "title": "AI coding agents",
+            "description": "Working on this repository with an AI coding agent through Orbitron: session setup, client configuration and diagnostics.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "configuration.md",
+            "title": "Configuration",
+            "description": "Every environment key and UI setting.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "contributing.md",
+            "title": "Working on Vector",
+            "description": "The monorepo layout, the test suites, static analysis, mutation testing and continuous integration.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "core-concepts.md",
+            "title": "Core concepts",
+            "description": "The compiled descriptor, the API as the authority, and how the UI and MCP tools follow from it.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "customizing-the-ui.md",
+            "title": "Customizing the UI",
+            "description": "Application config, custom cells, inputs and widgets, runtime extensions, window.Vector version 2's shell slots and host services, custom pages and theming.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "dashboards.md",
+            "title": "Dashboards and widgets",
+            "description": "Stat, trend, partition, progress and table widgets; dashboards; caching.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "databases.md",
+            "title": "Databases",
+            "description": "Entities on several connections, Vector's tables on their own, and dialect notes.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "demo.md",
+            "title": "The demo application",
+            "description": "The Docker stack with a shop on MySQL and a support desk on PostgreSQL, both admin modes, FrankenPHP worker mode and the benchmark.",
+            "package": "kinetis/vector-demo"
+        },
+        {
+            "path": "deployment.md",
+            "title": "Deployment",
+            "description": "Standalone and hosted modes, the Content Security Policy, and production builds.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields.md",
+            "title": "Fields",
+            "description": "What a field is, the field catalog, common modifiers, duplicating, filter operators, date bounds, JSON columns and money, and the pages below.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/belongs-to.md",
+            "title": "BelongsTo",
+            "description": "One record of another resource, picked with a searchable picker.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/boolean-group.md",
+            "title": "BooleanGroup",
+            "description": "Named on/off options in a bool column each or one JSON column.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/boolean.md",
+            "title": "Boolean",
+            "description": "True or false.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/code.md",
+            "title": "Code",
+            "description": "Source text edited in a code editor with highlighting.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/color.md",
+            "title": "Color",
+            "description": "A colour as #RRGGBB.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/computed.md",
+            "title": "Computed",
+            "description": "A read-only value a method of the resource computes from the record.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/country.md",
+            "title": "Country",
+            "description": "ISO 3166-1 alpha-2 codes, a select preset named in the UI's language.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/currency.md",
+            "title": "Currency",
+            "description": "An ISO 4217 code chosen from a searchable list.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/date-range.md",
+            "title": "DateRange",
+            "description": "A period kept in two date or date-time properties, edited as one value.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/date-time.md",
+            "title": "DateTime",
+            "description": "An instant, ISO 8601 in UTC on the wire.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/date.md",
+            "title": "Date",
+            "description": "A calendar day, YYYY-MM-DD on the wire.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/email.md",
+            "title": "Email",
+            "description": "An e-mail address, validated as one.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/file.md",
+            "title": "File",
+            "description": "An uploaded file's storage key.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/has-many.md",
+            "title": "HasMany",
+            "description": "The related records of another resource: a count and a panel.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/has-one.md",
+            "title": "HasOne",
+            "description": "One related record of another resource, shown by its title.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/id.md",
+            "title": "Id",
+            "description": "The record identifier: read-only, sortable, never on a form.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/image.md",
+            "title": "Image",
+            "description": "An uploaded image's storage key.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/json.md",
+            "title": "Json",
+            "description": "A JSON object or array, edited in the code editor.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/key-value.md",
+            "title": "KeyValue",
+            "description": "A JSON object of text values, edited as key/value rows.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/many-to-many.md",
+            "title": "ManyToMany",
+            "description": "Any number of records of another resource, edited in the form or attached from the panel.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/markdown.md",
+            "title": "Markdown",
+            "description": "Markdown source, edited visually or as source.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/money.md",
+            "title": "Money",
+            "description": "An amount in the currency's minor units, with a fixed or per-record currency.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/number.md",
+            "title": "Number",
+            "description": "A number, with decimals() and step().",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/password.md",
+            "title": "Password",
+            "description": "A password, hashed through hashed() or the resource's hooks.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/repeater.md",
+            "title": "Repeater",
+            "description": "Rows edited inside the form: JSON mode, relationship mode, ordering and bounds.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/rich-text.md",
+            "title": "RichText",
+            "description": "Formatted content as a validated document: features, images, search, rendering, HTML storage and sanitizing.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/select.md",
+            "title": "Select",
+            "description": "One or several fixed options: storage, strict options and the any and all filters.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/slug.md",
+            "title": "Slug",
+            "description": "A URL-friendly name, derived with Slug::from().",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/tag.md",
+            "title": "Tag",
+            "description": "Free-text tags in a JSON list, filtered by any or all.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/text.md",
+            "title": "Text",
+            "description": "A line of text in a string column.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/textarea.md",
+            "title": "Textarea",
+            "description": "Long text, edited in a wide input.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "fields/url.md",
+            "title": "Url",
+            "description": "An absolute http(s) URL, shown as a link.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "files.md",
+            "title": "Files and images",
+            "description": "Uploads checked by content, private storage and serving.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "forms.md",
+            "title": "Forms",
+            "description": "Conditions, dependent choices, repeaters, inline editing and optimistic locking.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "getting-started.md",
+            "title": "Getting started",
+            "description": "Install the package, wire authentication, declare a first resource and open the admin.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "index.md",
+            "title": "Kinetis Vector",
+            "description": "What Vector is: resources over your entities that give an admin API, an admin UI and MCP tools from one definition, and where to start.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "jobs.md",
+            "title": "Background jobs",
+            "description": "Queued actions, large and Excel exports and imports: requirements, the queue they go to, delivery and stalled jobs.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "languages.md",
+            "title": "Languages",
+            "description": "The shipped languages, the languages on offer, translating your labels and overriding the UI's messages.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "limits.md",
+            "title": "Limits and guarantees",
+            "description": "Bounds, guarantees and known limits.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "lists.md",
+            "title": "Lists",
+            "description": "Search, sort, filters and \"any of\" groups, grouping, summaries, columns, saved views, bulk operations, inline edits, export and import.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "mcp.md",
+            "title": "MCP tools",
+            "description": "The admin's services as Model Context Protocol tools for AI agents.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "queues.md",
+            "title": "Queue dashboard",
+            "description": "The queue dashboard: queue sizes, failed jobs to browse, retry, forget and prune, clearing queues, and throughput, failure and duration metrics.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "records.md",
+            "title": "Records",
+            "description": "The record page, forms, related records, a record's audit and revert, the trash and actions.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "releasing.md",
+            "title": "Releasing",
+            "description": "Independent versions in packages.manifest.json, bumped with scripts/bump.mjs and released on merge to the mirrors and npm; the monorepo tags and the docs catalogue; one-time setup and recovery.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "resources.md",
+            "title": "Resources",
+            "description": "The resource class: attribute, derived or declared fields, definition methods, request-time hooks, badges and global search.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "rest-api.md",
+            "title": "REST API",
+            "description": "Every route, envelope, wire value, the list grammar and errors.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "settings.md",
+            "title": "Settings",
+            "description": "Settings groups edited in the admin, and the built-in Branding, Languages and Background jobs groups.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "testing.md",
+            "title": "Testing your admin",
+            "description": "Driving the REST API from the application's own test suite.",
+            "package": "kinetis/vector"
+        },
+        {
+            "path": "using-the-admin.md",
+            "title": "Using the admin",
+            "description": "Signing in, navigation, badges, the dashboard, global search, notifications, jobs, settings and impersonation.",
+            "package": "kinetis/vector"
+        }
+    ]
+}
