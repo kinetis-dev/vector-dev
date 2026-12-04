@@ -383,8 +383,9 @@ pull requests, each for the paths it covers:
   nothing of that package; `pnpm lint`, `pnpm typecheck`, `pnpm test`,
   `pnpm test:scripts`, and `pnpm generate:hosted` followed by
   `node scripts/check-vector-ui-pack.mjs --packed`, which fails unless
-  npm would pack `vector-bundle.json` and every file it lists; the
-  strict build of this manual; and the published demo on its own: `git
+  npm would pack `vector-bundle.json` and every file it lists;
+  `node scripts/validate-docs-catalogue.mjs` and the strict build of
+  this manual; and the published demo on its own: `git
   archive` of `demo/` (the tree its mirror is split to, less what
   `demo/.gitattributes` export-ignores) extracted outside the checkout,
   its `composer.json` validated, installed without a lock with this
@@ -420,6 +421,13 @@ pull requests, each for the paths it covers:
 
 `deploy-docs.yml` publishes this manual to `kinetis.dev/vector/docs/`
 when `docs/` changes on `main`.
+
+Adding, removing, moving or retitling a page under `docs/` changes its
+entry in `docs/_extra/catalogue.json` in the same pull request: its
+path, title, a one-line description and the package that owns it.
+`node scripts/validate-docs-catalogue.mjs` fails until they agree; the
+rules are in
+[Monorepo tags and the docs catalogue](releasing.md#monorepo-tags-and-the-docs-catalogue).
 
 `release.yml` publishes from `main` only after its gate,
 `scripts/release-gate.mjs`, has seen every workflow above pass on the

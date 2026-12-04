@@ -26,8 +26,10 @@ means adding its mirror to `MIRRORS` in the same pull request.
 version and is the one place it is decided. A product is bumped in the
 pull request that changes it, and merging that pull request to `main`
 releases it: `.github/workflows/release.yml` publishes every version the
-manifest names that is not out yet. The `vector-dev` repository itself is
-never tagged; the only tag a release makes is `vX.Y.Z` on a mirror.
+manifest names that is not out yet. A release tags `vX.Y.Z` on the
+product's mirror, and `<key>/vX.Y.Z` on the `vector-dev` repository
+itself at the released commit
+([Monorepo tags and the docs catalogue](#monorepo-tags-and-the-docs-catalogue)).
 Every rule is in `scripts/version-policy.mjs`,
 `scripts/validate-versions.mjs`, `scripts/bump.mjs` and
 `scripts/release.mjs`, tested by `pnpm test:scripts`.
@@ -199,8 +201,8 @@ Each push to `main` runs the release:
 |---|---|
 | Decide what this round publishes | Reads the manifest, `package.json`, every CHANGELOG and the UI pin at the pushed commit and checks them again. Asks each Composer product's mirror whether tag `v<version>` exists, and npm whether `@kinetis/vector-ui@<version>` exists. Puts each release's notes, its CHANGELOG section, on the run's summary page. |
 | Wait for every required workflow on this commit | Only when the round publishes something, and never on a rehearsal. Runs `scripts/release-gate.mjs`, which polls this commit's push runs on `main` every 20 seconds for up to 90 minutes, and fails as soon as a required workflow ends in anything but success. |
-| Publish @kinetis/vector-ui | Only when `@kinetis/vector-ui`'s version is not on npm yet. Builds the hosted bundle into `packages/vector-ui/dist/static` with `scripts/build-hosted-bundle.mjs --version=X.Y.Z`, the package's version, then runs `npm publish --provenance --tag latest` from `packages/vector-ui`, in the `npm-release` environment. The package's `prepack` refuses a missing bundle or one built for another version. |
-| Split and push the mirror | One job per Composer product whose version is not on its mirror yet, one at a time in the manifest's order (`kinetis/vector` first, which `kinetis/vector-ai` requires, then `kinetis/vector-ai`, then `kinetis/vector-demo`, which requires both), and only after the npm job succeeded or had nothing to do. Splits the product's path and writes its mirror's `main` and its `vX.Y.Z` tag. One mirror's failure does not stop the next; re-run the failed job. |
+| Publish @kinetis/vector-ui | Only when `@kinetis/vector-ui`'s version is not on npm yet. Builds the hosted bundle into `packages/vector-ui/dist/static` with `scripts/build-hosted-bundle.mjs --version=X.Y.Z`, the package's version, then runs `npm publish --provenance --tag latest` from `packages/vector-ui`, in the `npm-release` environment. The package's `prepack` refuses a missing bundle or one built for another version. Then tags `vector-ui/vX.Y.Z` on `vector-dev` at the released commit, also when the version was already on npm. |
+| Split and push the mirror | One job per Composer product whose version is not on its mirror yet, one at a time in the manifest's order (`kinetis/vector` first, which `kinetis/vector-ai` requires, then `kinetis/vector-ai`, then `kinetis/vector-demo`, which requires both), and only after the npm job succeeded or had nothing to do. Splits the product's path and writes its mirror's `main` and its `vX.Y.Z` tag, then tags `<key>/vX.Y.Z` on `vector-dev` at the released commit, also when the mirror already held the release. One mirror's failure does not stop the next; re-run the failed job. |
 
 Nothing is published before the gate passes. The required workflows are
 `ci.yml`, `versions.yml`, `monorepo-validate.yml`, `semgrep.yml`,
@@ -252,8 +254,7 @@ look at. The plan refuses to publish:
 
 Every npm release is `latest`: versions have no prerelease form, so no
 dist-tag needs moving by hand. No
-GitHub Release is created: `vector-dev` has no tags to attach one to.
-The notes live in the CHANGELOGs, which ship with both packages, and on
+GitHub Release is created. The notes live in the CHANGELOGs, which ship with both packages, and on
 the run's summary page.
 
 ### Rehearsing
@@ -266,7 +267,9 @@ request can be rehearsed before it merges. The rehearsal:
 - builds the bundle and runs `npm pack --dry-run` and `npm publish
   --dry-run`;
 - then splits each package it would publish, reads its mirror, and says
-  what it would write there.
+  what it would write there;
+- reads the monorepo tag of each product it would publish, and says
+  which one it would push.
 
 It writes nothing. Two refusals of a real run are reported instead of
 failing the rehearsal, so a branch can be rehearsed before it merges:
@@ -291,6 +294,70 @@ so `main` only ever fast-forwards. The tag `vX.Y.Z` points at that same
 S. The hosted bundle is not in the mirrors: it ships in
 `@kinetis/vector-ui`, which `vector:install-ui` downloads.
 
+### Monorepo tags and the docs catalogue
+
+Each release also tags `kinetis-dev/vector-dev` itself, with a
+lightweight tag `<key>/vX.Y.Z`. `<key>` is the product's key in
+`packages.manifest.json`, its package name without the vendor:
+`vector/v1.0.0`, `vector-ai/v1.0.0`, `vector-demo/v1.0.0`, and
+`vector-ui/v1.0.0` for the npm package. The tag points at the released
+monorepo commit, the one the split was made from, not at the split.
+
+The tags let the Kinetis documentation server serve these docs as they
+stood for the version an application installed. It reads `docs/` at the
+installed package's tag, reads the catalogue at the tag of the package
+that owns each page, and falls back to `main` when a tag is missing.
+
+A tag follows the same rule as a mirror's tag. A tag already at the
+released commit is left alone. A tag at any other commit fails the job,
+and a person decides which commit stands. A missing tag is pushed with
+`RELEASE_DEPLOY_TOKEN`; the workflow's own token stays read-only.
+
+- The mirror job tags its product after writing the mirror. It does so
+  also when the mirror already held the release, so a re-run finishes a
+  tag an earlier attempt missed.
+- The npm job tags `vector-ui/vX.Y.Z` after publishing, also when the
+  version was already on npm.
+
+A failed tag push is repaired by re-running the failed jobs of the same
+workflow run, not by a later push to `main`: that push's plan finds the
+version published and runs no job for it. A tag push starts no workflow,
+since every workflow here runs on pushes to branches only.
+
+`docs/_extra/catalogue.json` lists every page under `docs/`:
+
+```json
+{
+    "version": 1,
+    "pages": [
+        {
+            "path": "ai/setup.md",
+            "title": "Setup",
+            "description": "Installing kinetis/vector-ai, the VECTOR_AI_* configuration, the AI settings and sealed provider keys.",
+            "package": "kinetis/vector-ai"
+        }
+    ]
+}
+```
+
+- `path` is the page's file, relative to `docs/`.
+- `title` is the page's first heading.
+- `description` is one line saying what the page covers.
+- `package` is the Composer package that owns the page, whose tag the
+  page is read at: `kinetis/vector-ai` for `ai.md` and `ai/`,
+  `kinetis/vector-demo` for `demo.md`, and `kinetis/vector` for every
+  other page. `@kinetis/vector-ui` owns none: an application gets the UI
+  release `kinetis/vector` pins (`resources/ui.json`), so the installed
+  `kinetis/vector` decides it, and the UI pages belong to that package.
+
+`scripts/validate-docs-catalogue.mjs`, run by CI's docs job, fails when a
+page is missing from the catalogue, an entry names a file that does not
+exist, a path is listed twice, a field is empty, a title is not the
+page's first heading, `version` is not `1`, or `package` is not a
+Composer product in `packages.manifest.json`.
+Sphinx copies `docs/_extra/` to the site root unchanged
+(`html_extra_path`), so the catalogue is published beside `llms.txt`.
+
 ## One-time setup
 
 **GitHub (`kinetis-dev/vector-dev`).**
@@ -304,10 +371,11 @@ S. The hosted bundle is not in the mirrors: it ships in
 - The repository secret `RELEASE_DEPLOY_TOKEN` is one fine-grained
   personal access token with *Contents: read and write* on the mirrors,
   `kinetis-dev/vector`, `kinetis-dev/vector-ai` and
-  `kinetis-dev/vector-demo`, and nothing else. The workflow hands it, through a credential helper that is
+  `kinetis-dev/vector-demo`, and on `kinetis-dev/vector-dev` itself for
+  the monorepo tags, and nothing else. The workflow hands it, through a credential helper that is
   removed afterwards, as the password for the username `x-access-token`.
-  Only two operations get it: the plan's read of the mirrors' tags, and
-  the writes to the mirrors.
+  Only three operations get it: the plan's read of the mirrors' tags,
+  the writes to the mirrors, and the monorepo tag pushes.
 - An environment named `npm-release`, under *Settings → Environments*,
   with *Deployment branches and tags* limited to the branch `main`.
 
@@ -374,6 +442,14 @@ before writing.
   the release's failed jobs; the gate counts the re-run's success.
 - **npm** is skipped when the version is already published. If the
   npm job failed, the mirror jobs did not run; re-run the failed jobs.
+- **A monorepo tag** push that failed fails its job, after the mirror
+  write or the npm publish it follows. Re-run the failed jobs of the
+  same workflow run: the mirror job finds the mirror done, the npm job
+  finds the version on npm, and each pushes the missing tag. A later
+  push to `main` does not repair it, and neither does *Re-run all jobs*:
+  both plan again, find the version published and run no job for it. A
+  tag at another commit fails the job on every attempt until a person
+  removes or moves it.
 - **A release shown as cancelled while pending** was replaced by a newer
   queued run before it started. Nothing is lost while the manifest
   still states that version, because the next run publishes it. If a
