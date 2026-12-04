@@ -10,7 +10,13 @@ name: Release
 # (@kinetis/vector-ui). Each versions
 # independently, bumped in its pull request with scripts/bump.mjs and
 # held to the policy by versions.yml; a push that publishes nothing is a
-# successful no-op. This repository itself gets no tags. npm goes first:
+# successful no-op. Each release also tags this repository, lightweight,
+# at the source commit: <manifest key>/v<version> (vector/v1.0.0,
+# vector-ui/v1.0.0), pushed with the deploy credential, so the docs can be
+# read as they stood for that release; the job token stays read-only. A
+# failed tag push is repaired by re-running the failed job of the same
+# run, not by a later push to main, whose plan finds the version already
+# published and runs no job for it. npm goes first:
 # kinetis/vector pins the
 # @kinetis/vector-ui release it expects (packages/vector/resources/ui.json),
 # whose package carries the hosted admin bundle, and the mirror is written
@@ -116,6 +122,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.source }}
+          # As in npm-publish: the monorepo tag rehearsal reads the history
+          # between the source and origin's main.
+          fetch-depth: 0
           persist-credentials: false
 
       # pnpm's version comes from package.json's packageManager field.
@@ -145,6 +154,12 @@ jobs:
         run: |
           npm pack --dry-run
           npm publish --dry-run --tag latest --provenance=false --access public
+
+      - name: What the monorepo tag would be
+        env:
+          VERSION: ${{ needs.plan.outputs.ui_version }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+        run: node scripts/release.mjs monorepo-tag --product=vector-ui --version="$VERSION" --source="$SOURCE" --dry-run=true
 
   gate:
     name: Wait for every required workflow on this commit
@@ -204,6 +219,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.source }}
+          # The monorepo tag step checks that origin's main contains the
+          # source, which needs the history between them.
+          fetch-depth: 0
           persist-credentials: false
 
       # pnpm's version comes from package.json's packageManager field.
@@ -253,6 +271,19 @@ jobs:
         # exists. Every release is `latest`: versions are plain X.Y.Z,
         # with no prereleases to keep off it.
         run: npm publish --tag latest --provenance --access public
+
+      - name: Tag the monorepo (vector-ui/v<version> at the source)
+        # Also when the version was already on npm: a re-run of this job
+        # after a publish that succeeded and a tag push that failed lands
+        # here, and finishes the tag. A tag already at the source is a
+        # no-op; one anywhere else fails the job.
+        env:
+          VERSION: ${{ needs.plan.outputs.ui_version }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          # The same token as the mirror pushes; it needs Contents: read
+          # and write on this repository too (docs/releasing.md).
+          RELEASE_DEPLOY_TOKEN: ${{ secrets.RELEASE_DEPLOY_TOKEN }}
+        run: node scripts/release.mjs monorepo-tag --product=vector-ui --version="$VERSION" --source="$SOURCE"
 
   mirror:
     name: Split and push the mirror (${{ matrix.product }} ${{ matrix.version }})
@@ -305,9 +336,11 @@ jobs:
           PRODUCT: ${{ matrix.product }}
         run: node scripts/release.mjs split --source="$SOURCE" --product="$PRODUCT"
 
-      - name: Push the mirror's main and tag
-        # The only step that writes with the deploy credential. On a dry
-        # run it reads the mirror and says what it would push, without the
+      - name: Push the mirror's main and tag, and tag the monorepo
+        # Writes with the deploy credential: the mirror, then
+        # <product>/v<version> on this repository at the source, which it
+        # ensures even when the mirror already holds the release. On a dry
+        # run it reads both and says what it would push, without the
         # credential.
         env:
           PRODUCT: ${{ matrix.product }}
@@ -316,7 +349,8 @@ jobs:
           SPLIT: ${{ steps.split.outputs.split }}
           DRY_RUN: ${{ needs.plan.outputs.dry_run }}
           # One fine-grained token with Contents: read and write on every
-          # mirror (docs/releasing.md, "One-time setup").
+          # mirror and on this repository (docs/releasing.md, "One-time
+          # setup").
           RELEASE_DEPLOY_TOKEN: ${{ needs.plan.outputs.dry_run != 'true' && secrets.RELEASE_DEPLOY_TOKEN || '' }}
         run: >-
           node scripts/release.mjs publish-mirror --product="$PRODUCT" --version="$VERSION" --source="$SOURCE"

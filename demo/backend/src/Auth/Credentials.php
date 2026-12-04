@@ -28,7 +28,7 @@ final readonly class Credentials
             ->first();
 
         if ($user === null) {
-            password_verify($password, self::NOBODY);
+            password_verify($password, self::NOBODY); // @phpstan-ignore function.resultUnused (spent for its time, not its result)
 
             return null;
         }

@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import {
-    MIRRORS, changelogSection, mirrorOf, npmPublished, npmPublishedVersions, plan, planOutputs, productPlan, publicationPlan, publishMirror, split,
+    MIRRORS, MONOREPO, changelogSection, ensureMonorepoTag, mirrorOf, monorepoTag, monorepoTagPlan, npmPublished, npmPublishedVersions, plan, planOutputs, productPlan,
+    publicationPlan, publishMirror, split,
 } from './release.mjs'
 
 const changelog = `# Changelog
@@ -151,6 +152,20 @@ test('mirror plan: the tag is S; a tag at S is done, a tag anywhere else is refu
     assert.throws(() => publicationPlan({ ...base, remote: { main: S, tag: OLD } }), /points at c{40}, not this release's split a{40}/)
 })
 
+test('monorepo tag: <manifest key>/v<version> on vector-dev itself', () => {
+    assert.equal(MONOREPO, 'https://github.com/kinetis-dev/vector-dev.git')
+    assert.equal(monorepoTag('vector', '1.0.0'), 'vector/v1.0.0')
+    assert.equal(monorepoTag('vector-ui', '1.0.0'), 'vector-ui/v1.0.0')
+    assert.equal(monorepoTag('vector-demo', '0.1.2'), 'vector-demo/v0.1.2')
+})
+
+test('monorepo tag plan: missing is pushed, at the source is done, anywhere else is refused', () => {
+    const tag = 'vector/v0.9.0'
+    assert.deepEqual(monorepoTagPlan({ tag, source: S, remote: null }), { push: true, notices: [] })
+    assert.deepEqual(monorepoTagPlan({ tag, source: S, remote: S }), { push: false, notices: [`The monorepo's tag vector/v0.9.0 is already at ${S}.`] })
+    assert.throws(() => monorepoTagPlan({ tag, source: S, remote: OLD }), /The monorepo's tag vector\/v0\.9\.0 points at c{40}, not this release's source a{40}/)
+})
+
 const hasGit = spawnSync('git', ['--version']).status === 0
 const run = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 
@@ -177,10 +192,13 @@ test('the mirror push, end to end on scratch repositories', { skip: !hasGit && '
     try {
         const repo = path.join(scratch, 'vector-dev')
         const mirror = path.join(scratch, 'mirror.git')
+        // stands in for kinetis-dev/vector-dev, the remote the monorepo tags go to
+        const monorepo = path.join(scratch, 'monorepo.git')
         mkdirSync(path.join(repo, 'packages/vector/src'), { recursive: true })
         mkdirSync(path.join(repo, 'packages/vector/resources'), { recursive: true })
         run(scratch, 'init', '--quiet', '--initial-branch=main', repo)
         run(scratch, 'init', '--quiet', '--bare', mirror)
+        run(scratch, 'init', '--quiet', '--bare', monorepo)
         run(repo, 'config', 'user.name', 'Test')
         run(repo, 'config', 'user.email', 'test@example.com')
         writeFileSync(path.join(repo, 'packages/vector/src/A.php'), '<?php\n')
@@ -201,31 +219,53 @@ test('the mirror push, end to end on scratch repositories', { skip: !hasGit && '
 
         // A rehearsal says what it would push, and writes nothing.
         const rehearsed = []
-        publishMirror(repo, { version: '0.9.0', source, split: s, mirror, dryRun: true, log: line => rehearsed.push(line) })
-        assert.match(rehearsed.join('\n'), /Dry run: would run git push --atomic/)
+        publishMirror(repo, { monorepo, version: '0.9.0', source, split: s, mirror, dryRun: true, log: line => rehearsed.push(line) })
+        assert.match(rehearsed.join('\n'), /Dry run: would run git push --atomic[\s\S]*Dry run: would run git push \S+monorepo\.git [0-9a-f]{40}:refs\/tags\/vector\/v0\.9\.0/)
         assert.equal(run(mirror, 'for-each-ref'), '', 'a rehearsal writes nothing')
+        assert.equal(run(monorepo, 'for-each-ref'), '', 'nor tags the monorepo')
 
         // A real run: main and the tag both at S, without asking npm for the pinned UI.
-        assert.deepEqual(publishMirror(repo, { version: '0.9.0', source, split: s, mirror, log }), { main: true, tag: true, notices: [] })
+        assert.deepEqual(publishMirror(repo, { monorepo, version: '0.9.0', source, split: s, mirror, log }), { main: true, tag: true, notices: [] })
         assert.equal(run(mirror, 'rev-parse', 'refs/heads/main'), s)
         assert.equal(run(mirror, 'rev-parse', 'refs/tags/v0.9.0'), s)
-        assert.deepEqual(publishMirror(repo, { version: '0.9.0', source, split: s, mirror, log }), { main: false, tag: false, notices: [
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector/v0.9.0'), source, 'the monorepo tag is the source commit, not the split')
+        assert.equal(run(monorepo, 'cat-file', '-t', 'refs/tags/vector/v0.9.0'), 'commit', 'a lightweight tag')
+        assert.deepEqual(publishMirror(repo, { monorepo, version: '0.9.0', source, split: s, mirror, log }), { main: false, tag: false, notices: [
             `The mirror's main is already ${s}.`,
             `The mirror's tag is already this release's split ${s}.`,
         ] }, 'a rerun is a no-op')
-        assert.deepEqual(run(repo, 'tag', '--list'), '', 'the monorepo gets no tag')
+        assert.deepEqual(run(repo, 'tag', '--list'), '', 'the local clone gets no tag; only the monorepo remote does')
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector/v0.9.0'), source, 'a rerun leaves the monorepo tag as it is')
+
+        // A monorepo tag push that failed after the mirror push: the mirror
+        // already holds the release, and a rerun still pushes the tag.
+        run(monorepo, 'tag', '-d', 'vector/v0.9.0')
+        const repaired = []
+        assert.equal(publishMirror(repo, { monorepo, version: '0.9.0', source, split: s, mirror, log: line => repaired.push(line) }).main, false)
+        assert.match(repaired.join('\n'), /The mirror already holds v0\.9\.0; nothing to push\.[\s\S]*Pushed [0-9a-f]{40}:refs\/tags\/vector\/v0\.9\.0/)
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector/v0.9.0'), source)
+
+        // A monorepo tag at any other commit is refused, loudly, even when the mirror is done.
+        run(repo, 'commit', '--quiet', '--allow-empty', '-m', 'Elsewhere')
+        const elsewhere = run(repo, 'rev-parse', 'HEAD')
+        run(monorepo, 'fetch', '--quiet', repo, 'main')
+        run(monorepo, 'tag', '--force', 'vector/v0.9.0', elsewhere)
+        assert.throws(() => publishMirror(repo, { monorepo, version: '0.9.0', source, split: s, mirror, log }), /The monorepo's tag vector\/v0\.9\.0 points at [0-9a-f]{40}, not this release's source/)
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector/v0.9.0'), elsewhere, 'and left for a person to decide')
+        run(monorepo, 'tag', '--force', 'vector/v0.9.0', source)
+        run(repo, 'reset', '--quiet', '--hard', source)
 
         // Any other commit under the tag is refused.
         writeFileSync(path.join(repo, 'packages/vector/src/A.php'), '<?php // changed\n')
         run(repo, 'add', '.')
         run(repo, 'commit', '--quiet', '-m', 'Changed source')
         run(repo, 'push', '--quiet', '--force', mirror, `${split(repo, run(repo, 'rev-parse', 'HEAD'))}:refs/tags/v0.9.0`)
-        assert.throws(() => publishMirror(repo, { version: '0.9.0', source, split: s, mirror, log }), /not this release's split/)
+        assert.throws(() => publishMirror(repo, { monorepo, version: '0.9.0', source, split: s, mirror, log }), /not this release's split/)
         run(repo, 'push', '--quiet', '--force', mirror, `${s}:refs/tags/v0.9.0`)
         run(repo, 'reset', '--quiet', '--hard', 'HEAD^')
 
         // The version must be the one the manifest at the source states.
-        assert.throws(() => publishMirror(repo, { version: '0.9.1', source, split: s, mirror, log }), /the manifest at [0-9a-f]{40} states kinetis\/vector 0\.9\.0, not 0\.9\.1; refusing to write the mirror/)
+        assert.throws(() => publishMirror(repo, { monorepo, version: '0.9.1', source, split: s, mirror, log }), /the manifest at [0-9a-f]{40} states kinetis\/vector 0\.9\.0, not 0\.9\.1; refusing to write the mirror/)
 
         // A source origin's main no longer contains (main force-pushed past it) stops a write.
         writeFileSync(path.join(repo, 'packages/vector/src/B.php'), '<?php\n')
@@ -236,23 +276,24 @@ test('the mirror push, end to end on scratch repositories', { skip: !hasGit && '
         const later = run(repo, 'rev-parse', 'HEAD')
         const s2 = split(repo, later)
         run(repo, 'reset', '--quiet', '--hard', source)
-        assert.throws(() => publishMirror(repo, { version: '0.9.1', source: later, split: s2, mirror, log }), /origin's main \([0-9a-f]{40}\) no longer contains [0-9a-f]{40}; refusing to write the mirror/)
+        assert.throws(() => publishMirror(repo, { monorepo, version: '0.9.1', source: later, split: s2, mirror, log }), /origin's main \([0-9a-f]{40}\) no longer contains [0-9a-f]{40}; refusing to write the mirror/)
         // A rehearsal says so instead, and writes nothing.
         const said = []
-        publishMirror(repo, { version: '0.9.1', source: later, split: s2, mirror, dryRun: true, log: line => said.push(line) })
+        publishMirror(repo, { monorepo, version: '0.9.1', source: later, split: s2, mirror, dryRun: true, log: line => said.push(line) })
         assert.match(said.join('\n'), /no longer contains[\s\S]*a real run would refuse[\s\S]*Dry run: would run git push --atomic --force-with-lease=refs\/heads\/main:/)
         assert.equal(run(mirror, 'rev-parse', 'refs/heads/main'), s)
         run(repo, 'reset', '--quiet', '--hard', later)
 
         // A later release fast-forwards main.
-        publishMirror(repo, { version: '0.9.1', source: later, split: s2, mirror, log })
+        publishMirror(repo, { monorepo, version: '0.9.1', source: later, split: s2, mirror, log })
         assert.equal(run(mirror, 'rev-parse', 'refs/heads/main'), s2)
         assert.equal(run(mirror, 'rev-parse', 'refs/heads/main^'), s)
         assert.equal(run(mirror, 'rev-parse', 'refs/tags/v0.9.1'), s2)
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector/v0.9.1'), later)
 
         // Rerunning the older release, with main moved on to a newer version, still
         // passes the source guard and leaves main where it is.
-        assert.equal(publishMirror(repo, { version: '0.9.0', source, split: s, mirror, log }).main, false)
+        assert.equal(publishMirror(repo, { monorepo, version: '0.9.0', source, split: s, mirror, log }).main, false)
         assert.equal(run(mirror, 'rev-parse', 'refs/heads/main'), s2)
 
         // Another product: the split of its own path, onto its own mirror, guarded by its own version.
@@ -266,10 +307,58 @@ test('the mirror push, end to end on scratch repositories', { skip: !hasGit && '
         const third = run(repo, 'rev-parse', 'HEAD')
         const q = split(repo, third, 'packages/vector-addon')
         assert.equal(run(repo, 'ls-tree', '-r', '--name-only', q), 'src/Q.php', 'only its own path is in its split')
-        assert.throws(() => publishMirror(repo, { version: '0.2.0', source: third, split: q, product: 'vector-addon', mirror: addonMirror, log }), /states kinetis\/vector-addon 0\.1\.0, not 0\.2\.0; refusing to write the mirror/)
-        publishMirror(repo, { version: '0.1.0', source: third, split: q, product: 'vector-addon', mirror: addonMirror, log })
+        assert.throws(() => publishMirror(repo, { monorepo, version: '0.2.0', source: third, split: q, product: 'vector-addon', mirror: addonMirror, log }), /states kinetis\/vector-addon 0\.1\.0, not 0\.2\.0; refusing to write the mirror/)
+        publishMirror(repo, { monorepo, version: '0.1.0', source: third, split: q, product: 'vector-addon', mirror: addonMirror, log })
         assert.equal(run(addonMirror, 'rev-parse', 'refs/tags/v0.1.0'), q)
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector-addon/v0.1.0'), third, 'its own key names its monorepo tag')
         assert.equal(run(mirror, 'rev-parse', 'refs/heads/main'), s2, "vector's mirror is untouched")
+    } finally {
+        rmSync(scratch, { recursive: true, force: true })
+    }
+})
+
+test('the monorepo tag of the npm product, end to end on scratch repositories', { skip: !hasGit && 'git is not installed' }, () => {
+    const scratch = mkdtempSync(path.join(tmpdir(), 'vector-release-tag-'))
+
+    try {
+        const repo = path.join(scratch, 'vector-dev')
+        const monorepo = path.join(scratch, 'monorepo.git')
+        run(scratch, 'init', '--quiet', '--initial-branch=main', repo)
+        run(scratch, 'init', '--quiet', '--bare', monorepo)
+        run(repo, 'config', 'user.name', 'Test')
+        run(repo, 'config', 'user.email', 'test@example.com')
+        writeFileSync(path.join(repo, 'packages.manifest.json'), manifest('0.9.0', '0.9.3'))
+        run(repo, 'add', '.')
+        run(repo, 'commit', '--quiet', '-m', 'First')
+        run(repo, 'remote', 'add', 'origin', repo)
+        const source = run(repo, 'rev-parse', 'HEAD')
+        const log = () => {}
+        const ui = { product: 'vector-ui', version: '0.9.3', source, monorepo, log }
+
+        // A rehearsal writes nothing.
+        const said = []
+        assert.deepEqual(ensureMonorepoTag(repo, { ...ui, dryRun: true, log: line => said.push(line) }), { push: true, notices: [] })
+        assert.match(said.join('\n'), /Dry run: would run git push \S+ [0-9a-f]{40}:refs\/tags\/vector-ui\/v0\.9\.3/)
+        assert.equal(run(monorepo, 'for-each-ref'), '')
+
+        // Missing: pushed, at the source.
+        assert.deepEqual(ensureMonorepoTag(repo, ui), { push: true, notices: [] })
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector-ui/v0.9.3'), source)
+
+        // At the source: a no-op, which is what the npm job meets after "already on npm".
+        assert.deepEqual(ensureMonorepoTag(repo, ui), { push: false, notices: [`The monorepo's tag vector-ui/v0.9.3 is already at ${source}.`] })
+
+        // Anywhere else: refused, and left alone.
+        run(repo, 'commit', '--quiet', '--allow-empty', '-m', 'Second')
+        const second = run(repo, 'rev-parse', 'HEAD')
+        run(monorepo, 'fetch', '--quiet', repo, 'main')
+        run(monorepo, 'tag', '--force', 'vector-ui/v0.9.3', second)
+        assert.throws(() => ensureMonorepoTag(repo, ui), /The monorepo's tag vector-ui\/v0\.9\.3 points at [0-9a-f]{40}, not this release's source/)
+        assert.equal(run(monorepo, 'rev-parse', 'refs/tags/vector-ui/v0.9.3'), second)
+
+        // Only for the version the manifest at the source states.
+        assert.throws(() => ensureMonorepoTag(repo, { ...ui, version: '0.9.4' }), /states @kinetis\/vector-ui 0\.9\.3, not 0\.9\.4; refusing to tag the monorepo/)
+        assert.equal(run(monorepo, 'for-each-ref', '--format=%(refname)', 'refs/tags/vector-ui/'), 'refs/tags/vector-ui/v0.9.3')
     } finally {
         rmSync(scratch, { recursive: true, force: true })
     }

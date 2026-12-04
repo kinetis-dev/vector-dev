@@ -288,4 +288,8 @@ application code.
 - After the release, confirm each published product: the `v<version>`
   tag on its mirror (`kinetis-dev/vector`, `kinetis-dev/vector-ai`,
   `kinetis-dev/vector-demo`), and `@kinetis/vector-ui`'s version on
-  npm.
+  npm. Confirm too that `kinetis-dev/vector-dev` carries the
+  `<key>/v<version>` tag of each released product (`vector`,
+  `vector-ai`, `vector-demo`, `vector-ui`) at the released commit; a
+  missing one is repaired by re-running the failed jobs of the same
+  release run (`docs/releasing.md`, "Recovery").

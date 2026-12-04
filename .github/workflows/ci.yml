@@ -70,6 +70,8 @@ jobs:
               - '.github/workflows/ci.yml'
             docs:
               - 'docs/**'
+              - 'scripts/validate-docs-catalogue.mjs'
+              - 'packages.manifest.json'
               - '.github/workflows/ci.yml'
             demo:
               - 'demo/**'
@@ -529,6 +531,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+
+      - name: Check the docs catalogue
+        # docs/_extra/catalogue.json lists every page exactly once, each
+        # owned by a Composer product (docs/releasing.md); its tests run
+        # with the other script tests in the node job.
+        run: node scripts/validate-docs-catalogue.mjs
 
       - name: Build Sphinx docs
         run: |

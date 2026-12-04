@@ -104,4 +104,4 @@ from first install to the reference.
 
 - [Working on Vector](https://kinetis.dev/vector/docs/contributing.html): The monorepo layout, the test suites, static analysis, mutation testing and continuous integration.
 - [AI coding agents](https://kinetis.dev/vector/docs/coding-agents.html): Working on this repository with an AI coding agent through Orbitron: session setup, client configuration and diagnostics.
-- [Releasing](https://kinetis.dev/vector/docs/releasing.html): Independent versions in packages.manifest.json, bumped in the pull request with scripts/bump.mjs and checked by versions.yml; release on merge to main to the mirrors kinetis-dev/vector and kinetis-dev/vector-ai and npm; the mirror's history rule, one-time setup and recovery.
+- [Releasing](https://kinetis.dev/vector/docs/releasing.html): Independent versions in packages.manifest.json, bumped in the pull request with scripts/bump.mjs and checked by versions.yml; release on merge to main to the mirrors kinetis-dev/vector and kinetis-dev/vector-ai and npm; the mirror's history rule, the monorepo tags and the docs catalogue, one-time setup and recovery.
