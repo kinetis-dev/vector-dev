@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-05
+
+### Changed
+
+- Ships with the `kinetis/vector` patch release that tidies the job store and the rich-text field compile.
+
 ## [1.0.1] - 2026-12-04
 
 ### Changed

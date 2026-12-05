@@ -175,6 +175,5 @@ for every code.
 
 - {doc}`contributing`: the tests and checks a change must pass.
 - {doc}`demo`: the stack the agent works in.
-- [Vector for coding agents](inv:kinetis:std:doc#vector):
-  what an agent working on an application that installs Vector reads,
-  as `kinetis://docs/vector` from the Kinetis documentation.
+- {doc}`Vector for coding agents <index>`: what an agent working on an
+  application that installs Vector reads.
