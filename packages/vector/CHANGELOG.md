@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-05
+
+### Changed
+
+- Internal tidying from static analysis: the job store names its timestamp format once, and the rich-text field compile checks its features in a helper of their own. No behavior changes.
+
 ## [1.0.0] - 2026-12-02
 
 ### Changed
