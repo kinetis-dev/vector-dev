@@ -2290,20 +2290,7 @@ final class ResourceCompiler
             throw ResourceCompileException::field($class, $name, 'is a rich-text field, which cannot be sorted or summarized');
         }
 
-        // a built-in feature, or the name of an extension the application binds (NodeSpec's grammar): a typo is refused here
-        foreach ($rich['features'] as $feature) {
-            if (!in_array($feature, Document::FEATURES, true) && preg_match('/^[a-z][A-Za-z0-9]*$/D', (string) $feature) !== 1) {
-                throw ResourceCompileException::field($class, $name, "allows \"{$feature}\", which is no rich-text feature and no extension name");
-            }
-        }
-
-        if (in_array('image', $rich['features'], true) && ($rich['imageField'] === null || !in_array($fields[$rich['imageField']]['type'] ?? null, ['file', 'image'], true))) {
-            throw ResourceCompileException::field($class, $name, 'allows images, which need imageField() naming a file or image field of the resource');
-        }
-
-        if (in_array('mention', $rich['features'], true) && ($rich['mentions'] === null || !in_array($fields[$rich['mentions']]['type'] ?? null, ['belongsTo', 'manyToMany'], true))) {
-            throw ResourceCompileException::field($class, $name, 'allows mentions, which need mentions() naming a belongsTo or manyToMany field of the resource');
-        }
+        self::checkRichTextFeatures($class, $name, $rich, $fields);
 
         if ($rich['textField'] !== null) {
             $text = $properties[$rich['textField']] ?? null;
@@ -2320,6 +2307,31 @@ final class ResourceCompiler
         }
 
         return $field;
+    }
+
+    /**
+     * A rich-text field's features: each one known, and the fields that
+     * images and mentions draw from named and of the right type.
+     *
+     * @param array<string, mixed> $rich
+     * @param array<string, array<string, mixed>> $fields
+     */
+    private static function checkRichTextFeatures(string $class, string $name, array $rich, array $fields): void
+    {
+        // a built-in feature, or the name of an extension the application binds (NodeSpec's grammar): a typo is refused here
+        foreach ($rich['features'] as $feature) {
+            if (!in_array($feature, Document::FEATURES, true) && preg_match('/^[a-z][A-Za-z0-9]*$/D', (string) $feature) !== 1) {
+                throw ResourceCompileException::field($class, $name, "allows \"{$feature}\", which is no rich-text feature and no extension name");
+            }
+        }
+
+        if (in_array('image', $rich['features'], true) && ($rich['imageField'] === null || !in_array($fields[$rich['imageField']]['type'] ?? null, ['file', 'image'], true))) {
+            throw ResourceCompileException::field($class, $name, 'allows images, which need imageField() naming a file or image field of the resource');
+        }
+
+        if (in_array('mention', $rich['features'], true) && ($rich['mentions'] === null || !in_array($fields[$rich['mentions']]['type'] ?? null, ['belongsTo', 'manyToMany'], true))) {
+            throw ResourceCompileException::field($class, $name, 'allows mentions, which need mentions() naming a belongsTo or manyToMany field of the resource');
+        }
     }
 
     /**

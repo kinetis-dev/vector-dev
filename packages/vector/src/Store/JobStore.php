@@ -33,6 +33,9 @@ final readonly class JobStore
      */
     public const int MAX_FILE_BYTES = 12 * 1024 * 1024 - 3;
 
+    /** How a timestamp is written to and compared in the jobs table: UTC, to the microsecond. */
+    private const string TIMESTAMP_FORMAT = 'Y-m-d H:i:s.u';
+
     public function __construct(private VectorDatabase $db) {}
 
     /**
@@ -173,7 +176,7 @@ final readonly class JobStore
 
         return $this->query()->table('vector_jobs')
             ->where('status', '=', self::RUNNING)
-            ->where('updated_at', '<', $cutoff->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u'))
+            ->where('updated_at', '<', $cutoff->setTimezone(new DateTimeZone('UTC'))->format(self::TIMESTAMP_FORMAT))
             ->update([
                 'status' => self::FAILED,
                 'failure' => "No progress was reported for {$minutes} minutes; the worker running this job stopped.",
@@ -193,7 +196,7 @@ final readonly class JobStore
             static fn (array $row): int => (int) $row['id'],
             $this->query()->table('vector_jobs')->select('id')
                 ->whereIn('status', [self::DONE, self::FAILED])
-                ->where('updated_at', '<', $before->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u'))
+                ->where('updated_at', '<', $before->setTimezone(new DateTimeZone('UTC'))->format(self::TIMESTAMP_FORMAT))
                 ->orderBy('updated_at', 'ASC')
                 ->limit($batch)
                 ->get(),
@@ -248,7 +251,7 @@ final readonly class JobStore
 
     public static function now(): string
     {
-        return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(self::TIMESTAMP_FORMAT);
     }
 
     private static function iso(string $stored): string
