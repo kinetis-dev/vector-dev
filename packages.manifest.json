@@ -6,12 +6,12 @@
             "includes": [
                 "packages/vector-ui"
             ],
-            "version": "1.0.1"
+            "version": "1.1.0"
         },
         "vector-ui": {
             "name": "@kinetis/vector-ui",
             "path": "packages/vector-ui",
-            "version": "1.0.0"
+            "version": "1.0.1"
         },
         "vector-ai": {
             "name": "kinetis/vector-ai",
@@ -26,7 +26,7 @@
                 "packages/vector-ai",
                 "packages/vector-ui"
             ],
-            "version": "1.0.2"
+            "version": "1.1.0"
         }
     }
 }
