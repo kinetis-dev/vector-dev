@@ -440,6 +440,17 @@ final readonly class ResourceDescriptor
         return $this->data['primaryKey']['type'];
     }
 
+    /**
+     * The converter of an identifier the entity holds as a value object,
+     * whose key is the column value toDatabase() writes; null otherwise.
+     *
+     * @return class-string<\Kinetis\Orm\Converter<object>>|null
+     */
+    public function primaryKeyConverter(): ?string
+    {
+        return $this->data['primaryKey']['converter'] ?? null;
+    }
+
     public function titleField(): string
     {
         return $this->data['titleField'];

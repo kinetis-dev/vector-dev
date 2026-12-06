@@ -95,9 +95,9 @@ final readonly class RecordWriter
         $instance->afterCreate($entity, $context);
         $this->finishRepeaters($plans);
 
-        $id = $this->writer->read($entity, $resource->primaryKeyField());
+        $id = $this->writer->key($resource, $entity);
         // read back before anything is logged: a failed read leaves neither the log nor the audit entry
-        $record = $this->reader->written($resource, (string) $id);
+        $record = $this->reader->written($resource, $id);
         $this->log($resource, 'create', [$id]);
         $this->audit->record($resource->slug(), [(string) $id], 'create', self::auditable($resource, $record), (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
 
@@ -346,7 +346,7 @@ final readonly class RecordWriter
         $property = self::rowsProperty($resource, $name);
 
         foreach (($owner === null ? null : $this->writer->read($owner, $property)) ?? [] as $entity) {
-            $existing[(string) $this->writer->read($entity, $child->primaryKeyField())] = $entity;
+            $existing[$this->writer->key($child, $entity)] = $entity;
         }
 
         // more stored than the repeater edits: refused before any of them is loaded as a record
@@ -618,7 +618,7 @@ final readonly class RecordWriter
         $updated = [];
 
         foreach ($plan['rows'] as $row) {
-            $id = (string) $this->writer->read($row['entity'], $child->primaryKeyField());
+            $id = $this->writer->key($child, $row['entity']);
 
             if ($row['id'] === null) {
                 $instance->afterCreate($row['entity'], $row['context']);
@@ -942,8 +942,6 @@ final readonly class RecordWriter
         $current = $this->reader->show($resource, $id);
         $entity = $this->load($resource, $id, [$relation]);
         $target = $this->reader->resource($field['relation']['resource']);
-        $key = $target->primaryKeyField();
-
         try {
             $named = $this->converter->convert($field, $ids);
         } catch (InputViolation $e) {
@@ -953,7 +951,7 @@ final readonly class RecordWriter
         /** @var list<object> $named */
         $existing = $this->writer->read($entity, $relation);
         $existing = self::listOf($existing);
-        $idOf = fn (object $e): string => (string) $this->writer->read($e, $key);
+        $idOf = fn (object $e): string => $this->writer->key($target, $e);
         $present = array_map($idOf, $existing);
         $list = $verb === 'attach'
             ? [...$existing, ...array_values(array_filter($named, static fn (object $e) => !in_array($idOf($e), $present, true)))]
@@ -1116,8 +1114,7 @@ final readonly class RecordWriter
             }
 
             $target = $this->reader->resource($field['relation']['resource']);
-            $key = $target->primaryKeyField();
-            $idsOf = fn (mixed $entities): array => array_map(fn (object $e): string => (string) $this->writer->read($e, $key), self::listOf($entities));
+            $idsOf = fn (mixed $entities): array => array_map(fn (object $e): string => $this->writer->key($target, $e), self::listOf($entities));
             $before = $idsOf($this->writer->read($entity, $name));
             $after = $idsOf($related);
             $added = array_values(array_diff($after, $before));
@@ -1135,7 +1132,7 @@ final readonly class RecordWriter
             ];
 
             foreach ($changes as [$id, $verb]) {
-                $record = $records[(string) $id] ?? [$key => $id];
+                $record = $records[(string) $id] ?? [$target->primaryKeyField() => $id];
                 $this->gate->authorize(
                     $this->user,
                     static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $verb === 'attach'
@@ -1420,7 +1417,7 @@ final readonly class RecordWriter
         }
 
         foreach ($query->get() as $entity) {
-            $loaded[(string) $this->writer->read($entity, $resource->primaryKeyField())] = $entity;
+            $loaded[$this->writer->key($resource, $entity)] = $entity;
         }
 
         $entities = [];

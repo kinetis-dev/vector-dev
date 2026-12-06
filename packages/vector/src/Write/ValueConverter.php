@@ -8,6 +8,7 @@ use BackedEnum;
 use DateTimeImmutable;
 use DateTimeZone;
 use Kinetis\Container\RequestScope;
+use Kinetis\Orm\Converter;
 use Kinetis\Orm\Date;
 use Kinetis\Orm\EntityManagerRegistry;
 use Kinetis\Validation\Constraint;
@@ -63,7 +64,7 @@ final readonly class ValueConverter
             throw new InputViolation(new Violation([], 'null_not_allowed', 'may not be null.'));
         }
 
-        return match ($field['type']) {
+        $value = match ($field['type']) {
             'belongsTo' => $this->related($field, $raw),
             'manyToMany' => $this->relatedList($field, $raw),
             'keyValue' => $this->keyValue($field, $raw),
@@ -77,6 +78,32 @@ final readonly class ValueConverter
             'password' => $this->password($field, $raw),
             default => $this->scalar($field, $raw),
         };
+
+        return isset($field['converter']) && $value !== null ? self::converted($field['converter'], $value) : $value;
+    }
+
+    /**
+     * The value object a converted property holds, built by its converter
+     * from the column value the input carries. A value the converter
+     * refuses is a violation of the input, not a failed write.
+     *
+     * @throws InputViolation
+     */
+    private static function converted(mixed $converter, mixed $value): object
+    {
+        if (!is_string($converter) || !is_a($converter, Converter::class, true)) {
+            throw new \LogicException('A converted field names no ' . Converter::class . '.');
+        }
+
+        if (!is_int($value) && !is_float($value) && !is_string($value) && !is_bool($value)) {
+            throw self::mismatch('a single value');
+        }
+
+        try {
+            return (new $converter())->fromDatabase($value);
+        } catch (Throwable) {
+            throw new InputViolation(new Violation([], 'invalid', 'is not a value this field accepts.'));
+        }
     }
 
     /**

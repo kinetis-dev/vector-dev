@@ -69,6 +69,23 @@ final class EntityWriter
         }
     }
 
+    /**
+     * The record's key as the read side spells it: the identifier's
+     * column value, through its converter's toDatabase() when the entity
+     * holds it as a value object.
+     */
+    public function key(ResourceDescriptor $resource, object $entity): string
+    {
+        $value = $this->read($entity, $resource->primaryKeyField());
+        $converter = $resource->primaryKeyConverter();
+
+        if (is_object($value) && $converter !== null) {
+            $value = (new $converter())->toDatabase($value);
+        }
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+
     public function read(object $entity, string $property): mixed
     {
         $properties = $this->propertiesOf($entity::class);

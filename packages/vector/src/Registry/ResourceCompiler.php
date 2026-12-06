@@ -513,6 +513,10 @@ final class ResourceCompiler
                 throw ResourceCompileException::field($class, $name, "names the flag \"{$key}\", which is not a bool property of {$entity['class']}; in columns mode every option key is one, or call json()");
             }
 
+            if ($property['converter'] !== null) {
+                throw ResourceCompileException::field($class, $name, "names the flag \"{$key}\", a value {$property['converter']} converts; a flag is a plain bool property");
+            }
+
             $flags[$key] = $property['column'];
             $declared = $reflection->getProperty($key);
 
@@ -763,6 +767,8 @@ final class ResourceCompiler
     public function __construct(MetadataRegistry $metadata, array $classes)
     {
         foreach ($metadata->toArray()['entities'] as $entity) {
+            // a converted property is administered as the scalar its column holds
+            $entity['properties'] = array_map(self::columnSide(...), $entity['properties']);
             $this->entities[$entity['class']] = $entity;
         }
 
@@ -1086,7 +1092,8 @@ final class ResourceCompiler
             'labelSingular' => $attribute->labelSingular ?? Field::labelFrom((new ReflectionClass($entity['class']))->getShortName()),
             'group' => $attribute->group,
             'icon' => $attribute->icon,
-            'primaryKey' => ['field' => $idField, 'column' => $columns[$idField], 'type' => $properties[$idField]['type']],
+            'primaryKey' => ['field' => $idField, 'column' => $columns[$idField], 'type' => $properties[$idField]['type']]
+                + ($properties[$idField]['converter'] === null ? [] : ['converter' => $properties[$idField]['converter']]),
             'titleField' => $title,
             'version' => $entity['version'],
             'versionColumn' => $entity['version'] === null ? null : $this->columnOf($entity, $entity['version']),
@@ -1238,6 +1245,15 @@ final class ResourceCompiler
             throw ResourceCompileException::field($class, $name, self::unknownType($property['type']));
         }
 
+        if ($property['type'] === 'converted') {
+            throw ResourceCompileException::field($class, $name, self::wideConverter($property));
+        }
+
+        // the input is the column's scalar; the writer hands the entity what the converter builds from it
+        if ($property['converter'] !== null) {
+            $array['converter'] = $property['converter'];
+        }
+
         if ($property['target'] !== null) {
             throw ResourceCompileException::field($class, $name, 'is a #[BelongsTo] property; declare it with BelongsTo::to()');
         }
@@ -1314,7 +1330,7 @@ final class ResourceCompiler
         if ($order !== null) {
             $property = array_values(array_filter($target['properties'], static fn (array $p): bool => $p['name'] === $order))[0] ?? null;
 
-            if ($property === null || $property['target'] !== null || $property['type'] !== 'int') {
+            if ($property === null || $property['target'] !== null || $property['type'] !== 'int' || $property['converter'] !== null) {
                 throw ResourceCompileException::field($class, $name, "orders its rows by \"{$order}\", which is not an int property of {$inverse['target']}");
             }
 
@@ -2497,6 +2513,10 @@ final class ResourceCompiler
             throw ResourceCompileException::resource($class, "derives a field for \"{$name}\", which " . self::unknownType($property['type']));
         }
 
+        if ($property['type'] === 'converted') {
+            throw ResourceCompileException::resource($class, "derives a field for \"{$name}\", which " . self::wideConverter($property));
+        }
+
         return match (true) {
             $name === $entity['version'] => null,
             $name === $entity['id'] => Id::make($name),
@@ -2504,6 +2524,43 @@ final class ResourceCompiler
             $property['type'] === 'json' => null,
             default => self::deriveColumn($name, $property),
         };
+    }
+
+    /**
+     * A converted property as its column holds it: the type is the one
+     * scalar its converter's toDatabase() declares, int, float, string or
+     * bool, which the admin edits and the converter turns into the value
+     * object on write. A converter declaring a wider return type keeps
+     * the type `converted`, which no field maps (wideConverter()).
+     *
+     * @param PropertyMapping $property
+     * @return PropertyMapping
+     */
+    private static function columnSide(array $property): array
+    {
+        if ($property['type'] !== 'converted' || $property['converter'] === null) {
+            return $property;
+        }
+
+        $declared = (new \ReflectionMethod($property['converter'], 'toDatabase'))->getReturnType();
+        $property['type'] = match ($declared instanceof \ReflectionNamedType && !$declared->allowsNull() ? $declared->getName() : null) {
+            'int' => 'int',
+            'float' => 'float',
+            'string' => 'string',
+            'bool' => 'bool',
+            default => 'converted',
+        };
+
+        return $property;
+    }
+
+    /** @param PropertyMapping $property */
+    private static function wideConverter(array $property): string
+    {
+        $declared = (string) (new \ReflectionMethod((string) $property['converter'], 'toDatabase'))->getReturnType();
+
+        return "maps a value {$property['converter']} converts, whose toDatabase() declares {$declared}; Vector edits a converted column "
+            . 'as the one scalar it holds: declare the return type int, float, string or bool';
     }
 
     /** Whether $type is one of PROPERTY_TYPES, the property types this compiler administers. */
