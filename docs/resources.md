@@ -247,8 +247,10 @@ it requires administered, or the resource cannot create records.
 The ORM writes a readonly property once, when the record is created.
 A field over one is written by the create form alone: it is shown on
 lists and record pages, and left out of the update form, bulk edits,
-inline editing, a calendar's or board's moves and an audit revert.
-Declaring it `inlineEditable()` is refused.
+inline editing and an audit revert. Declaring it `inlineEditable()` is
+refused, and so is a `board()` whose column field or position is one,
+since moving a card writes it. A `calendar()` over one shows its
+records, and does not offer to move them.
 
 An entity whose every mapped property is readonly, a readonly class
 among them, has no update at all: its records are created, shown and
