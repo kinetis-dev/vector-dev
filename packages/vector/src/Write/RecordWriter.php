@@ -808,7 +808,7 @@ final readonly class RecordWriter
             array_push($violations, ...$found);
 
             if ($item !== null) {
-                $prepared[] = $item;
+                $prepared[$index] = $item;
             }
         }
 
@@ -816,8 +816,17 @@ final readonly class RecordWriter
             throw ValidationException::fromViolations($violations);
         }
 
-        foreach ($prepared as $item) {
-            $this->applyUpdate($resource, $instance, $item['entity'], $item['values'], $item['context']);
+        foreach ($prepared as $index => $item) {
+            try {
+                $this->applyUpdate($resource, $instance, $item['entity'], $item['values'], $item['context']);
+            } catch (ValidationException $e) {
+                // an embedded value left without a column it requires: reported under its change, as validation is
+                array_push($violations, ...array_map(static fn (Violation $v): Violation => $v->under('changes', $index), $e->violations));
+            }
+        }
+
+        if ($violations !== []) {
+            throw ValidationException::fromViolations($violations);
         }
 
         $this->flushChanges($resource, $changes);

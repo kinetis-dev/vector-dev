@@ -128,6 +128,28 @@ final class EmbeddedAndConvertedTest extends VectorTestCase
         self::assertContains('company.vatNumber', array_column($sections[0]['children'], 'name'));
     }
 
+    public function testAnInlineChangeLeavingARequiredColumnEmptyIsReportedUnderItsChange(): void
+    {
+        $first = $this->create([]);
+        $second = $this->create([]);
+
+        $response = $this->client->post('/vector/r/customers/changes', body: ['changes' => [
+            ['id' => $first['id'], 'values' => ['company.name' => 'Kept Back Ltd']],
+            ['id' => $second['id'], 'values' => ['company.billingAddress.city' => 'Berlin']],
+        ]], headers: $this->adminHeaders())
+            ->assertStatus(422)
+            ->json();
+        self::assertIsArray($response);
+        $paths = array_map(static fn (array $error): string => implode('/', $error['path']), $response['errors']);
+        sort($paths);
+
+        self::assertSame([
+            'changes/1/company.billingAddress.country', 'changes/1/company.billingAddress.postalCode',
+            'changes/1/company.billingAddress.street', 'changes/1/company.name',
+        ], $paths);
+        self::assertNull($this->company($first['id']), 'no change of the set is written');
+    }
+
     public function testBulkEditAndInlineChangesWriteThePaths(): void
     {
         $first = $this->create(['company.name' => 'Bulk One', 'company.vatNumber' => 'AT12345678']);
