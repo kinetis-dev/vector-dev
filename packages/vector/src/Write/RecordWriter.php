@@ -186,8 +186,9 @@ final readonly class RecordWriter
      */
     private function write(ResourceDescriptor $resource, string $id, array $payload, ?string $expectedVersion, string $event): array
     {
-        self::changeable($resource);
+        // the record is read first: an unknown id is not found before a readonly one is refused
         $current = $this->reader->show($resource, $id);
+        self::changeable($resource);
         $policy = $this->policy($resource);
         $this->gate->authorize($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->update($u, $current));
 
@@ -942,7 +943,6 @@ final readonly class RecordWriter
      */
     private function changeMembership(ResourceDescriptor $resource, string $id, string $relation, array $ids, string $verb): array
     {
-        self::changeable($resource);
         $field = $resource->field($relation);
 
         if (($field['type'] ?? null) !== 'manyToMany' || !in_array('update', $field['views'], true) || $field['readonly'] === true) {
@@ -954,6 +954,7 @@ final readonly class RecordWriter
         }
 
         $current = $this->reader->show($resource, $id);
+        self::changeable($resource);
         $entity = $this->load($resource, $id, [$relation]);
         $target = $this->reader->resource($field['relation']['resource']);
         try {

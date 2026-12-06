@@ -45,6 +45,8 @@ final class ReadonlyMappingTest extends VectorTestCase
             ->assertJsonPath('permissions.update', false);
 
         $this->client->request('PATCH', "/vector/r/tax-rates/{$this->code}", body: ['name' => 'Changed'], headers: $this->adminHeaders())->assertStatus(403);
+        // a record that does not exist is not found, before anything about changing it is said
+        $this->client->request('PATCH', "/vector/r/tax-rates/{$this->code}-NONE", body: ['name' => 'Changed'], headers: $this->adminHeaders())->assertNotFound();
         $this->client->post('/vector/r/tax-rates/batch', body: ['action' => 'update', 'ids' => [$this->code], 'fields' => ['name' => 'Changed']], headers: $this->adminHeaders())->assertStatus(403);
         $this->client->post('/vector/r/tax-rates/changes', body: ['changes' => [['id' => $this->code, 'values' => ['name' => 'Changed']]]], headers: $this->adminHeaders())->assertStatus(403);
 
