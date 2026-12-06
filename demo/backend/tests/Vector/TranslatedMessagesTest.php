@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
+use Kinetis\Container\AppScope;
 use Kinetis\I18n\Locale;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Translation\ExceptionCatalogues;
+use Kinetis\Vector\Translation\VectorErrors;
 use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Translation\ViolationTranslator;
 use Kinetis\VectorAi\Failure\AiFailure;
@@ -109,5 +111,114 @@ final class TranslatedMessagesTest extends VectorTestCase
                 self::assertSame($arguments, ExceptionCatalogues::read($pattern, $english), "{$domain}.{$key} reads back what it wrote");
             }
         }
+    }
+
+    public function testEveryRefusalIsTranslatedAsItsOwnKeyWhicheverPackageRegistersFirst(): void
+    {
+        $translator = $this->translator();
+        $german = new Locale('de');
+
+        foreach (self::registrationOrders() as $order => $catalogues) {
+            foreach ($catalogues->all() as $domain => $patterns) {
+                foreach ($patterns as $key => $pattern) {
+                    $arguments = self::samples($pattern, $catalogues->choices($domain, $key));
+                    $english = \MessageFormatter::formatMessage('en', $pattern, $arguments);
+                    self::assertIsString($english, "{$domain}.{$key}");
+                    $expected = $translator->translateOrNull($key, $arguments, $german, $domain);
+                    self::assertIsString($expected, "{$domain}.{$key} has a German message");
+
+                    self::assertSame($expected, $catalogues->translate($english, $german, $translator), "{$order}: {$domain}.{$key}");
+                }
+            }
+        }
+    }
+
+    public function testTheMostSpecificPatternWins(): void
+    {
+        $translator = $this->translator();
+        $german = new Locale('de');
+
+        foreach (self::registrationOrders() as $order => $catalogues) {
+            self::assertSame(
+                $translator->translateOrNull('error.audit_entry_missing_for', ['entry' => '42', 'resource' => 'products'], $german, 'vector'),
+                $catalogues->translate('No audit entry 42 for this products.', $german, $translator),
+                "{$order}: not audit_entry_missing with entry \"42 for this products\"",
+            );
+            self::assertSame(
+                $translator->translateOrNull('error.no_fields_to_filter', ['resource' => 'Orders'], $german, 'vector-ai'),
+                $catalogues->translate('Orders has no field a filter could name.', $german, $translator),
+                "{$order}: not no_field with field \"a filter could name\"",
+            );
+            self::assertSame(
+                $translator->translateOrNull('error.create_forbidden', [], $german, 'vector'),
+                $catalogues->translate('This account may not create records here.', $german, $translator),
+                "{$order}: not vector-ai's view_forbidden",
+            );
+        }
+    }
+
+    public function testARefusalTheApplicationWordedIsKept(): void
+    {
+        $translator = $this->translator();
+
+        foreach (self::registrationOrders() as $order => $catalogues) {
+            self::assertNull($catalogues->translate('This account may not frobnicate widgets.', new Locale('de'), $translator), $order);
+            self::assertNull($catalogues->translate('This account may not approve refunds over 100 EUR.', new Locale('de'), $translator), $order);
+        }
+
+        $tied = new ExceptionCatalogues(['a' => ['gone' => '{thing} is gone.'], 'b' => ['gone' => '{thing} is gone.']]);
+        self::assertNull($tied->translate('The cart is gone.', new Locale('de'), $translator), 'equally specific patterns translate nothing');
+    }
+
+    private function translator(): \Kinetis\I18n\Translator
+    {
+        $translator = $this->app->get(\Kinetis\I18n\Translator::class);
+        self::assertInstanceOf(\Kinetis\I18n\Translator::class, $translator);
+
+        return $translator;
+    }
+
+    /** @return array<string, ExceptionCatalogues> Vector's and vector-ai's refusals, registered in each order */
+    private static function registrationOrders(): array
+    {
+        $orders = [];
+
+        foreach (['vector, vector-ai' => false, 'vector-ai, vector' => true] as $name => $aiFirst) {
+            $app = new AppScope();
+            $register = [
+                static fn () => ExceptionCatalogues::register($app, VectorErrors::DOMAIN, VectorErrors::MESSAGES),
+                static fn () => ExceptionCatalogues::register($app, AiMessages::DOMAIN, AiMessages::ERRORS, AiMessages::ERROR_CHOICES),
+            ];
+
+            foreach ($aiFirst ? array_reverse($register) : $register as $step) {
+                $step();
+            }
+
+            $catalogues = $app->get(ExceptionCatalogues::class);
+            self::assertInstanceOf(ExceptionCatalogues::class, $catalogues);
+            $orders[$name] = $catalogues;
+        }
+
+        return $orders;
+    }
+
+    /**
+     * Sample arguments of several words, so a lazy argument has something
+     * to swallow; a count is a number, as the throw sites give it, and an
+     * argument with fixed values takes its first.
+     *
+     * @param array<string, list<string>> $choices
+     * @return array<string, string>
+     */
+    private static function samples(string $pattern, array $choices): array
+    {
+        preg_match_all('/\{(\w+)\}/', $pattern, $names);
+        $samples = [];
+
+        foreach ($names[1] as $name) {
+            $samples[$name] = $choices[$name][0] ?? (in_array($name, ['max', 'limit', 'count', 'matches'], true) ? '500' : "the {$name} value");
+        }
+
+        return $samples;
     }
 }

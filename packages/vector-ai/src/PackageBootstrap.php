@@ -43,7 +43,7 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         AuditSources::register($app, Http\CredentialsController::AUDIT_RESOURCE, CredentialsAuditSource::class);
         // what it words itself, translated on Vector's routes from its catalogues under lang/
         ViolationCatalogues::register($app, AiMessages::VIOLATIONS);
-        ExceptionCatalogues::register($app, AiMessages::DOMAIN, AiMessages::ERRORS);
+        ExceptionCatalogues::register($app, AiMessages::DOMAIN, AiMessages::ERRORS, AiMessages::ERROR_CHOICES);
 
         if (!$app->has(AiAccessInterface::class)) {
             $app->bind(AiAccessInterface::class, VectorAiAccess::class);

@@ -89,6 +89,15 @@ final class AiMessages
     ];
 
     /**
+     * @var array<string, array<string, list<string>>> key => argument => the only values
+     *     vector-ai gives it, so the pattern reads no sentence the application worded
+     */
+    public const array ERROR_CHOICES = [
+        // WritingGuard::writable(): the form a field is written on
+        'error.view_forbidden' => ['view' => ['create', 'update']],
+    ];
+
+    /**
      * @param list<string|int> $path
      * @param array<string, scalar|list<scalar>|null> $parameters
      */
