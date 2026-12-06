@@ -48,6 +48,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`max`, `resource`, `field`, `keys`, `known`, `choices`), and the
   export format refusal reads `must be one of: csv, xlsx.`.
 - `Labels` takes `Kinetis\I18n\Translator` alone.
+- Upgrading: an application middleware that joined the `vector` or
+  `vector-shell` group at priority 1, above `VectorAccessMiddleware`'s 0,
+  now ties with `VectorLocaleMiddleware`. A tie is ordered by class
+  name, so a class that sorts after
+  `Kinetis\Vector\Translation\VectorLocaleMiddleware` runs inside it,
+  and a language read before it registers the user (by the middleware
+  itself, say) ignores the user's preference. Join both groups above 1;
+  the authentication guide uses 50.
 
 ### Removed
 

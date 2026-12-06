@@ -131,6 +131,12 @@ return [
 ];
 ```
 
+Define the prefixed key, not the bare code: `kinetis/i18n`'s
+`LocaleMiddleware` translates a violation by its code first, so a
+project `lang/{locale}/validation.php` that defines a code such as
+`unique` replaces every one of Vector's messages with that code, in that
+language, before Vector's `ViolationTranslator` sees them.
+
 Every key and its English pattern are in
 `Kinetis\Vector\Translation\VectorViolations` and `VectorErrors`, and in
 `Kinetis\VectorAi\Translation\AiMessages`; each package's `lang/en/`
