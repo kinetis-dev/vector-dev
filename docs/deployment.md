@@ -176,7 +176,8 @@ php vendor/bin/kinetis build
 ```
 
 In production the descriptor is not re-read from source on each boot;
-rebuild after changing a resource. Build the compiled cache inside the
+rebuild after changing a resource or upgrading a `kinetis/*` package.
+Build the compiled cache inside the
 release or image itself: an existing valid `.kinetis-cache/compiled.php`
 is used as it is, without comparing it to the source that produced it
 (see [Caching](inv:kinetis:std:doc#caching)). Run a queue
