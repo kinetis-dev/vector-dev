@@ -71,7 +71,7 @@ where the monorepo needs them to:
 - `backend/composer.monorepo.json`, which the overlay selects with
   `COMPOSER`, is the same file with `path` repositories for the two
   packages, each required as `dev-main as X.Y.0` at its manifest's minor
-  version (`kinetis/vector-ai` requires `kinetis/vector` `^1.0`, which
+  version (`kinetis/vector-ai` requires `kinetis/vector` `^1.2`, which
   the alias satisfies), and the scripts that cover the packages too
   (`phpstan.monorepo.neon`, `psalm.monorepo.xml`, `infection:vector`,
   `infection:queues`). Its lock is `composer.monorepo.lock`.
