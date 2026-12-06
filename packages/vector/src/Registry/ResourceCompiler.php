@@ -80,6 +80,26 @@ final class ResourceCompiler
         'presence' => [],
     ];
 
+    /**
+     * The kinetis/orm metadata this compiler understands: the keys of an
+     * entity, a property, an embedded value, an inverse relationship and a
+     * join, and every property type. A property of any other type is
+     * refused when a field maps it; a test holds these lists to the ORM's
+     * own, so a release that adds to them fails before it reaches an
+     * application.
+     */
+    public const array ENTITY_KEYS = ['class', 'table', 'connection', 'id', 'generated', 'version', 'properties', 'inverses', 'joins', 'embeddeds'];
+
+    public const array PROPERTY_KEYS = ['name', 'column', 'type', 'nullable', 'enum', 'target', 'converter', 'embedded'];
+
+    public const array EMBEDDED_KEYS = ['name', 'class', 'nullable'];
+
+    public const array INVERSE_KEYS = ['name', 'kind', 'target', 'mappedBy', 'nullable', 'owned'];
+
+    public const array JOIN_KEYS = ['name', 'target', 'table', 'joinColumn', 'inverseJoinColumn', 'mappedBy'];
+
+    public const array PROPERTY_TYPES = ['string', 'int', 'float', 'bool', 'timestamp', 'date', 'json', 'jsonObject', 'jsonObjectOrList', 'converted'];
+
     /** The field types a list cell may edit in place. */
     private const array INLINE_TYPES = ['string', 'email', 'url', 'slug', 'color', 'number', 'money', 'boolean', 'select', 'country', 'currency', 'date', 'datetime', 'belongsTo'];
 
@@ -1002,7 +1022,7 @@ final class ResourceCompiler
         $instance = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         // fields() may mix sections and tabs among the fields: the layout is kept apart
         ['fields' => $explicit, 'tree' => $layoutTree] = LayoutCompiler::split($instance->fields(), $class);
-        $fields = $explicit === [] ? $this->derive($entity) : $explicit;
+        $fields = $explicit === [] ? $this->derive($entity, $class) : $explicit;
         $properties = [];
 
         foreach ($entity['properties'] as $property) {
@@ -1213,6 +1233,10 @@ final class ResourceCompiler
         }
 
         $property = $properties[$name] ?? throw ResourceCompileException::field($class, $name, "is not a mapped property of {$entity['class']}");
+
+        if (!self::isKnownType($property['type'])) {
+            throw ResourceCompileException::field($class, $name, self::unknownType($property['type']));
+        }
 
         if ($property['target'] !== null) {
             throw ResourceCompileException::field($class, $name, 'is a #[BelongsTo] property; declare it with BelongsTo::to()');
@@ -2424,12 +2448,12 @@ final class ResourceCompiler
      * @param EntityMapping $entity
      * @return list<Field>
      */
-    private function derive(array $entity): array
+    private function derive(array $entity, string $class): array
     {
         $fields = [];
 
         foreach ($entity['properties'] as $property) {
-            $field = $this->deriveProperty($entity, $property);
+            $field = $this->deriveProperty($entity, $property, $class);
 
             if ($field !== null) {
                 $fields[] = $field;
@@ -2465,9 +2489,13 @@ final class ResourceCompiler
      * @param EntityMapping $entity
      * @param PropertyMapping $property
      */
-    private function deriveProperty(array $entity, array $property): ?Field
+    private function deriveProperty(array $entity, array $property, string $class): ?Field
     {
         $name = $property['name'];
+
+        if (!self::isKnownType($property['type'])) {
+            throw ResourceCompileException::resource($class, "derives a field for \"{$name}\", which " . self::unknownType($property['type']));
+        }
 
         return match (true) {
             $name === $entity['version'] => null,
@@ -2476,6 +2504,17 @@ final class ResourceCompiler
             $property['type'] === 'json' => null,
             default => self::deriveColumn($name, $property),
         };
+    }
+
+    /** Whether $type is one of PROPERTY_TYPES, the property types this compiler administers. */
+    private static function isKnownType(string $type): bool
+    {
+        return in_array($type, self::PROPERTY_TYPES, true);
+    }
+
+    private static function unknownType(string $type): string
+    {
+        return "maps a \"{$type}\" property, a kind of kinetis/orm mapping this release of Vector does not administer; leave it out of the resource's fields";
     }
 
     private function deriveBelongsTo(string $name, string $target): ?Field
