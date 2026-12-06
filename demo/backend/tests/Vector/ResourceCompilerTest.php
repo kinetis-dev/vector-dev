@@ -1885,7 +1885,7 @@ final class ResourceCompilerTest extends TestCase
         $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
             public function fields(): array
             {
-                return [Text::make('code')->required(), Number::make('price.amount'), Text::make('price.currency'), Number::make('size.width'), Number::make('size.height'), Text::make('series')];
+                return [Text::make('code')->required(), Number::make('price.amount'), Text::make('price.currency'), Number::make('size.width'), Number::make('size.height'), Text::make('series'), Text::make('note')];
             }
         };
         $descriptor = new ResourceDescriptor($this->compile($resource)['mapping-vouchers']);
@@ -1904,6 +1904,10 @@ final class ResourceCompilerTest extends TestCase
         self::assertNotSame($before, $voucher->price);
         self::assertSame([500, 'USD'], [$voucher->price->amount, $voucher->price->currency]);
         self::assertSame([2.5, 1.0], [$voucher->size?->width, $voucher->size?->height]);
+
+        // a property only the class may set is written as the ORM writes it
+        $writer->assign($descriptor, $voucher, ['note' => 'Seasonal']);
+        self::assertSame('Seasonal', $voucher->note);
 
         // emptying every column of a value that may be null empties it; a required column of a set value is a violation
         $writer->assign($descriptor, $voucher, ['size.width' => null, 'size.height' => null]);
@@ -2387,6 +2391,9 @@ final class MappingVoucher
     public ?MappingDimensions $size = null;
 
     public readonly string $series;
+
+    /** Read anywhere, written only by the class: the writer reaches it as the ORM does, by reflection. */
+    public private(set) string $note = '';
 
     #[Transient]
     public string $scratch = 'kept';
