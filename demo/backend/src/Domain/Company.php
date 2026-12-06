@@ -18,7 +18,7 @@ final class Company
 {
     private string $name;
 
-    #[Column(converter: VatNumberConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
+    #[Column(converter: VatNumberConverter::class)]
     private ?VatNumber $vatNumber = null;
 
     #[Embedded]

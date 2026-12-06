@@ -2372,16 +2372,16 @@ final class MappingDimensions
 final class MappingVoucher
 {
     #[EntityId]
-    #[Column(converter: MappingCodeConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
+    #[Column(converter: MappingCodeConverter::class)]
     public MappingCode $code;
 
-    #[Column(converter: MappingCentsConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
+    #[Column(converter: MappingCentsConverter::class)]
     public ?MappingCents $value = null;
 
-    #[Column(converter: MappingWideConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
+    #[Column(converter: MappingWideConverter::class)]
     public ?MappingCode $legacy = null;
 
-    #[Column(converter: MappingFlagConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
+    #[Column(converter: MappingFlagConverter::class)]
     public MappingFlag $active;
 
     #[Embedded]
