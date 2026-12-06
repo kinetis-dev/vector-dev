@@ -136,14 +136,11 @@ final class XlsxWriter
         if (!is_string($currency) && is_string($path) && array_key_exists($path, $record)) {
             // a column of the record itself, an embedded value's currency among them
             $currency = $record[$path];
-        } elseif (!is_string($currency) && is_string($path)) {
-            [$first, $rest] = array_pad(explode('.', $path, 2), 2, null);
-            $carrier = $record[(string) $first] ?? null;
-            $currency = match (true) {
-                $rest === null => $carrier,
-                is_array($carrier) => $carrier[$rest] ?? null,
-                default => null,
-            };
+        } elseif (!is_string($currency) && is_string($path) && str_contains($path, '.')) {
+            // a related record's column, `relation.column`, from the relation the row carries
+            [$relation, $column] = explode('.', $path, 2);
+            $carrier = $record[$relation] ?? null;
+            $currency = is_array($carrier) ? $carrier[$column] ?? null : null;
         }
 
         if (!is_string($currency) || $currency === '') {
