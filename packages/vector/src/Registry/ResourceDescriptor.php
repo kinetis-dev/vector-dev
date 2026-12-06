@@ -623,7 +623,7 @@ final readonly class ResourceDescriptor
     public function toArray(): array
     {
         $public = $this->data;
-        unset($public['class'], $public['entity'], $public['connection'], $public['columns'], $public['versionColumn'], $public['policy'], $public['entityProperties'], $public['timestamps'], $public['ownedRelations'], $public['searchColumns'], $public['searchRelations'], $public['fullText'], $public['summaryPlan']);
+        unset($public['class'], $public['entity'], $public['connection'], $public['columns'], $public['versionColumn'], $public['policy'], $public['entityProperties'], $public['timestamps'], $public['ownedRelations'], $public['searchColumns'], $public['searchRelations'], $public['fullText'], $public['summaryPlan'], $public['embeddeds'], $public['updating']);
         $public['primaryKey'] = ['field' => $public['primaryKey']['field'], 'type' => $public['primaryKey']['type']];
         $public['softDelete'] = $public['softDelete'] === null ? null : ['field' => $public['softDelete']['field']];
         $public['actions'] = array_map(static function (array $action): array {
@@ -651,14 +651,15 @@ final readonly class ResourceDescriptor
 
     /**
      * A compiled field without its internals: no column, no enum class,
-     * no flag columns, no JSON property shape.
+     * no flag columns, no JSON property shape, no converter class. (A
+     * write-once field is published by its views alone.)
      *
      * @param array<string, mixed> $field
      * @return array<string, mixed>
      */
     public static function publicField(array $field): array
     {
-        unset($field['column'], $field['enum'], $field['flags'], $field['jsonObjects'], $field['rangeColumns']);
+        unset($field['column'], $field['enum'], $field['flags'], $field['jsonObjects'], $field['rangeColumns'], $field['converter'], $field['writeOnce']);
 
         if (isset($field['computed'])) {
             unset($field['computed']['method']);
