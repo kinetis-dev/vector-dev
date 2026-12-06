@@ -6,6 +6,7 @@ namespace App\Domain;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Kinetis\Orm\Attributes\Embedded;
 use Kinetis\Orm\Attributes\Entity;
 use Kinetis\Orm\Attributes\HasMany;
 use Kinetis\Orm\Attributes\HasOne;
@@ -29,6 +30,9 @@ final class Customer
     private ?Date $birthDate = null;
 
     private ?string $notes = null;
+
+    #[Embedded]
+    private ?Company $company = null;
 
     #[HasOne(mappedBy: 'customer', owned: true)]
     private ?CustomerProfile $profile;
@@ -57,6 +61,11 @@ final class Customer
         $this->website = $website;
         $this->birthDate = $birthDate;
         $this->notes = $notes;
+    }
+
+    public function buysFor(?Company $company): void
+    {
+        $this->company = $company;
     }
 
     public function profile(CustomerProfile $profile): void

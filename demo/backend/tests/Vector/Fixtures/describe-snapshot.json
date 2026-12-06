@@ -544,7 +544,13 @@
             "name",
             "phone",
             "website",
-            "notes"
+            "notes",
+            "company.name",
+            "company.vatNumber",
+            "company.billingAddress.street",
+            "company.billingAddress.city",
+            "company.billingAddress.postalCode",
+            "company.billingAddress.country"
         ],
         "defaultSort": [
             {
@@ -645,6 +651,90 @@
             {
                 "name": "notes",
                 "label": "Notes",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true,
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "company.name",
+                "label": "Company name",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true,
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "company.vatNumber",
+                "label": "Company vat number",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true,
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "company.billingAddress.street",
+                "label": "Company billing address street",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true,
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "company.billingAddress.city",
+                "label": "Company billing address city",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true,
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "company.billingAddress.postalCode",
+                "label": "Company billing address postal code",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create",
+                    "update"
+                ],
+                "required": false,
+                "nullable": true,
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "company.billingAddress.country",
+                "label": "Company billing address country",
                 "type": "string",
                 "valueType": "string",
                 "writable": [
@@ -984,8 +1074,7 @@
                 "type": "string",
                 "valueType": "string",
                 "writable": [
-                    "create",
-                    "update"
+                    "create"
                 ],
                 "required": true,
                 "nullable": false,
@@ -2207,6 +2296,101 @@
                     "resource": "products"
                 },
                 "writable": []
+            }
+        ],
+        "actions": []
+    },
+    "tax-rates": {
+        "resource": "tax-rates",
+        "label": "Tax rates",
+        "labelSingular": "Tax rate",
+        "group": "Sales",
+        "key": {
+            "field": "code",
+            "type": "string"
+        },
+        "titleField": "name",
+        "softDelete": false,
+        "permissions": {
+            "viewAny": true,
+            "create": true,
+            "update": false,
+            "delete": true,
+            "export": true,
+            "setDefaultView": true
+        },
+        "search": [
+            "code",
+            "name"
+        ],
+        "defaultSort": [
+            {
+                "field": "code",
+                "order": "asc"
+            }
+        ],
+        "fields": [
+            {
+                "name": "code",
+                "label": "Code",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create"
+                ],
+                "required": true,
+                "nullable": false,
+                "unique": true,
+                "rules": [
+                    "NotBlank",
+                    "MaxLength(16)"
+                ],
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "name",
+                "label": "Name",
+                "type": "string",
+                "valueType": "string",
+                "writable": [
+                    "create"
+                ],
+                "required": true,
+                "nullable": false,
+                "rules": [
+                    "NotBlank",
+                    "MaxLength(100)"
+                ],
+                "sortable": true,
+                "searchable": true
+            },
+            {
+                "name": "rateBasisPoints",
+                "label": "Rate (basis points)",
+                "type": "number",
+                "valueType": "int",
+                "help": "19% is 1900.",
+                "writable": [
+                    "create"
+                ],
+                "required": true,
+                "nullable": false,
+                "rules": [
+                    "NotBlank"
+                ],
+                "filter": [
+                    "eq",
+                    "ne",
+                    "lt",
+                    "lte",
+                    "gt",
+                    "gte",
+                    "between",
+                    "in",
+                    "nin"
+                ],
+                "sortable": true
             }
         ],
         "actions": []

@@ -64,7 +64,8 @@ final class AiCapabilitiesConfiguredTest extends AiTestCase
         self::assertSame(['name'], $noWriting['tags'] ?? null);
         self::assertSame(['number'], $noWriting['tickets'] ?? null);
         self::assertSame(['number'], $noWriting['orders'] ?? null);
-        self::assertCount(4, $noWriting, 'no other text field is a unique string');
+        self::assertSame(['code'], $noWriting['tax-rates'] ?? null);
+        self::assertCount(5, $noWriting, 'no other text field is a unique string');
 
         // proposing changes is off until its own switch is on
         $this->client->request('PUT', '/vector/settings/ai', body: ['assistantWrites' => true], headers: $this->adminHeaders())->assertOk();

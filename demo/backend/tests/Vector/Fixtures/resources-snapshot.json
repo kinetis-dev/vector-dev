@@ -2956,6 +2956,211 @@
                 "operators": []
             },
             {
+                "name": "company.name",
+                "type": "string",
+                "label": "Company name",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "company_name",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "company.vatNumber",
+                "type": "string",
+                "label": "Company vat number",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "converter": "App\\Domain\\VatNumberConverter",
+                "column": "company_vat_number",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "company.billingAddress.street",
+                "type": "string",
+                "label": "Company billing address street",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "company_billing_address_street",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "company.billingAddress.city",
+                "type": "string",
+                "label": "Company billing address city",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "company_billing_address_city",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "company.billingAddress.postalCode",
+                "type": "string",
+                "label": "Company billing address postal code",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "company_billing_address_postal_code",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
+                "name": "company.billingAddress.country",
+                "type": "string",
+                "label": "Company billing address country",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create",
+                    "update"
+                ],
+                "rules": [],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "company_billing_address_country",
+                "nullable": true,
+                "valueType": "string",
+                "enum": null,
+                "operators": []
+            },
+            {
                 "name": "createdAt",
                 "type": "datetime",
                 "label": "Created at",
@@ -3074,7 +3279,344 @@
                 "operators": []
             }
         ],
-        "layout": null,
+        "layout": {
+            "form": [
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "email",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "name",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "phone",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "website",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "birthDate",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "notes",
+                    "children": null
+                },
+                {
+                    "kind": "section",
+                    "label": "Company",
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": 2,
+                    "span": null,
+                    "name": null,
+                    "children": [
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.name",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.vatNumber",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.street",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.city",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.postalCode",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.country",
+                            "children": null
+                        }
+                    ]
+                }
+            ],
+            "show": [
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "id",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "email",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "name",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "phone",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "website",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "birthDate",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "notes",
+                    "children": null
+                },
+                {
+                    "kind": "section",
+                    "label": "Company",
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": 2,
+                    "span": null,
+                    "name": null,
+                    "children": [
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.name",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.vatNumber",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.street",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.city",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.postalCode",
+                            "children": null
+                        },
+                        {
+                            "kind": "field",
+                            "label": null,
+                            "description": null,
+                            "collapsible": false,
+                            "collapsed": false,
+                            "columns": null,
+                            "span": null,
+                            "name": "company.billingAddress.country",
+                            "children": null
+                        }
+                    ]
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "createdAt",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "profile",
+                    "children": null
+                },
+                {
+                    "kind": "field",
+                    "label": null,
+                    "description": null,
+                    "collapsible": false,
+                    "collapsed": false,
+                    "columns": null,
+                    "span": null,
+                    "name": "orders",
+                    "children": null
+                }
+            ]
+        },
         "columns": {
             "id": "id",
             "email": "email",
@@ -3083,6 +3625,12 @@
             "website": "website",
             "birthDate": "birth_date",
             "notes": "notes",
+            "company.name": "company_name",
+            "company.vatNumber": "company_vat_number",
+            "company.billingAddress.street": "company_billing_address_street",
+            "company.billingAddress.city": "company_billing_address_city",
+            "company.billingAddress.postalCode": "company_billing_address_postal_code",
+            "company.billingAddress.country": "company_billing_address_country",
             "createdAt": "created_at"
         },
         "table_view": {
@@ -3094,6 +3642,12 @@
                 "website",
                 "birthDate",
                 "notes",
+                "company.name",
+                "company.vatNumber",
+                "company.billingAddress.street",
+                "company.billingAddress.city",
+                "company.billingAddress.postalCode",
+                "company.billingAddress.country",
                 "createdAt",
                 "profile",
                 "orders"
@@ -3118,7 +3672,13 @@
                 "name",
                 "phone",
                 "website",
-                "notes"
+                "notes",
+                "company.name",
+                "company.vatNumber",
+                "company.billingAddress.street",
+                "company.billingAddress.city",
+                "company.billingAddress.postalCode",
+                "company.billingAddress.country"
             ],
             "groupable": [
                 "email",
@@ -3126,7 +3686,13 @@
                 "phone",
                 "website",
                 "birthDate",
-                "notes"
+                "notes",
+                "company.name",
+                "company.vatNumber",
+                "company.billingAddress.street",
+                "company.billingAddress.city",
+                "company.billingAddress.postalCode",
+                "company.billingAddress.country"
             ],
             "summaries": [],
             "exportLimit": 10000,
@@ -3142,6 +3708,12 @@
                 "website",
                 "birthDate",
                 "notes",
+                "company.name",
+                "company.vatNumber",
+                "company.billingAddress.street",
+                "company.billingAddress.city",
+                "company.billingAddress.postalCode",
+                "company.billingAddress.country",
                 "createdAt",
                 "profile",
                 "orders"
@@ -3192,6 +3764,48 @@
                 "hasDefault": true,
                 "type": "string"
             },
+            "company.name": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string",
+                "embedded": "company"
+            },
+            "company.vatNumber": {
+                "kind": "column",
+                "nullable": true,
+                "hasDefault": true,
+                "type": "string",
+                "embedded": "company"
+            },
+            "company.billingAddress.street": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string",
+                "embedded": "company.billingAddress"
+            },
+            "company.billingAddress.city": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string",
+                "embedded": "company.billingAddress"
+            },
+            "company.billingAddress.postalCode": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string",
+                "embedded": "company.billingAddress"
+            },
+            "company.billingAddress.country": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string",
+                "embedded": "company.billingAddress"
+            },
             "createdAt": {
                 "kind": "column",
                 "nullable": false,
@@ -3230,7 +3844,13 @@
             "name": "name",
             "phone": "phone",
             "website": "website",
-            "notes": "notes"
+            "notes": "notes",
+            "company.name": "company_name",
+            "company.vatNumber": "company_vat_number",
+            "company.billingAddress.street": "company_billing_address_street",
+            "company.billingAddress.city": "company_billing_address_city",
+            "company.billingAddress.postalCode": "company_billing_address_postal_code",
+            "company.billingAddress.country": "company_billing_address_country"
         },
         "summaryPlan": [],
         "replicable": true,
@@ -3241,7 +3861,21 @@
         },
         "badge": null,
         "actions": [],
-        "widgets": []
+        "widgets": [],
+        "embeddeds": [
+            {
+                "name": "company",
+                "class": "App\\Domain\\Company",
+                "nullable": true,
+                "readonly": false
+            },
+            {
+                "name": "company.billingAddress",
+                "class": "App\\Domain\\Address",
+                "nullable": true,
+                "readonly": false
+            }
+        ]
     },
     "labels": {
         "slug": "labels",
@@ -3970,8 +4604,7 @@
                 "views": [
                     "index",
                     "show",
-                    "create",
-                    "update"
+                    "create"
                 ],
                 "rules": [
                     {
@@ -3998,6 +4631,7 @@
                 "nullable": false,
                 "valueType": "string",
                 "enum": null,
+                "writeOnce": true,
                 "operators": [
                     "eq",
                     "ne",
@@ -4550,7 +5184,8 @@
                 "kind": "column",
                 "nullable": false,
                 "hasDefault": false,
-                "type": "string"
+                "type": "string",
+                "readonly": true
             },
             "customer": {
                 "kind": "belongsTo",
@@ -9379,6 +10014,266 @@
         "badge": null,
         "actions": [],
         "widgets": []
+    },
+    "tax-rates": {
+        "slug": "tax-rates",
+        "class": "App\\Vector\\TaxRateResource",
+        "entity": "App\\Domain\\TaxRate",
+        "connection": "default",
+        "table": "tax_rates",
+        "label": "Tax rates",
+        "labelSingular": "Tax rate",
+        "group": "Sales",
+        "icon": "mdi-percent-outline",
+        "primaryKey": {
+            "field": "code",
+            "column": "code",
+            "type": "string"
+        },
+        "titleField": "name",
+        "version": null,
+        "versionColumn": null,
+        "fields": [
+            {
+                "name": "code",
+                "type": "string",
+                "label": "Code",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": true,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create"
+                ],
+                "rules": [
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\NotBlank",
+                        "args": []
+                    },
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\MaxLength",
+                        "args": [
+                            16
+                        ]
+                    }
+                ],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "code",
+                "nullable": false,
+                "valueType": "string",
+                "enum": null,
+                "writeOnce": true,
+                "operators": []
+            },
+            {
+                "name": "name",
+                "type": "string",
+                "label": "Name",
+                "sortable": true,
+                "searchable": true,
+                "filterable": false,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": null,
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create"
+                ],
+                "rules": [
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\NotBlank",
+                        "args": []
+                    },
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\MaxLength",
+                        "args": [
+                            100
+                        ]
+                    }
+                ],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "name",
+                "nullable": false,
+                "valueType": "string",
+                "enum": null,
+                "writeOnce": true,
+                "operators": []
+            },
+            {
+                "name": "rateBasisPoints",
+                "type": "number",
+                "label": "Rate (basis points)",
+                "sortable": true,
+                "searchable": false,
+                "filterable": true,
+                "readonly": false,
+                "inline": false,
+                "unique": false,
+                "help": "19% is 1900.",
+                "component": null,
+                "views": [
+                    "index",
+                    "show",
+                    "create"
+                ],
+                "rules": [
+                    {
+                        "constraint": "Kinetis\\Validation\\Constraints\\NotBlank",
+                        "args": []
+                    }
+                ],
+                "props": [],
+                "summary": null,
+                "default": null,
+                "hasDefault": false,
+                "conditions": {
+                    "visible": [],
+                    "required": [],
+                    "disabled": []
+                },
+                "column": "rate_basis_points",
+                "nullable": false,
+                "valueType": "int",
+                "enum": null,
+                "writeOnce": true,
+                "operators": [
+                    "eq",
+                    "ne",
+                    "lt",
+                    "lte",
+                    "gt",
+                    "gte",
+                    "between",
+                    "in",
+                    "nin"
+                ]
+            }
+        ],
+        "layout": null,
+        "columns": {
+            "code": "code",
+            "name": "name",
+            "rateBasisPoints": "rate_basis_points"
+        },
+        "table_view": {
+            "columns": [
+                "code",
+                "name",
+                "rateBasisPoints"
+            ],
+            "extra": [],
+            "defaultSort": [
+                {
+                    "field": "code",
+                    "order": "asc"
+                }
+            ],
+            "perPage": 25,
+            "perPageOptions": [
+                10,
+                25,
+                50,
+                100
+            ],
+            "maxPerPage": 200,
+            "search": [
+                "code",
+                "name"
+            ],
+            "groupable": [
+                "code",
+                "name"
+            ],
+            "summaries": [],
+            "exportLimit": 10000,
+            "exportQueueLimit": 250000,
+            "bulkLimit": 1000
+        },
+        "show_view": {
+            "fields": [
+                "code",
+                "name",
+                "rateBasisPoints"
+            ],
+            "extra": []
+        },
+        "policy": null,
+        "entityProperties": {
+            "code": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string",
+                "readonly": true
+            },
+            "name": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "string",
+                "readonly": true
+            },
+            "rateBasisPoints": {
+                "kind": "column",
+                "nullable": false,
+                "hasDefault": false,
+                "type": "int",
+                "readonly": true
+            }
+        },
+        "timestamps": {
+            "created": null,
+            "updated": null
+        },
+        "creation": {
+            "possible": true,
+            "reason": null
+        },
+        "ownedRelations": [],
+        "softDelete": null,
+        "searchColumns": {
+            "code": "code",
+            "name": "name"
+        },
+        "summaryPlan": [],
+        "replicable": true,
+        "globallySearchable": true,
+        "searchResult": {
+            "subtitle": null,
+            "image": null
+        },
+        "badge": null,
+        "actions": [],
+        "widgets": [],
+        "updating": {
+            "possible": false,
+            "reason": "every property App\\Domain\\TaxRate maps is readonly, written once when a record is created"
+        }
     },
     "ticket-replies": {
         "slug": "ticket-replies",
