@@ -26,6 +26,7 @@ use Kinetis\Orm\Attributes\HasMany as OrmHasMany;
 use Kinetis\Orm\Attributes\Id as EntityId;
 use Kinetis\Orm\Attributes\Transient;
 use Kinetis\Orm\Converter;
+use Kinetis\Orm\Date as Day;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Actions\ActionRequest;
 use Kinetis\Vector\Actions\ActionResponse;
@@ -42,6 +43,7 @@ use Kinetis\Vector\Fields\Computed;
 use Kinetis\Vector\Fields\Country;
 use Kinetis\Vector\Fields\Currency;
 use Kinetis\Vector\Fields\Date;
+use Kinetis\Vector\Fields\DateRange;
 use Kinetis\Vector\Fields\DateTime;
 use Kinetis\Vector\Fields\Email;
 use Kinetis\Vector\Fields\HasMany;
@@ -62,6 +64,7 @@ use Kinetis\Vector\Fields\Textarea;
 use Kinetis\Vector\FullText;
 use Kinetis\Vector\Registry\ResourceCompiler;
 use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Validation\DateBounds;
 use Kinetis\Vector\VectorResource;
 use Kinetis\Vector\Write\EntityWriter;
 use PHPUnit\Framework\TestCase;
@@ -77,7 +80,7 @@ final class ResourceCompilerTest extends TestCase
     private const array FIXTURES = [CompilerCustomers::class, CompilerOrders::class, CompilerOrderLines::class, CompilerProducts::class, CompilerCategories::class];
 
     /** The shop's entities, every relationship target among them, and the board fixtures at the end of this file. */
-    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class, MappingReceipt::class, MappingToggle::class];
+    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class, MappingReceipt::class, MappingToggle::class, MappingBooking::class];
 
     public function testEachFieldTypeFiltersWithTheOperatorsOfItsShape(): void
     {
@@ -1856,6 +1859,68 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused('Resource ' . $soft::class . ': softDeletes() names "deletedAt", a readonly property, which deleting a record would write', $soft);
     }
 
+    /**
+     * A readonly class maps nothing a record could change: it has no
+     * update, and a date range over two of its properties is written once,
+     * on create, like a field over one.
+     */
+    public function testAReadonlyClassHasNoUpdateAndItsRangeIsWrittenOnce(): void
+    {
+        $bookings = new #[Resource(MappingBooking::class, slug: 'mapping-bookings')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code'), DateRange::between('stay', 'startsOn', 'endsOn')];
+            }
+        };
+        $compiled = $this->compile($bookings)['mapping-bookings'];
+
+        self::assertSame(['possible' => false, 'reason' => 'every property ' . MappingBooking::class . ' maps is readonly, written once when a record is created'], $compiled['updating']);
+        $stay = self::field($compiled, 'stay');
+        self::assertSame([['index', 'show', 'create'], true], [$stay['views'], $stay['writeOnce']]);
+    }
+
+    /**
+     * A date range compiles to the kind its two ends share, with a bounds
+     * rule only when it is bounded, and its ends are written by it alone.
+     */
+    public function testADateRangeIsOfItsEndsKindAndWritesThemAlone(): void
+    {
+        $plain = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn')];
+            }
+        };
+        $bounded = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn')->minDate('2026-01-01')];
+            }
+        };
+
+        $range = self::field($this->compile($plain)['range-products'], 'promotion');
+        self::assertSame(['kind' => DateBounds::DATE, 'from' => 'promotionStartsOn', 'to' => 'promotionEndsOn'], $range['range']);
+        self::assertSame(['from' => 'promotion_starts_on', 'to' => 'promotion_ends_on'], $range['rangeColumns']);
+        self::assertNotContains(null, $range['rules'], 'an unbounded range has no bounds rule');
+        self::assertContains(['constraint' => DateBounds::class, 'args' => [DateBounds::DATE, '2026-01-01', null]], self::field($this->compile($bounded)['range-products'], 'promotion')['rules']);
+
+        $alsoAField = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn'), Date::make('promotionEndsOn')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($alsoAField, 'promotion', 'maps "promotionEndsOn", which is also a field of the resource; a range\'s ends are written by the range alone'), $alsoAField);
+
+        $twice = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn'), DateRange::between('again', 'promotionEndsOn', 'promotionStartsOn')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($twice, 'promotion', 'maps "promotionStartsOn", which the field "again" writes too; a property is written by one field alone'), $twice);
+    }
+
     public function testARepeaterRowMayNotWriteAReadonlyProperty(): void
     {
         $shelves = new #[Resource(MappingShelf::class, slug: 'mapping-shelves')] class extends VectorResource {
@@ -1973,6 +2038,17 @@ final class ResourceCompilerTest extends TestCase
             }
         };
         $this->assertRefused(self::fieldRefusal($form, 'createdAt', 'maps the readonly property "createdAt", which Vector stamps when a record is created; leave it out of the create form'), $form);
+
+        // a createdAt the record may write again stays in the create form
+        $writable = new #[Resource(Product::class, slug: 'stamped-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), DateTime::make('createdAt')];
+            }
+        };
+        $compiled = $this->compile($writable)['stamped-products'];
+        self::assertSame('createdAt', $compiled['timestamps']['created']);
+        self::assertContains('create', self::field($compiled, 'createdAt')['views']);
     }
 
     public function testAConvertedIdentifierHoldsAnIntOrAString(): void
@@ -2604,6 +2680,18 @@ final class MappingParcel
 
     #[Embedded]
     public ?MappingWrap $wrap = null;
+}
+
+/** A booking that never changes once made: every property is readonly. */
+#[Entity(table: 'mapping_bookings')]
+final readonly class MappingBooking
+{
+    #[EntityId]
+    public string $code;
+
+    public Day $startsOn;
+
+    public Day $endsOn;
 }
 
 /** A receipt whose creation time is written once, by Vector's stamp. */

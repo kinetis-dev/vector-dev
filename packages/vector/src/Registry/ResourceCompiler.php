@@ -1582,7 +1582,7 @@ final class ResourceCompiler
         // a related record's currency travels with the relation's value: the relation is the dependency
         // (a dotted name that is a field itself is an embedded value's currency, a column like any other)
         if (str_contains($currency, '.') && !isset($fields[$currency])) {
-            $relation = explode('.', $currency, 2)[0];
+            $relation = explode('.', $currency)[0];
 
             if (($fields[$relation]['type'] ?? null) !== 'belongsTo') {
                 throw ResourceCompileException::field($class, $name, "currencyField \"{$currency}\" does not start with a belongsTo field");
@@ -1621,7 +1621,7 @@ final class ResourceCompiler
             $declared = $path === null
                 ? $reflection->getProperty($property['name'])
                 : new ReflectionProperty($classes[$path], substr($property['name'], strlen($path) + 1));
-            $holder = $path === null ? $declared : $reflection->getProperty(explode('.', $path, 2)[0]);
+            $holder = $path === null ? $declared : $reflection->getProperty(explode('.', $path)[0]);
             $entityProperties[$property['name']] = [
                 'kind' => $property['target'] === null ? 'column' : 'belongsTo',
                 'nullable' => $property['nullable'],
@@ -2544,7 +2544,7 @@ final class ResourceCompiler
                 continue;
             }
 
-            $top = explode('.', $property['embedded'], 2)[0];
+            $top = explode('.', $property['embedded'])[0];
 
             if (!isset($sections[$top])) {
                 $sections[$top] = [];
@@ -2675,7 +2675,7 @@ final class ResourceCompiler
         $reflection = new ReflectionClass($entity['class']);
 
         return array_map(
-            static fn (array $embedded): array => [...$embedded, 'readonly' => $reflection->getProperty(explode('.', $embedded['name'], 2)[0])->isReadOnly()],
+            static fn (array $embedded): array => [...$embedded, 'readonly' => $reflection->getProperty(explode('.', $embedded['name'])[0])->isReadOnly()],
             $entity['embeddeds'],
         );
     }
