@@ -7,7 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.2] - 2026-12-06
+### Added
+
+- Converted properties: a property `kinetis/orm` maps through
+  `#[Column(converter: ...)]` is administered as the scalar its
+  converter's `toDatabase()` declares, and a write hands the entity the
+  value object `fromDatabase()` builds. A value the converter refuses is
+  a validation error on its field, and a converted identifier is keyed
+  by its column value. A converter declaring no single scalar return
+  type, a converted columns-mode flag and a converted repeater position
+  are refused at build.
+- Embedded values: each column of an `#[Embedded]` value is a field
+  named by its path (`company.name`, `company.billingAddress.city`). A
+  write builds the `#[Embeddable]` object from the columns it names over
+  the ones the value held; a value that may be null is null exactly when
+  every column under it is empty, and a column such a value requires is
+  a validation error. A derived resource groups each value's fields in
+  a section, and a `Money` field may take its currency from a column of
+  the same value.
+- Readonly properties and classes: a field over a readonly property is
+  written by the create form alone, and an entity whose every mapped
+  property is readonly has no update, bulk edit or inline edit
+  (`permissions.update` is false, and the writer refuses one). A
+  readonly `updatedAt` is not stamped; declaring one, a readonly
+  `softDeletes()` property, an inline-editable readonly field or a
+  repeater row writing a readonly property is refused at build.
+- `kinetis build` refuses a field over a property of a type this
+  release does not administer, and a test holds Vector's list of
+  `kinetis/orm` metadata keys and property types to the ORM's own.
 
 ### Changed
 
@@ -20,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Run `kinetis build` again when deploying it: `kinetis/orm` 1.17 refuses
   entity metadata compiled by an earlier release as stale, so a
   production boot without a fresh build compiles the cache again itself.
+- A label derived from a dotted name reads its dots as spaces
+  (`price.amount` reads "Price amount").
+- The bundled `@kinetis/vector-ui` pin moves to 1.0.1.
 
 ## [1.0.1] - 2026-12-05
 

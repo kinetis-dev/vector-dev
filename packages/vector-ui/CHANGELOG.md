@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A server violation on a field named by an embedded value's path
+  (`company.vatNumber`) shows under that field, instead of above the
+  form under a field the form does not hold.
+- A money field whose `currencyField` names a field of the record by a
+  dotted path (`price.currency`) reads that field before following a
+  relation.
+
 ## [1.0.0] - 2026-12-02
 
 ### Changed

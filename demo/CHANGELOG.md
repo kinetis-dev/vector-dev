@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.3] - 2026-12-06
+### Added
+
+- A customer may buy for a company, an embedded value stored in the
+  customer's own row: its name, its VAT number (a value object a
+  converter stores as normalized text) and a billing address embedded in
+  it, all optional. The migration
+  `20261206000001_add_customers_company_and_tax_rates` adds the columns.
+- Tax rates, a readonly class administered at `tax-rates`: created and
+  deleted, never edited. The same migration adds `tax_rates`, and the
+  seeder fills four rates.
+- An order keeps the number it was placed under: `Order::$number` is
+  readonly, so the order form writes it on create only.
 
 ### Changed
 
@@ -22,8 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `kinetis/session` ^1.4.2 and `kinetis/storage` ^1.2.10, and for
   development `kinetis/mcp-docs` ^1.10.1, `kinetis/mcp-protocol` ^1.1.5
   and `kinetis/orbitron` ^1.14.0.
-- Ships with the `kinetis/vector` and `kinetis/vector-ai` patch releases
-  that require them.
+- Ships with `kinetis/vector` 1.1.0, `kinetis/vector-ai` 1.0.1 and
+  `@kinetis/vector-ui` 1.0.1.
 
 ## [1.0.2] - 2026-12-05
 
