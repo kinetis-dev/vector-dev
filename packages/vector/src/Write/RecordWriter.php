@@ -186,6 +186,7 @@ final readonly class RecordWriter
      */
     private function write(ResourceDescriptor $resource, string $id, array $payload, ?string $expectedVersion, string $event): array
     {
+        self::changeable($resource);
         $current = $this->reader->show($resource, $id);
         $policy = $this->policy($resource);
         $this->gate->authorize($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->update($u, $current));
@@ -707,6 +708,7 @@ final readonly class RecordWriter
      */
     public function updateMany(ResourceDescriptor $resource, array $ids, array $payload): int
     {
+        self::changeable($resource);
         $ids = array_values(array_unique($ids));
 
         if (count($ids) > $resource->bulkLimit()) {
@@ -786,6 +788,8 @@ final readonly class RecordWriter
      */
     public function applyChanges(ResourceDescriptor $resource, array $changes): array
     {
+        self::changeable($resource);
+
         if ($changes === [] || count($changes) > $resource->bulkLimit()) {
             throw ValidationException::fromViolations([new Violation(['changes'], 'type_mismatch', "must hold 1 to {$resource->bulkLimit()} changes.")]);
         }
@@ -929,6 +933,7 @@ final readonly class RecordWriter
      */
     private function changeMembership(ResourceDescriptor $resource, string $id, string $relation, array $ids, string $verb): array
     {
+        self::changeable($resource);
         $field = $resource->field($relation);
 
         if (($field['type'] ?? null) !== 'manyToMany' || !in_array('update', $field['views'], true) || $field['readonly'] === true) {
@@ -1364,6 +1369,19 @@ final readonly class RecordWriter
     }
 
     /** The request's manager for the connection $resource's entity lives on. */
+    /**
+     * Refuses every change to a record of a resource whose entity maps
+     * only readonly properties: the ORM writes them once, on create.
+     */
+    private static function changeable(ResourceDescriptor $resource): void
+    {
+        $updating = $resource->updating();
+
+        if ($updating['possible'] !== true) {
+            throw new ForbiddenOperationException("This resource's records cannot be changed once created: {$updating['reason']}.");
+        }
+    }
+
     private function manager(ResourceDescriptor $resource): EntityManager
     {
         return $this->managers->managerFor($resource->entityClass());

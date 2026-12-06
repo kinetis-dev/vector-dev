@@ -978,6 +978,12 @@ final class ResourceCompiler
 
         $fields = $repeater['fields'] ?? $writable;
 
+        foreach ($fields as $name) {
+            if ((array_column($child['fields'], null, 'name')[$name]['writeOnce'] ?? false) === true) {
+                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", which maps a readonly property of {$child['labelSingular']}; a row is edited in place, and a readonly property is written only when it is created");
+            }
+        }
+
         foreach ($child['fields'] as $candidate) {
             if ($candidate['name'] !== $inverse && $candidate['name'] !== $order && !in_array($candidate['name'], $fields, true) && RecordInput::requiredOnCreate($candidate)) {
                 throw ResourceCompileException::field($owner, $field['name'], "leaves out \"{$candidate['name']}\", which a new {$child['labelSingular']} row requires");
@@ -1042,7 +1048,7 @@ final class ResourceCompiler
             $properties[$property['name']] = $property;
         }
 
-        ['fields' => $compiledFields, 'columns' => $columns, 'spans' => $spans] = $this->compileFields($class, $entity, $fields, $properties);
+        ['fields' => $compiledFields, 'columns' => $columns, 'spans' => $spans] = $this->compileFields($class, $entity, $fields, $properties, $entityProperties);
         $idField = $entity['id'];
 
         if (!isset($compiledFields[$idField])) {
@@ -1077,6 +1083,11 @@ final class ResourceCompiler
         ));
 
         $softDelete = self::softDelete($instance, $entity, $properties, $class);
+
+        if ($softDelete !== null && ($entityProperties[$softDelete['field']]['readonly'] ?? false)) {
+            throw ResourceCompileException::resource($class, "softDeletes() names \"{$softDelete['field']}\", a readonly property, which deleting a record would write");
+        }
+
         $fullText = self::fullText($instance, $compiledFields, $class);
         ['search' => $search, 'columns' => $searchColumns, 'relations' => $searchRelations] = self::searchPlan($compiledFields, $fullText);
 
@@ -1140,6 +1151,7 @@ final class ResourceCompiler
             'fullText' => $fullText,
             'meta' => self::resourceMeta($attribute, $class),
             'embeddeds' => self::embeddeds($entity),
+            'updating' => self::updating($entity, $entityProperties),
             'calendar' => ListModeCompiler::calendar($instance, $compiledFields, $title, $class),
             'board' => ListModeCompiler::board($instance, $compiledFields, $title, $class),
         ]);
@@ -1172,9 +1184,10 @@ final class ResourceCompiler
      * @param EntityMapping $entity
      * @param list<Field> $fields
      * @param array<string, PropertyMapping> $properties
+     * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}> $entityProperties
      * @return array{fields: array<string, array<string, mixed>>, columns: array<string, mixed>, spans: array<string, int|string|null>}
      */
-    private function compileFields(string $class, array $entity, array $fields, array $properties): array
+    private function compileFields(string $class, array $entity, array $fields, array $properties, array $entityProperties): array
     {
         $inverses = array_column($entity['inverses'], null, 'name');
         $joins = array_column($entity['joins'], null, 'name');
@@ -1190,7 +1203,7 @@ final class ResourceCompiler
                 throw ResourceCompileException::field($class, $name, 'is declared twice');
             }
 
-            $array = $this->mapField($class, $entity, $field, $properties, $inverses, $joins);
+            $array = self::writeOnce($class, $this->mapField($class, $entity, $field, $properties, $inverses, $joins), $entityProperties);
             self::checkRules($class, $name, $array['rules']);
             self::checkCapabilities($class, $name, $array);
             $array['operators'] = self::operatorsFor($array);
@@ -1635,13 +1648,19 @@ final class ResourceCompiler
     {
         $timestamps = $instance->timestamps() ?? [
             'created' => isset($entityProperties['createdAt']) && $entityProperties['createdAt']['type'] === 'timestamp' ? 'createdAt' : null,
-            'updated' => isset($entityProperties['updatedAt']) && $entityProperties['updatedAt']['type'] === 'timestamp' ? 'updatedAt' : null,
+            // a readonly updatedAt is written once, so it is no update timestamp
+            'updated' => isset($entityProperties['updatedAt']) && $entityProperties['updatedAt']['type'] === 'timestamp'
+                && !($entityProperties['updatedAt']['readonly'] ?? false) ? 'updatedAt' : null,
         ];
 
         foreach (array_filter($timestamps) as $stamp) {
-            if (($entityProperties[$stamp]['type'] ?? null) !== 'timestamp') {
+            if (($entityProperties[$stamp]['type'] ?? null) !== 'timestamp' || isset($entityProperties[$stamp]['embedded'])) {
                 throw ResourceCompileException::resource($class, "timestamp property \"{$stamp}\" is not a DateTimeImmutable property of {$entity['class']}");
             }
+        }
+
+        if ($timestamps['updated'] !== null && ($entityProperties[$timestamps['updated']]['readonly'] ?? false)) {
+            throw ResourceCompileException::resource($class, "timestamp property \"{$timestamps['updated']}\" is readonly, and an update would write it again");
         }
 
         return $timestamps;
@@ -2646,6 +2665,54 @@ final class ResourceCompiler
             static fn (array $embedded): array => [...$embedded, 'readonly' => $reflection->getProperty(explode('.', $embedded['name'], 2)[0])->isReadOnly()],
             $entity['embeddeds'],
         );
+    }
+
+    /**
+     * A record can be changed once created unless every property the
+     * entity maps is readonly, which a readonly class makes them: the ORM
+     * writes such a property once, when the record is created.
+     *
+     * @param EntityMapping $entity
+     * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}> $entityProperties
+     * @return array{possible: bool, reason: string|null}|null null when it can, which the descriptor leaves out
+     */
+    private static function updating(array $entity, array $entityProperties): ?array
+    {
+        foreach ($entityProperties as $property) {
+            if (!($property['readonly'] ?? false)) {
+                return null;
+            }
+        }
+
+        return ['possible' => false, 'reason' => "every property {$entity['class']} maps is readonly, written once when a record is created"];
+    }
+
+    /**
+     * A field that writes a readonly property is written once, on create:
+     * it leaves the update form, and so bulk and inline edits, and is
+     * marked `writeOnce`.
+     *
+     * @param array<string, mixed> $array a compiled field
+     * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}> $entityProperties
+     * @return array<string, mixed>
+     */
+    private static function writeOnce(string $class, array $array, array $entityProperties): array
+    {
+        $written = [...self::writtenProperties($array), ...(isset($array['column']) && is_string($array['name']) ? [$array['name']] : [])];
+        $readonly = array_values(array_filter($written, static fn (string $name): bool => $entityProperties[$name]['readonly'] ?? false));
+
+        if ($readonly === []) {
+            return $array;
+        }
+
+        if ($array['inline'] === true) {
+            throw ResourceCompileException::field($class, (string) $array['name'], "maps the readonly property \"{$readonly[0]}\", which is written once when the record is created, so it cannot be edited inline");
+        }
+
+        $array['views'] = array_values(array_diff($array['views'], [Field::VIEW_UPDATE]));
+        $array['writeOnce'] = true;
+
+        return $array;
     }
 
     /** Whether $type is one of PROPERTY_TYPES, the property types this compiler administers. */

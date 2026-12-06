@@ -257,6 +257,18 @@ final readonly class ResourceDescriptor
         return $this->data['creation'];
     }
 
+    /**
+     * Whether a record can be changed once created, and why not: an
+     * entity whose every mapped property is readonly (a readonly class
+     * among them) has no update, bulk edit or inline edit to offer.
+     *
+     * @return array{possible: bool, reason: string|null}
+     */
+    public function updating(): array
+    {
+        return $this->data['updating'] ?? ['possible' => true, 'reason' => null];
+    }
+
     /** @return array{created: string|null, updated: string|null} */
     public function timestamps(): array
     {
