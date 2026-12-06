@@ -17,23 +17,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value object `fromDatabase()` builds. A value the converter refuses is
   a validation error on its field, and a converted identifier is keyed
   by its column value. A converter declaring no single scalar return
-  type, a converted columns-mode flag and a converted repeater position
-  are refused at build.
+  type, a converted identifier whose column is not an int or a string,
+  a converted columns-mode flag and a converted repeater position are
+  refused at build.
 - Embedded values: each column of an `#[Embedded]` value is a field
   named by its path (`company.name`, `company.billingAddress.city`). A
   write builds the `#[Embeddable]` object from the columns it names over
   the ones the value held; a value that may be null is null exactly when
-  every column under it is empty, and a column such a value requires is
-  a validation error. A derived resource groups each value's fields in
-  a section, and a `Money` field may take its currency from a column of
-  the same value.
+  every column under it, nested values' included, is empty, as the ORM
+  decides it, and a column such a value requires is a validation error,
+  reported under `changes/{index}` for an inline change. A derived
+  resource groups each value's fields in a section, and a `Money` field
+  may take its currency from a column of the same value; an aggregate
+  over it by an account that may not see that currency is refused as
+  having no available currency.
 - Readonly properties and classes: a field over a readonly property is
   written by the create form alone, and an entity whose every mapped
   property is readonly has no update, bulk edit or inline edit
-  (`permissions.update` is false, and the writer refuses one). A
-  readonly `updatedAt` is not stamped; declaring one, a readonly
-  `softDeletes()` property, an inline-editable readonly field or a
-  repeater row writing a readonly property is refused at build.
+  (`permissions.update` is false, and the writer refuses one, after
+  answering an unknown id with 404). A readonly `createdAt` is written
+  once, by Vector's stamp, and a readonly `updatedAt` is not stamped;
+  declaring one, a create form field over a readonly stamped timestamp,
+  a readonly `softDeletes()` property, an inline-editable readonly field
+  or a repeater row writing a readonly property is refused at build.
 - `kinetis build` refuses a field over a property of a type this
   release does not administer, and a test holds Vector's list of
   `kinetis/orm` metadata keys and property types to the ORM's own.
