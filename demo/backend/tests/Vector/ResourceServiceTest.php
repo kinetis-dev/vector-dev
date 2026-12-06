@@ -305,6 +305,33 @@ final class ResourceServiceTest extends VectorTestCase
         });
     }
 
+    /**
+     * Orders are withoutCount(): an offset page carries no total and reads
+     * one row past itself to tell whether another page follows.
+     */
+    public function testAnUncountedPageReadsOneRowPastItself(): void
+    {
+        $counts = array_count_values(array_map(intval(...), array_column($this->shop()->table('orders')->select('customer_id')->get(), 'customer_id')));
+        arsort($counts);
+        $customer = (int) array_key_first($counts);
+        $ids = array_map(intval(...), array_column($this->shop()->table('orders')->select('id')->where('customer_id', '=', $customer)->orderBy('placed_at', 'DESC')->orderBy('id', 'ASC')->get(), 'id'));
+        $k = count($ids);
+        self::assertGreaterThanOrEqual(3, $k, 'a customer with a few orders');
+        $page = fn (int $perPage, int $page): array => $this->json('/vector/r/orders', ['filter' => ['customer' => (string) $customer], 'perPage' => $perPage, 'page' => $page, 'columns' => 'number'], $this->adminHeaders());
+
+        // exactly one page's worth: nothing follows
+        $full = $page($k, 1);
+        self::assertSame(['data', 'currentPage', 'perPage', 'total', 'lastPage', 'hasMore'], array_keys($full));
+        self::assertSame([1, $k, null, null, false], [$full['currentPage'], $full['perPage'], $full['total'], $full['lastPage'], $full['hasMore']]);
+        self::assertSame($ids, array_column($full['data'], 'id'));
+
+        // one fewer per page: a full page with one after it, then the last one alone
+        $first = $page($k - 1, 1);
+        self::assertSame([true, array_slice($ids, 0, $k - 1)], [$first['hasMore'], array_column($first['data'], 'id')]);
+        $last = $page($k - 1, 2);
+        self::assertSame([2, $k - 1, false, [$ids[$k - 1]]], [$last['currentPage'], $last['perPage'], $last['hasMore'], array_column($last['data'], 'id')]);
+    }
+
     public function testTheTrashAndEachRecordsPermissions(): void
     {
         $h = $this->adminHeaders();
