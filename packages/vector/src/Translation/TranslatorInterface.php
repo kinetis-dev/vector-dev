@@ -10,7 +10,13 @@ namespace Kinetis\Vector\Translation;
  * declares is looked up as a key (its English text, or a key such as
  * `shop.products`) and shown as it is when there is no translation.
  * The application binds its own implementation to use its framework's
- * translator; Vector binds MessagesTranslator otherwise.
+ * translator; Vector binds I18nTranslator otherwise.
+ *
+ * @deprecated since kinetis/vector 1.2: labels and messages come from
+ *     kinetis/i18n's catalogues, the `vector` domain. Inject
+ *     Kinetis\I18n\Translator, or Kinetis\I18n\CurrentLocale in a
+ *     request, instead. An implementation the application binds is still
+ *     asked first for every label until 2.0.
  */
 interface TranslatorInterface
 {

@@ -7,6 +7,7 @@ namespace Kinetis\Vector\Queues;
 use DateTimeImmutable;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * One validated `GET /vector/queues/failed` query: `queue` (a watched
@@ -52,7 +53,7 @@ final readonly class FailedJobFilter
         $to = self::timestamp('failedTo', QueryParameters::string($params, 'failedTo', $violations), $violations);
 
         if ($from !== null && $to !== null && $from > $to) {
-            $violations[] = new Violation(['failedTo'], 'out_of_range', 'must not be before failedFrom.');
+            $violations[] = VectorViolations::of(['failedTo'], 'vector_out_of_range.not_before_failedfrom');
         }
 
         $limit = self::limit(QueryParameters::string($params, 'limit', $violations), $violations);
@@ -86,7 +87,7 @@ final readonly class FailedJobFilter
             return (int) $value;
         }
 
-        $violations[] = new Violation(['limit'], 'out_of_range', 'must be a whole number from 1 to ' . self::MAX_LIMIT . '.');
+        $violations[] = VectorViolations::of(['limit'], 'vector_out_of_range.whole_number', ['max' => self::MAX_LIMIT]);
 
         return self::DEFAULT_LIMIT;
     }
@@ -106,7 +107,7 @@ final readonly class FailedJobFilter
         $after = self::decodeCursor($value);
 
         if ($after === null) {
-            $violations[] = new Violation(['cursor'], 'invalid_format', 'is not a cursor this endpoint returned.');
+            $violations[] = VectorViolations::of(['cursor'], 'vector_invalid_format.not_cursor_endpoint_returned');
         }
 
         return $after;
@@ -151,7 +152,7 @@ final readonly class FailedJobFilter
             }
         }
 
-        $violations[] = new Violation([$key], 'invalid_format', 'must be an RFC 3339 date and time in whole seconds, such as 2026-11-02T09:30:00Z.');
+        $violations[] = VectorViolations::of([$key], 'vector_invalid_format.rfc_3339_date_time');
 
         return null;
     }

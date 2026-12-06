@@ -6,6 +6,7 @@ namespace Kinetis\Vector\Write;
 
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * Validates a JSON object against a list of loose compiled fields (an
@@ -35,7 +36,7 @@ final readonly class FieldInput
 
         foreach ($payload as $name => $raw) {
             if (!isset($fields[(string) $name])) {
-                $violations[] = new Violation([(string) $name], 'unexpected_field', 'is not an input this accepts.');
+                $violations[] = VectorViolations::of([(string) $name], 'vector_unexpected_field.not_input_accepts');
             }
         }
 
@@ -91,7 +92,7 @@ final readonly class FieldInput
                 return [];
             }
 
-            return [new Violation([$name], 'required', 'is required.')];
+            return [VectorViolations::of([$name], 'vector_required.required')];
         }
 
         try {

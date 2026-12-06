@@ -26,6 +26,7 @@ use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\ResourceCompiler;
 use Kinetis\Vector\Registry\ResourceDescriptor;
 use Kinetis\Vector\Store\AuditStore;
+use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\VectorResource;
 
 /**
@@ -70,7 +71,7 @@ final readonly class RecordWriter
 
         foreach ($resource->fields() as $name => $field) {
             if (ResourceCompiler::isChildRepeater($field) && $field['repeater']['min'] > 0 && !array_key_exists($name, $rowsOf) && in_array('create', $field['views'], true)) {
-                $rowViolations[] = new Violation([$name], 'required', "must hold at least {$field['repeater']['min']} rows.");
+                $rowViolations[] = VectorViolations::of([$name], 'vector_required.min_rows', ['min' => $field['repeater']['min']]);
             }
         }
 
@@ -129,7 +130,7 @@ final readonly class RecordWriter
             ?? throw new RecordNotFoundException("No audit entry {$entryId} for this {$resource->labelSingular()}.");
 
         if (!in_array($entry['event'], ['update', 'revert'], true)) {
-            throw ValidationException::fromViolations([new Violation(['entry'], 'not_revertable', "is a {$entry['event']}; only an update can be reverted.")]);
+            throw ValidationException::fromViolations([VectorViolations::of(['entry'], 'vector_not_revertable.event', ['event' => $entry['event']])]);
         }
 
         $payload = [];
@@ -169,11 +170,11 @@ final readonly class RecordWriter
         }
 
         if ($truncated !== null) {
-            throw ValidationException::fromViolations([new Violation(['entry'], 'not_revertable', "recorded no earlier value of {$truncated}: it nested too deeply to store.")]);
+            throw ValidationException::fromViolations([VectorViolations::of(['entry'], 'vector_not_revertable.truncated', ['field' => $truncated])]);
         }
 
         if ($payload === []) {
-            throw ValidationException::fromViolations([new Violation(['entry'], 'not_revertable', 'changed no field you can edit.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['entry'], 'vector_not_revertable.changed_no_field_you')]);
         }
 
         // at the version it was compared at: a write racing the revert is a conflict too
@@ -333,11 +334,11 @@ final readonly class RecordWriter
         $repeater = $field['repeater'];
 
         if (!is_array($rows) || !array_is_list($rows)) {
-            return [null, [new Violation([$name], 'type_mismatch', 'must be a list of rows.')]];
+            return [null, [VectorViolations::of([$name], 'vector_type_mismatch.list_rows')]];
         }
 
         if (count($rows) < $repeater['min'] || count($rows) > $repeater['max']) {
-            return [null, [new Violation([$name], 'count_out_of_range', "must hold {$repeater['min']} to {$repeater['max']} rows.", ['min' => $repeater['min'], 'max' => $repeater['max']])]];
+            return [null, [VectorViolations::of([$name], 'vector_count_out_of_range.rows', ['min' => $repeater['min'], 'max' => $repeater['max']])]];
         }
 
         $child = $this->reader->resource($field['relation']['resource']);
@@ -353,7 +354,7 @@ final readonly class RecordWriter
 
         // more stored than the repeater edits: refused before any of them is loaded as a record
         if (count($existing) > $repeater['max']) {
-            return [null, [new Violation([$name], 'count_out_of_range', "holds more than {$repeater['max']} rows, the most this repeater edits.", ['min' => $repeater['min'], 'max' => $repeater['max']])]];
+            return [null, [VectorViolations::of([$name], 'vector_count_out_of_range.most_rows', ['min' => $repeater['min'], 'max' => $repeater['max']])]];
         }
 
         $currentOf = $this->reader->records($child, array_map(strval(...), array_keys($existing)));
@@ -412,7 +413,7 @@ final readonly class RecordWriter
                 }
 
                 if (isset($seen[$key])) {
-                    $violations[] = new Violation([$name, $index, $column], 'unique', 'is already used by another row.');
+                    $violations[] = VectorViolations::of([$name, $index, $column], 'vector_unique.already_used_by_another');
                 }
 
                 $seen[$key] = true;
@@ -444,7 +445,7 @@ final readonly class RecordWriter
      */
     private function planRow(ResourceDescriptor $form, string $name, int $index, mixed $row, array $existing, array $currentOf, array &$kept): array
     {
-        $notAnObject = [null, [new Violation([$name, $index], 'type_mismatch', 'must be an object of field values.')]];
+        $notAnObject = [null, [VectorViolations::of([$name, $index], 'vector_type_mismatch.object_field_values')]];
 
         if (!is_array($row)) {
             return $notAnObject;
@@ -458,7 +459,7 @@ final readonly class RecordWriter
         unset($row['id']);
 
         if ($id !== null && (!isset($existing[$id]) || isset($kept[$id]))) {
-            return [null, [new Violation([$name, $index, 'id'], 'unknown_row', 'is not a row of this record.')]];
+            return [null, [VectorViolations::of([$name, $index, 'id'], 'vector_unknown_row.not_row_record')]];
         }
 
         $current = $id === null ? [] : $currentOf[$id] ?? [];
@@ -717,7 +718,7 @@ final readonly class RecordWriter
         }
 
         if ($payload === []) {
-            throw ValidationException::fromViolations([new Violation(['fields'], 'required', 'must name at least one field to change.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['fields'], 'vector_required.name_least_one_field')]);
         }
 
         $policy = $this->policy($resource);
@@ -792,7 +793,7 @@ final readonly class RecordWriter
         self::changeable($resource);
 
         if ($changes === [] || count($changes) > $resource->bulkLimit()) {
-            throw ValidationException::fromViolations([new Violation(['changes'], 'type_mismatch', "must hold 1 to {$resource->bulkLimit()} changes.")]);
+            throw ValidationException::fromViolations([VectorViolations::of(['changes'], 'vector_type_mismatch.changes', ['max' => $resource->bulkLimit()])]);
         }
 
         $policy = $this->policy($resource);
@@ -946,11 +947,11 @@ final readonly class RecordWriter
         $field = $resource->field($relation);
 
         if (($field['type'] ?? null) !== 'manyToMany' || !in_array('update', $field['views'], true) || $field['readonly'] === true) {
-            throw ValidationException::fromViolations([new Violation([$relation], 'unexpected_field', 'is not a many-to-many field this resource edits.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([$relation], 'vector_unexpected_field.not_many_many_field')]);
         }
 
         if ($ids === [] || count($ids) > $resource->bulkLimit()) {
-            throw ValidationException::fromViolations([new Violation(['ids'], 'type_mismatch', "must be a list of 1 to {$resource->bulkLimit()} identifiers.")]);
+            throw ValidationException::fromViolations([VectorViolations::of(['ids'], 'vector_type_mismatch.ids', ['max' => $resource->bulkLimit()])]);
         }
 
         $current = $this->reader->show($resource, $id);
@@ -1244,13 +1245,13 @@ final readonly class RecordWriter
         $column = self::uniqueField($child, $message);
 
         if ($column === null) {
-            return ValidationException::fromViolations([new Violation([$match['field']], 'unique', 'has a row that conflicts with an existing record.')]);
+            return ValidationException::fromViolations([VectorViolations::of([$match['field']], 'vector_unique.has_row_conflicts_with')]);
         }
 
         $index = self::rowHolding($match['rows'], $column, self::duplicateValues($message, $child->columns()[$column] ?? $column));
         $path = $index === null ? [$match['field'], $column] : [$match['field'], $index, $column];
 
-        return ValidationException::fromViolations([new Violation($path, 'unique', 'is already taken.')]);
+        return ValidationException::fromViolations([VectorViolations::of($path, 'vector_unique.already_taken')]);
     }
 
     /**
@@ -1322,10 +1323,9 @@ final readonly class RecordWriter
             $long = $e->getSqlState() === '22001';
             $field = preg_match("/column '([^']+)'/", $e->getMessage(), $m) === 1 ? array_search($m[1], $resource->columns(), true) : false;
 
-            return ValidationException::fromViolations([new Violation(
+            return ValidationException::fromViolations([VectorViolations::of(
                 $field === false ? [] : [(string) $field],
-                $long ? 'too_long' : 'out_of_range',
-                $long ? 'is longer than the database column allows.' : 'is outside the range the database column allows.',
+                $long ? 'vector_too_long.column' : 'vector_out_of_range.column',
             )]);
         }
 
@@ -1336,10 +1336,10 @@ final readonly class RecordWriter
         $field = self::uniqueField($resource, $e->getMessage());
 
         if ($field !== null) {
-            return ValidationException::fromViolations([new Violation([$field], 'unique', 'is already taken.')]);
+            return ValidationException::fromViolations([VectorViolations::of([$field], 'vector_unique.already_taken')]);
         }
 
-        return ValidationException::fromViolations([new Violation([], 'unique', 'conflicts with an existing record.')]);
+        return ValidationException::fromViolations([VectorViolations::of([], 'vector_unique.conflicts_with_existing_record')]);
     }
 
     /**

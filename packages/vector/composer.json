@@ -25,11 +25,13 @@
     "require": {
         "php": ">=8.4 <8.6",
         "composer-runtime-api": "^2.0",
+        "ext-intl": "*",
         "ext-openssl": "*",
         "ext-zlib": "*",
         "kinetis/authorization": "^1.0.11",
         "kinetis/database-bridge": "^1.5.1",
         "kinetis/framework": "^1.36.0",
+        "kinetis/i18n": "^1.1",
         "kinetis/mcp": "^1.10.3",
         "kinetis/mcp-protocol": "^1.1.6",
         "kinetis/migrations": "^1.5.3",
@@ -58,7 +60,8 @@
         "kinetis": {
             "scan": "Kinetis\\Vector\\",
             "discovery": "Kinetis\\Vector\\Registry\\VectorRegistry",
-            "bootstrap": "Kinetis\\Vector\\PackageBootstrap"
+            "bootstrap": "Kinetis\\Vector\\PackageBootstrap",
+            "lang": "lang"
         }
     },
     "minimum-stability": "stable",

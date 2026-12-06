@@ -11,6 +11,7 @@ use InvalidArgumentException;
 use Kinetis\Orm\Date;
 use Kinetis\Validation\Constraint;
 use Kinetis\Validation\Violation;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * The earliest and latest value a date or date-time field takes, what
@@ -135,11 +136,11 @@ final readonly class DateBounds implements Constraint
         $max = $this->max === self::TODAY ? $now->setTimezone(new DateTimeZone(self::LATEST_ZONE))->format('Y-m-d') : $this->max;
 
         if ($min !== null && $value < $min) {
-            return new Violation([], 'date_too_early', "must be on or after {$this->min}.", ['min' => $this->min]);
+            return VectorViolations::of([], 'vector_date_too_early.day', ['min' => $this->min]);
         }
 
         if ($max !== null && $value > $max) {
-            return new Violation([], 'date_too_late', "must be on or before {$this->max}.", ['max' => $this->max]);
+            return VectorViolations::of([], 'vector_date_too_late.day', ['max' => $this->max]);
         }
 
         return null;
@@ -157,11 +158,11 @@ final readonly class DateBounds implements Constraint
         $max = self::instantBound($this->max, $now);
 
         if ($min !== null && $instant < $min) {
-            return new Violation([], 'date_too_early', "must be at or after {$this->min}.", ['min' => $this->min]);
+            return VectorViolations::of([], 'vector_date_too_early.instant', ['min' => $this->min]);
         }
 
         if ($max !== null && $instant > $max) {
-            return new Violation([], 'date_too_late', "must be at or before {$this->max}.", ['max' => $this->max]);
+            return VectorViolations::of([], 'vector_date_too_late.instant', ['max' => $this->max]);
         }
 
         return null;

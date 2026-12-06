@@ -17,6 +17,7 @@ use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\ResourceDescriptor;
 use Kinetis\Vector\Registry\VectorRegistry;
 use Kinetis\Vector\Store\JobStore;
+use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Write\RecordWriter;
 
 /**
@@ -133,7 +134,7 @@ final readonly class ImportJob implements Job
 
         // one indexed lookup through the resource's scope: a row updates only what this admin may list
         $value = $mapper->keyOf($descriptor, $this->mapping, $row, $this->key)
-            ?? throw ValidationException::fromViolations([new Violation([$this->key], 'required', 'matches the row to a record and cannot be empty.')]);
+            ?? throw ValidationException::fromViolations([VectorViolations::of([$this->key], 'vector_required.matches_row_record_cannot')]);
         $id = $service->findByKey($descriptor, $this->key, $value);
 
         if ($id !== null) {

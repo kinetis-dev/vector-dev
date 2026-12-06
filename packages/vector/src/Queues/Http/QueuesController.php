@@ -19,7 +19,6 @@ use Kinetis\QueueFailedJobs\RetryResult;
 use Kinetis\QueueFailedJobs\SqlFailedJobStore;
 use Kinetis\QueueFailedJobs\StoredFailedJob;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Auth\ActorContext;
 use Kinetis\Vector\Exception\ConflictException;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
@@ -30,6 +29,7 @@ use Kinetis\Vector\Queues\FailedJobFilter;
 use Kinetis\Vector\Queues\QueueDashboard;
 use Kinetis\Vector\Queues\QueueNames;
 use Kinetis\Vector\Store\AuditStore;
+use Kinetis\Vector\Translation\VectorViolations;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -205,7 +205,7 @@ final readonly class QueuesController
         // every id must have the store's own shape, or the whole batch is refused: none is retried, and none is echoed back
         if (!is_array($ids) || !array_is_list($ids) || $ids === [] || count($ids) > self::MAX_RETRY_BATCH
             || array_filter($ids, static fn (mixed $id): bool => is_string($id) && preg_match(self::ID, $id) === 1) !== $ids) {
-            throw ValidationException::fromViolations([new Violation(['ids'], 'type_mismatch', 'must be a list of 1 to ' . self::MAX_RETRY_BATCH . ' failed-job ids, each 32 lowercase hex digits.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['ids'], 'vector_type_mismatch.failed_job_ids', ['max' => self::MAX_RETRY_BATCH])]);
         }
 
         $store = self::resolve($scope, SqlFailedJobStore::class);
@@ -263,7 +263,7 @@ final readonly class QueuesController
         $given = array_values(array_intersect(['hours', 'days'], array_keys($body)));
 
         if (count($given) !== 1) {
-            throw ValidationException::fromViolations([new Violation(['hours'], 'required', 'give exactly one of hours or days.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['hours'], 'vector_required.give_exactly_one_hours')]);
         }
 
         $unit = $given[0];
@@ -271,7 +271,7 @@ final readonly class QueuesController
         $value = $body[$unit];
 
         if (!is_int($value) || $value < 1 || $value > $max) {
-            throw ValidationException::fromViolations([new Violation([$unit], 'out_of_range', "must be a whole number from 1 to {$max}.")]);
+            throw ValidationException::fromViolations([VectorViolations::of([$unit], 'vector_out_of_range.whole_number', ['max' => $max])]);
         }
 
         $seconds = $value * ($unit === 'days' ? 86_400 : 3_600);
@@ -306,7 +306,7 @@ final readonly class QueuesController
         }
 
         if ((self::body($request)['confirm'] ?? null) !== $queue) {
-            throw ValidationException::fromViolations([new Violation(['confirm'], 'confirmation_mismatch', 'must be the name of the queue to clear, exactly.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['confirm'], 'vector_confirmation_mismatch.name_queue_clear_exactly')]);
         }
 
         $backend = self::resolve($scope, QueueInterface::class);
@@ -444,11 +444,11 @@ final readonly class QueuesController
         try {
             $body = trim($raw) === '' ? [] : json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         if (!is_array($body) || (array_is_list($body) && $body !== [])) {
-            throw ValidationException::fromViolations([new Violation([], 'type_mismatch', 'The request body must be a JSON object.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_type_mismatch.request_body_json_object')]);
         }
 
         return $body;

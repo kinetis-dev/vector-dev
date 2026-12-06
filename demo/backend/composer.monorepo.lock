@@ -1916,6 +1916,63 @@
             "published-time": "2026-12-06T20:25:43+00:00"
         },
         {
+            "name": "kinetis/i18n",
+            "version": "v1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/kinetis-dev/i18n.git",
+                "reference": "8182385eadb8b9dc8bfc9a64885fa3d25c6bbc26"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/kinetis-dev/i18n/zipball/8182385eadb8b9dc8bfc9a64885fa3d25c6bbc26",
+                "reference": "8182385eadb8b9dc8bfc9a64885fa3d25c6bbc26",
+                "shasum": ""
+            },
+            "require": {
+                "ext-intl": "*",
+                "kinetis/framework": "^1.36.0",
+                "php": ">=8.4 <8.6",
+                "psr/http-message": "^2.0",
+                "psr/http-server-middleware": "^1.0.2",
+                "psr/log": "^3.0.2"
+            },
+            "require-dev": {
+                "infection/infection": "^0.35.15",
+                "phpstan/phpstan": "^2.2.8",
+                "phpunit/phpunit": "^13.3.3",
+                "vimeo/psalm": "^7.29.0"
+            },
+            "type": "library",
+            "extra": {
+                "kinetis": {
+                    "bootstrap": "Kinetis\\I18n\\PackageBootstrap",
+                    "discovery": "Kinetis\\I18n\\MessageCatalogues"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Kinetis\\I18n\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Alon Noy"
+                }
+            ],
+            "description": "Internationalisation for Kinetis: a locale chosen per request from the application, Accept-Language or a default, ICU message catalogues formatted through ext-intl, and translated messages for the framework's validation violations.",
+            "support": {
+                "issues": "https://github.com/kinetis-dev/i18n/issues",
+                "source": "https://github.com/kinetis-dev/i18n/tree/v1.1.0"
+            },
+            "time": "2026-12-06T20:12:58+00:00",
+            "published-time": "2026-12-06T20:25:56+00:00"
+        },
+        {
             "name": "kinetis/mcp",
             "version": "v1.10.3",
             "source": {
@@ -2773,15 +2830,17 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/vector",
-                "reference": "9edfacd29f7ab676225815a7fd180bbf316ca39e"
+                "reference": "6426b4dd057b53c1606d2a3e085ce22af8d53f4f"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
+                "ext-intl": "*",
                 "ext-openssl": "*",
                 "ext-zlib": "*",
                 "kinetis/authorization": "^1.0.11",
                 "kinetis/database-bridge": "^1.5.1",
                 "kinetis/framework": "^1.36.0",
+                "kinetis/i18n": "^1.1",
                 "kinetis/mcp": "^1.10.3",
                 "kinetis/mcp-protocol": "^1.1.6",
                 "kinetis/migrations": "^1.5.3",
@@ -2807,7 +2866,8 @@
                 "kinetis": {
                     "scan": "Kinetis\\Vector\\",
                     "discovery": "Kinetis\\Vector\\Registry\\VectorRegistry",
-                    "bootstrap": "Kinetis\\Vector\\PackageBootstrap"
+                    "bootstrap": "Kinetis\\Vector\\PackageBootstrap",
+                    "lang": "lang"
                 }
             },
             "autoload": {

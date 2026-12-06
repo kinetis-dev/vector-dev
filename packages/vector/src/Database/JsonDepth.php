@@ -7,6 +7,7 @@ namespace Kinetis\Vector\Database;
 use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * How deeply a JSON value may nest, counted in nested arrays and objects
@@ -110,8 +111,8 @@ final readonly class JsonDepth
     public static function tooDeep(?int $max): Violation
     {
         return $max === null
-            ? new Violation([], 'too_deep', 'nests too deeply.')
-            : new Violation([], 'too_deep', "nests deeper than {$max} levels.", ['max' => $max]);
+            ? VectorViolations::of([], 'vector_too_deep.nests_too_deeply')
+            : VectorViolations::of([], 'vector_too_deep.levels', ['max' => $max]);
     }
 
     /** $violation with the limit of a field of $resource (forField()) when it is a too_deep refusal that names none; any other unchanged. */

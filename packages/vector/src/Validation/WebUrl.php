@@ -6,6 +6,7 @@ namespace Kinetis\Vector\Validation;
 
 use Kinetis\Validation\Constraint;
 use Kinetis\Validation\Violation;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * An absolute http(s) URL: what a `Url` field holds, since the admin
@@ -18,7 +19,7 @@ final readonly class WebUrl implements Constraint
     public function validate(mixed $value): ?Violation
     {
         if (!is_string($value) || preg_match('~^https?://[^\s/?#]+[^\s]*$~iD', $value) !== 1 || filter_var($value, FILTER_VALIDATE_URL) === false) {
-            return new Violation([], 'url', 'must be an http or https URL.');
+            return VectorViolations::of([], 'vector_url.http_https_url');
         }
 
         return null;

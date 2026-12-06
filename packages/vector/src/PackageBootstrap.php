@@ -7,6 +7,7 @@ namespace Kinetis\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\PackageBootstrapInterface;
+use Kinetis\I18n\Translator;
 use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Runtime\ProjectRoot;
 use Kinetis\Vector\Audit\AuditPolicyInterface;
@@ -24,17 +25,23 @@ use Kinetis\Vector\Write\EntityWriter;
 use Kinetis\Vector\Jobs\VectorQueue;
 use Kinetis\Vector\OpenApi\OpenApiCache;
 use Kinetis\Vector\Queues\QueueDashboard;
+use Kinetis\Vector\Translation\I18nTranslator;
+use Kinetis\Vector\Translation\Labels;
 use Kinetis\Vector\Translation\MessagesTranslator;
 use Kinetis\Vector\Translation\TranslatorInterface;
+use Kinetis\Vector\Translation\VectorViolations;
+use Kinetis\Vector\Translation\ViolationCatalogues;
 use Kinetis\Vector\Ui\VectorUi;
 use Kinetis\Vector\Widgets\WidgetCache;
 
 /**
  * Wiring only: binds the hosted UI document, the application's login
  * and logout URLs, the deployment's shell additions, the queue dashboard,
- * the audit browser's closed default policy and its sources, and the
- * labels' translations once per worker. Everything else Vector
- * registers is discovered from attributes.
+ * the audit browser's closed default policy and its sources, the labels'
+ * translator and the violation messages Vector raises. The messages
+ * themselves are kinetis/i18n catalogues under `lang/`, compiled with
+ * every other. Everything else Vector registers is discovered from
+ * attributes.
  */
 final readonly class PackageBootstrap implements PackageBootstrapInterface
 {
@@ -89,17 +96,30 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
             });
         }
 
-        // The labels' translations: read once, request-neutral. Vector's own, then the application's, which wins.
+        // Labels and messages are kinetis/i18n catalogues: Vector's own `lang/`, the project's over it key by key.
+        // The deprecated VECTOR_TRANSLATIONS_DIR is still read once, at boot, and asked first.
+        $directory = trim($config->string('VECTOR_TRANSLATIONS_DIR', ''));
+        $legacy = $directory === '' ? null : MessagesTranslator::fromDirectories([str_starts_with($directory, '/') ? $directory : $root->path . '/' . $directory]);
+
         if (!$app->has(TranslatorInterface::class)) {
-            $directory = trim($config->string('VECTOR_TRANSLATIONS_DIR', ''));
-            $directories = [dirname(__DIR__) . '/translations'];
-
-            if ($directory !== '') {
-                $directories[] = str_starts_with($directory, '/') ? $directory : $root->path . '/' . $directory;
-            }
-
-            $app->instance(TranslatorInterface::class, MessagesTranslator::fromDirectories($directories));
+            $app->bind(TranslatorInterface::class, static fn (AppScope $app): I18nTranslator => new I18nTranslator(self::translator($app), $legacy));
         }
+
+        // A translator the application binds itself (deprecated) is still asked first for every label.
+        $app->bind(Labels::class, static function (AppScope $app): Labels {
+            $bound = $app->get(TranslatorInterface::class);
+            $first = $bound instanceof I18nTranslator ? $bound->legacy : ($bound instanceof TranslatorInterface ? $bound : null);
+
+            return new Labels(self::translator($app), $first);
+        });
+        ViolationCatalogues::register($app, VectorViolations::MESSAGES);
+    }
+
+    private static function translator(AppScope $app): Translator
+    {
+        $translator = $app->get(Translator::class);
+
+        return $translator instanceof Translator ? $translator : throw new \LogicException(Translator::class . ' is bound to something else.');
     }
 
     /**

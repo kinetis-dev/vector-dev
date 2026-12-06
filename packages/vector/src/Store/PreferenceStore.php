@@ -9,9 +9,9 @@ use DateTimeZone;
 use Kinetis\Persistence\Contract\SqlTransaction;
 use Kinetis\Persistence\TransactionGuard;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\QueryBuilder\Query;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * `vector_preferences`: per-user UI state the client wants back on
@@ -66,7 +66,7 @@ final readonly class PreferenceStore
             $stored = array_column($preferences()->select('key')->where('owner_id', '=', $ownerId)->lockForUpdate()->get(), 'key');
 
             if (count(array_unique([...array_diff(array_map(strval(...), $stored), $remove), ...array_column($rows, 'key')])) > self::MAX_KEYS) {
-                throw ValidationException::fromViolations([new Violation([], 'too_many', 'An account holds at most ' . self::MAX_KEYS . ' preference keys.')]);
+                throw ValidationException::fromViolations([VectorViolations::of([], 'vector_too_many.preference_keys', ['max' => self::MAX_KEYS])]);
             }
 
             if ($remove !== []) {

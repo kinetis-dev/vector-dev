@@ -6,14 +6,17 @@ namespace Kinetis\Vector\Translation;
 
 /**
  * Translations from PHP files: `{dir}/{locale}.php` returns an array of
- * key => message, nested arrays flattened with dots. Vector's own labels
- * (its built-in settings groups) come from the package's `translations/`,
- * and the application's directory (VECTOR_TRANSLATIONS_DIR) is layered
- * over them, so it always has the last word. Every directory given must
+ * key => message, nested arrays flattened with dots, and `{name}`
+ * placeholders are replaced as plain text. Every directory given must
  * exist: a missing application directory fails the boot. The files are
  * read once, when the worker boots; what they
  * hold is request-neutral. A regional tag falls back to its language
  * (`pt-BR` to `pt`).
+ *
+ * @deprecated since kinetis/vector 1.2: Vector's labels are kinetis/i18n
+ *     catalogues under `lang/{locale}/vector.php`, the package's and the
+ *     project's. Vector builds one only for the deprecated
+ *     VECTOR_TRANSLATIONS_DIR; it is kept until 2.0.
  */
 final readonly class MessagesTranslator implements TranslatorInterface
 {

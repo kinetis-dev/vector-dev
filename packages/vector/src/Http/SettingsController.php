@@ -11,12 +11,12 @@ use Kinetis\Http\Attributes\Put;
 use Kinetis\Http\Attributes\RoutePrefix;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Registry\SettingsDescriptor;
 use Kinetis\Vector\Registry\VectorRegistry;
 use Kinetis\Vector\Settings\SettingsGroup;
 use Kinetis\Vector\Store\SettingsStore;
+use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Write\FieldInput;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -34,7 +34,7 @@ final readonly class SettingsController
         private RequestScope $scope,
         private CurrentUserInterface $user,
         private FieldInput $input,
-        private \Kinetis\Vector\Translation\LocaleResolver $locales,
+        private \Kinetis\I18n\CurrentLocale $locale,
         private \Kinetis\Vector\Translation\Labels $labels,
     ) {}
 
@@ -88,11 +88,11 @@ final readonly class SettingsController
             // every JSON object a stdClass: a Json or KeyValue input keeps it, FieldInput makes the rest arrays
             $body = trim($raw) === '' ? new \stdClass() : json_decode($raw, false, 16, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         if (!$body instanceof \stdClass && $body !== []) {
-            throw ValidationException::fromViolations([new Violation([], 'type_mismatch', 'The request body must be a JSON object.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_type_mismatch.request_body_json_object')]);
         }
 
         $body = $body instanceof \stdClass ? get_object_vars($body) : [];
@@ -123,7 +123,7 @@ final readonly class SettingsController
 
     private function locale(): string
     {
-        return $this->locales->resolve((string) $this->user->id())['locale'];
+        return $this->locale->locale->tag;
     }
 
     private function manageable(SettingsDescriptor $group): bool

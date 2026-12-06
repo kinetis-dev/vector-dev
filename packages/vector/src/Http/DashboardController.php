@@ -21,7 +21,7 @@ final readonly class DashboardController
         private VectorRegistry $registry,
         private WidgetRunner $widgets,
         private \Kinetis\Http\CurrentUserInterface $user,
-        private \Kinetis\Vector\Translation\LocaleResolver $locales,
+        private \Kinetis\I18n\CurrentLocale $locale,
         private \Kinetis\Vector\Translation\Labels $labels,
     ) {}
 
@@ -58,7 +58,7 @@ final readonly class DashboardController
 
     private function locale(): string
     {
-        return $this->locales->resolve((string) $this->user->id())['locale'];
+        return $this->locale->locale->tag;
     }
 
     /** @return array<string, mixed> */

@@ -9,6 +9,7 @@ use Kinetis\Validation\Violation;
 use Kinetis\Vector\Queues\FailedJobFilter;
 use Kinetis\Vector\Queues\QueryParameters;
 use Kinetis\Vector\Queues\QueueNames;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * One validated `GET /vector/queues/metrics` query: `queue` (a watched
@@ -57,11 +58,11 @@ final readonly class MetricsQuery
         $first = $from === null ? $last - (self::DEFAULT_MINUTES - 1) * JobMetricsStore::BUCKET_SECONDS : JobMetricsStore::bucket($from);
 
         if ($first > $last) {
-            throw ValidationException::fromViolations([new Violation(['to'], 'out_of_range', 'must not be before from.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['to'], 'vector_out_of_range.not_before_from')]);
         }
 
         if (($last - $first) / JobMetricsStore::BUCKET_SECONDS + 1 > self::MAX_MINUTES) {
-            throw ValidationException::fromViolations([new Violation(['from'], 'out_of_range', 'the window from from to to spans at most ' . self::MAX_MINUTES . ' minutes (7 days).')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['from'], 'vector_out_of_range.metrics_window', ['max' => self::MAX_MINUTES])]);
         }
 
         return new self($queue, $class, $first, $last);
@@ -75,7 +76,7 @@ final readonly class MetricsQuery
         }
 
         if (preg_match(self::SECONDS, $value) !== 1) {
-            $violations[] = new Violation([$key], 'invalid_format', 'must be a unix time in whole seconds, such as 1800000000.');
+            $violations[] = VectorViolations::of([$key], 'vector_invalid_format.unix_time_in_whole');
 
             return null;
         }

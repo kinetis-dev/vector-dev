@@ -10,6 +10,7 @@ use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
 use Kinetis\Vector\Fields\Field;
 use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Translation\VectorViolations;
 use ReflectionClass;
 use ReflectionProperty;
 
@@ -160,7 +161,7 @@ final class EntityWriter
         }
 
         foreach ($missing as $at) {
-            $violations[] = new Violation([$at], 'required', 'is required while ' . mb_strtolower(Field::labelFrom($path)) . ' holds a value.');
+            $violations[] = VectorViolations::of([$at], 'vector_required.while_value', ['field' => mb_strtolower(Field::labelFrom($path))]);
         }
 
         return $object;

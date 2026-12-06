@@ -9,6 +9,7 @@ use Kinetis\Validation\Violation;
 use Kinetis\Vector\Database\JsonDepth;
 use Kinetis\Vector\Registry\ResourceCompiler;
 use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * Validates a request body against a resource and converts it to the
@@ -120,7 +121,7 @@ final readonly class RecordInput
 
         // a child repeater's rows are written with the record, by RecordWriter, never as a value
         if ($field === null || !in_array($view, $field['views'], true) || in_array($field['type'], ['hasOne', 'hasMany'], true) || ResourceCompiler::isChildRepeater($field)) {
-            return [new Violation([$name], 'unexpected_field', 'is not a field this resource accepts.')];
+            return [VectorViolations::of([$name], 'vector_unexpected_field.not_field_resource_accepts')];
         }
 
         if ($state !== null && (!$state['visible'] || $state['disabled'])) {
@@ -128,7 +129,7 @@ final readonly class RecordInput
         }
 
         if ($field['readonly'] === true) {
-            return [new Violation([$name], 'read_only', 'is read-only.')];
+            return [VectorViolations::of([$name], 'vector_read_only.read_only')];
         }
 
         if (ValueConverter::keepsStoredPassword($field, $raw)) {
@@ -138,7 +139,7 @@ final readonly class RecordInput
         // With storage configured, a new file value must be a key the upload endpoint issued for this field.
         if (in_array($field['type'], ['file', 'image'], true) && is_string($raw) && $raw !== '' && $raw !== ($current[$name] ?? null)
             && $this->storage->available() && !$this->files->issued($resource, $name, $raw)) {
-            return [new Violation([$name], 'invalid_file', 'is not a file uploaded for this field.')];
+            return [VectorViolations::of([$name], 'vector_invalid_file.not_file_uploaded_field')];
         }
 
         if ($field['type'] === 'richtext') {
@@ -229,7 +230,7 @@ final readonly class RecordInput
             $hidden = $state !== null && (!$state['visible'] || $state['disabled']);
 
             if (!$hidden && self::requiredOnCreate($field) && !array_key_exists($name, $values) && !$reported($name)) {
-                $violations[] = new Violation([$name], 'required', 'is required.');
+                $violations[] = VectorViolations::of([$name], 'vector_required.required');
             }
         }
 
@@ -260,7 +261,7 @@ final readonly class RecordInput
             $final = array_key_exists($name, $values) ? $values[$name] : ($current[$name] ?? null);
 
             if (Conditions::isEmpty($final)) {
-                $violations[] = new Violation([$name], 'required', 'is required.');
+                $violations[] = VectorViolations::of([$name], 'vector_required.required');
             }
         }
 
@@ -299,7 +300,7 @@ final readonly class RecordInput
             $allowed = false;
         }
 
-        return $allowed ? null : new Violation([$name], 'invalid_choice', 'is not a choice for this ' . mb_strtolower($depends['label']) . '.', ['dependsOn' => $other]);
+        return $allowed ? null : VectorViolations::of([$name], 'vector_invalid_choice.depends_on', ['dependsOn' => $other, 'field' => mb_strtolower($depends['label'])]);
     }
 
     /** A relation or scalar value as the key it compares by: `{id, label}` is its id. */
@@ -335,7 +336,7 @@ final readonly class RecordInput
         $rich = $field['richtext'];
 
         if ($raw !== null && !is_string($raw)) {
-            return [new Violation([$name], 'invalid_document', 'must be the document as JSON text.')];
+            return [VectorViolations::of([$name], 'vector_invalid_document.document_json_text')];
         }
 
         $raw = $raw === null || $raw === '' || $this->document->isEmpty($raw) ? null : $raw;

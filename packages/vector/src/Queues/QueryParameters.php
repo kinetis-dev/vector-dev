@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kinetis\Vector\Queues;
 
 use Kinetis\Validation\Violation;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * The query parameters the queue dashboard's filters share (the known
@@ -18,6 +19,12 @@ final readonly class QueryParameters
 {
     private function __construct() {}
 
+    /** The refusals Vector words itself, by the key of their message in VectorViolations. */
+    private const array REFUSALS = [
+        'is not a metrics parameter; the parameters are ' => 'vector_unknown_parameter.metrics',
+        'is not a filter; the filters are ' => 'vector_unknown_parameter.filter',
+    ];
+
     /**
      * Appends an `unknown_parameter` violation for every key of $params not in $known.
      *
@@ -30,7 +37,10 @@ final readonly class QueryParameters
     {
         foreach (array_keys($params) as $key) {
             if (!in_array($key, $known, true)) {
-                $violations[] = new Violation([(string) $key], 'unknown_parameter', $refusal . implode(', ', $known) . '.');
+                $message = self::REFUSALS[$refusal] ?? null;
+                $violations[] = $message === null
+                    ? new Violation([(string) $key], 'unknown_parameter', $refusal . implode(', ', $known) . '.')
+                    : VectorViolations::of([(string) $key], $message, ['known' => $known]);
             }
         }
     }
@@ -50,7 +60,7 @@ final readonly class QueryParameters
         }
 
         if (!is_string($value)) {
-            $violations[] = new Violation([$key], 'type_mismatch', 'must be a single value.');
+            $violations[] = VectorViolations::of([$key], 'vector_type_mismatch.single_value');
 
             return null;
         }
@@ -69,7 +79,7 @@ final readonly class QueryParameters
         $queue = self::string($params, 'queue', $violations);
 
         if ($queue !== null && !$queues->has($queue)) {
-            $violations[] = new Violation(['queue'], 'invalid_choice', 'is not a queue this dashboard watches.', ['choices' => $queues->names]);
+            $violations[] = VectorViolations::of(['queue'], 'vector_invalid_choice.not_queue_dashboard_watches', ['choices' => $queues->names]);
 
             return null;
         }
@@ -94,7 +104,7 @@ final readonly class QueryParameters
         $class = ltrim($class, '\\');
 
         if (strlen($class) > 255 || preg_match(FailedJobFilter::CLASS_NAME, $class) !== 1) {
-            $violations[] = new Violation(['class'], 'invalid_format', 'must be a fully-qualified class name.');
+            $violations[] = VectorViolations::of(['class'], 'vector_invalid_format.fully_qualified_class_name');
 
             return null;
         }

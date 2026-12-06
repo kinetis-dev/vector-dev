@@ -14,7 +14,6 @@ use Kinetis\Http\Responses\FileResponse;
 use Kinetis\Http\Responses\JsonResponse;
 use Kinetis\Http\Responses\PlainTextResponse;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Http\Attributes\Body;
 use Kinetis\Vector\Actions\ActionRunner;
 use Kinetis\Vector\Audit\ActorLabels;
@@ -30,6 +29,7 @@ use Kinetis\Vector\Jobs\VectorQueue;
 use Kinetis\Vector\Query\CsvWriter;
 use Kinetis\Vector\Store\AuditStore;
 use Kinetis\Vector\Store\JobStore;
+use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Widgets\WidgetRunner;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Vector\Query\ListRequest;
@@ -65,7 +65,7 @@ final readonly class ResourceController
         private WidgetRunner $widgets,
         private RowMapper $mapper,
         private \Kinetis\Vector\VectorDefaults $defaults,
-        private \Kinetis\Vector\Translation\LocaleResolver $locales,
+        private \Kinetis\I18n\CurrentLocale $locale,
         private \Kinetis\Vector\Translation\Labels $labels,
         private \Kinetis\Vector\Auth\ActorContext $actor,
         private ActorLabels $actorLabels,
@@ -97,9 +97,9 @@ final readonly class ResourceController
         $formats = $this->queue->available() ? $this->defaults->exportFormats : ['csv'];
 
         if (!in_array($format, $formats, true)) {
-            $hint = $format === 'xlsx' && in_array('xlsx', $this->defaults->exportFormats, true) ? ' An XLSX export runs in the queue, which is not configured.' : '';
+            $queue = $format === 'xlsx' && in_array('xlsx', $this->defaults->exportFormats, true);
 
-            throw ValidationException::fromViolations([new Violation(['format'], 'invalid_choice', 'must be ' . implode(' or ', $formats) . '.' . $hint)]);
+            throw ValidationException::fromViolations([VectorViolations::of(['format'], $queue ? 'vector_invalid_choice.export_format_queue' : 'vector_invalid_choice.export_format', ['choices' => $formats])]);
         }
 
         $this->service->authorizeExport($descriptor); // before any counting or queueing
@@ -167,17 +167,17 @@ final readonly class ResourceController
         try {
             $mapping = json_decode($upload->mapping, true, 4, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation(['mapping'], 'invalid_json', 'must be a JSON object.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['mapping'], 'vector_invalid_json.json_object')]);
         }
 
         if (!is_array($mapping)) {
-            throw ValidationException::fromViolations([new Violation(['mapping'], 'type_mismatch', 'must be a JSON object.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['mapping'], 'vector_type_mismatch.json_object')]);
         }
 
         $mapping = $this->mapper->validateMapping($descriptor, $mapping, $upload->mode, $upload->key);
 
         if ($mapping === []) {
-            throw ValidationException::fromViolations([new Violation(['mapping'], 'required', 'must map at least one column.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['mapping'], 'vector_required.map_least_one_column')]);
         }
 
         $contents = (string) $upload->file->getStream();
@@ -206,7 +206,7 @@ final readonly class ResourceController
             && (!isset($c['version']) || is_int($c['version']) || is_string($c['version'])));
 
         if (!$valid) {
-            throw ValidationException::fromViolations([new Violation(['changes'], 'type_mismatch', 'must be a list of {id, version, values} objects.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['changes'], 'vector_type_mismatch.list_id_version_values')]);
         }
 
         /** @var list<array{id: int|string, version?: int|string|null, values: array<string, mixed>}> $changes */
@@ -270,7 +270,7 @@ final readonly class ResourceController
         $ids = $this->body($request)['ids'] ?? null;
 
         if (!is_array($ids) || !array_is_list($ids) || array_any($ids, static fn (mixed $v): bool => !is_int($v) && !is_string($v))) {
-            throw ValidationException::fromViolations([new Violation(['ids'], 'type_mismatch', 'must be a list of identifiers.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['ids'], 'vector_type_mismatch.list_identifiers')]);
         }
 
         /** @var list<int|string> $ids */
@@ -332,7 +332,7 @@ final readonly class ResourceController
         $compiled = $descriptor->widget($widget) ?? throw WidgetRunner::notFound($widget);
         $range = $request->getQueryParams()['range'] ?? null;
 
-        $locale = $this->locales->resolve((string) $this->user->id())['locale'];
+        $locale = $this->locale->locale->tag;
 
         return ['data' => $this->labels->document($this->widgets->run($compiled, is_string($range) && $range !== '' ? $range : null, "resources/{$resource}"), $locale)];
     }
@@ -453,13 +453,13 @@ final readonly class ResourceController
         $operation = $body['action'] ?? null;
 
         if (!in_array($operation, ['delete', 'restore', 'forceDelete', 'update'], true)) {
-            throw ValidationException::fromViolations([new Violation(['action'], 'invalid_choice', 'must be delete, restore, forceDelete or update.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['action'], 'vector_invalid_choice.delete_restore_forcedelete_update')]);
         }
 
         $fields = $body['fields'] ?? [];
 
         if ($operation === 'update' && (!is_array($fields) || array_is_list($fields) && $fields !== [])) {
-            throw ValidationException::fromViolations([new Violation(['fields'], 'type_mismatch', 'must be an object of field values.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['fields'], 'vector_type_mismatch.object_field_values')]);
         }
 
         $all = $body['all'] ?? null;
@@ -470,7 +470,7 @@ final readonly class ResourceController
             $ids = $body['ids'] ?? null;
 
             if (!is_array($ids) || !array_is_list($ids) || $ids === [] || count($ids) > $descriptor->bulkLimit() || array_any($ids, static fn (mixed $id): bool => !is_int($id) && !is_string($id))) {
-                throw ValidationException::fromViolations([new Violation(['ids'], 'type_mismatch', "must be a list of 1 to {$descriptor->bulkLimit()} identifiers, or pass all: {filter, q}.")]);
+                throw ValidationException::fromViolations([VectorViolations::of(['ids'], 'vector_type_mismatch.ids_or_all', ['max' => $descriptor->bulkLimit()])]);
             }
         }
 
@@ -553,11 +553,11 @@ final readonly class ResourceController
         try {
             $decoded = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         if (!is_array($decoded) || array_is_list($decoded) && $decoded !== []) {
-            throw ValidationException::fromViolations([new Violation([], 'type_mismatch', 'The request body must be a JSON object.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_type_mismatch.request_body_json_object')]);
         }
 
         return $decoded;

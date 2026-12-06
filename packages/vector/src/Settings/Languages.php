@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Kinetis\Vector\Settings;
 
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Attributes\Settings;
 use Kinetis\Vector\Fields\Boolean;
 use Kinetis\Vector\Fields\Select;
 use Kinetis\Vector\Translation\Locales;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * Which languages users may switch the admin to (all of them at first)
@@ -53,7 +53,7 @@ final class Languages extends SettingsGroup
         $default = is_string($values['default'] ?? null) ? $values['default'] : Language::English->value;
 
         return ($values[$default] ?? true) === false
-            ? [new Violation(['default'], 'invalid_choice', 'must be a language that is switched on.')]
+            ? [VectorViolations::of(['default'], 'vector_invalid_choice.language_switched_on')]
             : [];
     }
 }
