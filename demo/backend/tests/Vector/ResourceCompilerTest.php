@@ -1880,6 +1880,26 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($shelves, 'books', 'orders its rows by "rank", which is not an int property of ' . MappingBook::class), $shelves, new MappingBooks());
     }
 
+    public function testAnEmbeddedCurrencyTheUserMayNotSeeIsNotAvailableToAnAggregate(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code')->required(), Money::make('price.amount')->currencyField('price.currency'), Text::make('price.currency')];
+            }
+        };
+        $compiled = $this->compile($resource)['mapping-vouchers'];
+        // as a user who may see the price but not its currency, a column of the same record
+        $compiled['fields'] = array_values(array_filter($compiled['fields'], static fn (array $field): bool => $field['name'] !== 'price.currency'));
+
+        try {
+            \Kinetis\Vector\Query\AggregateRequest::fromArguments([], [['fn' => 'sum', 'field' => 'price.amount']], '', 25, new ResourceDescriptor($compiled));
+            self::fail('The amounts were added without their currency.');
+        } catch (\Kinetis\Vector\Exception\InvalidListRequestException $e) {
+            self::assertSame('"price.amount" cannot be aggregated by this account: its currency is not available.', $e->getMessage());
+        }
+    }
+
     public function testATransientPropertyIsNoField(): void
     {
         $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
