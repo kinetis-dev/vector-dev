@@ -1868,6 +1868,18 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($shelves, 'books', 'names "isbn", which maps a readonly property of Book; a row is edited in place, and a readonly property is written only when it is created'), $shelves, new MappingBooks());
     }
 
+    public function testARepeaterIsNotOrderedByAConvertedPosition(): void
+    {
+        $shelves = new #[Resource(MappingShelf::class, slug: 'mapping-shelves')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), Repeater::make('books')->relationship('books')->fields(['title'])->orderBy('rank')];
+            }
+        };
+
+        $this->assertRefused(self::fieldRefusal($shelves, 'books', 'orders its rows by "rank", which is not an int property of ' . MappingBook::class), $shelves, new MappingBooks());
+    }
+
     public function testATransientPropertyIsNoField(): void
     {
         $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
@@ -2514,6 +2526,10 @@ final class MappingBook
     public readonly string $isbn;
 
     public string $title = '';
+
+    /** A position held as a value object: no repeater orders its rows by it. */
+    #[Column(converter: MappingCentsConverter::class)]
+    public ?MappingCents $rank = null;
 }
 
 #[Resource(MappingBook::class, slug: 'mapping-books', labelSingular: 'Book')]
