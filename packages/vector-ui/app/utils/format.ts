@@ -66,14 +66,17 @@ export function formatNumber(value: number, decimals?: number): string {
 
 /**
  * A money field's currency: its fixed one, or the one its currencyField
- * names in the record, through a relation for `order.currency`, whose
- * value is the related record (or `{id, label, currency}`). Null when the
- * record does not say.
+ * names in the record: a field of its own (an embedded value's
+ * `price.currency` among them), or through a relation for
+ * `order.currency`, whose value is the related record (or
+ * `{id, label, currency}`). Null when the record does not say.
  */
 export function currencyOf(field: { props?: Record<string, unknown> | unknown[] | null }, record: Record<string, unknown> | undefined): string | null {
     const props = field.props && !Array.isArray(field.props) ? field.props : {}
     if (typeof props.currency === 'string') return props.currency
     if (typeof props.currencyField !== 'string') return null
+    const own = record?.[props.currencyField]
+    if (typeof own === 'string' && own !== '') return own
     const value = props.currencyField.split('.').reduce<unknown>(
         (current, key) => (current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined),
         record,
