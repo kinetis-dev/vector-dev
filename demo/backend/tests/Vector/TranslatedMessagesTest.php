@@ -76,6 +76,19 @@ final class TranslatedMessagesTest extends VectorTestCase
         self::assertSame(['error' => 'Nobody is being impersonated.'], $english);
     }
 
+    public function testNoAdminAccessReachesTheUserInTheirLanguage(): void
+    {
+        $german = $this->client->get('/vector/schema', headers: [...$this->editorHeaders(), 'Accept-Language' => 'de'])->assertStatus(403)->json();
+        self::assertSame(['error' => 'Dieses Konto hat keinen Zugriff auf den Admin.'], $german);
+
+        $japanese = $this->client->get('/vector/schema', headers: [...$this->editorHeaders(), 'Accept-Language' => 'ja'])->assertStatus(403)->json();
+        self::assertSame(['error' => $this->translator()->translateOrNull('error.no_admin_access', [], new Locale('ja'), VectorErrors::DOMAIN)], $japanese);
+        self::assertNotSame('This account has no access to the admin.', $japanese['error']);
+
+        $english = $this->client->get('/vector/schema', headers: $this->editorHeaders())->assertStatus(403)->json();
+        self::assertSame(['error' => VectorErrors::MESSAGES['error.no_admin_access']], $english);
+    }
+
     public function testANotFoundReachesTheUserInTheirLanguage(): void
     {
         $german = $this->headersIn('de');
