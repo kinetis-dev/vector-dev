@@ -77,7 +77,7 @@ final class ResourceCompilerTest extends TestCase
     private const array FIXTURES = [CompilerCustomers::class, CompilerOrders::class, CompilerOrderLines::class, CompilerProducts::class, CompilerCategories::class];
 
     /** The shop's entities, every relationship target among them, and the board fixtures at the end of this file. */
-    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class, MappingReceipt::class];
+    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class, MappingReceipt::class, MappingToggle::class];
 
     public function testEachFieldTypeFiltersWithTheOperatorsOfItsShape(): void
     {
@@ -1943,6 +1943,18 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($form, 'createdAt', 'maps the readonly property "createdAt", which Vector stamps when a record is created; leave it out of the create form'), $form);
     }
 
+    public function testAConvertedIdentifierHoldsAnIntOrAString(): void
+    {
+        $resource = new #[Resource(MappingToggle::class, slug: 'mapping-toggles')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('id'), Text::make('label')];
+            }
+        };
+
+        $this->assertRefused('Resource ' . $resource::class . ': the identifier "id" is a value ' . MappingFlagConverter::class . ' stores as bool; an identifier\'s column holds an int or a string', $resource);
+    }
+
     public function testTheWriterBuildsEmbeddedValuesAndReadsAConvertedKey(): void
     {
         $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
@@ -2568,4 +2580,15 @@ final class MappingReceipt
     public string $title = '';
 
     public readonly ?\DateTimeImmutable $createdAt;
+}
+
+/** Keyed by a value object whose column is a bool, which the ORM maps but cannot key a record by. */
+#[Entity(table: 'mapping_toggles')]
+final class MappingToggle
+{
+    #[EntityId]
+    #[Column(converter: MappingFlagConverter::class)]
+    public MappingFlag $id;
+
+    public string $label = '';
 }

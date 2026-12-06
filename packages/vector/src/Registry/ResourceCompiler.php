@@ -1055,6 +1055,11 @@ final class ResourceCompiler
             throw ResourceCompileException::resource($class, "the identifier field \"{$idField}\" must be administered");
         }
 
+        // the ORM maps a converted identifier of any scalar, but keys a record by an int or a string alone
+        if ($properties[$idField]['converter'] !== null && !in_array($properties[$idField]['type'], ['int', 'string'], true)) {
+            throw ResourceCompileException::resource($class, "the identifier \"{$idField}\" is a value {$properties[$idField]['converter']} stores as {$properties[$idField]['type']}; an identifier's column holds an int or a string");
+        }
+
         $title = $attribute->title ?? $this->firstStringField($compiledFields) ?? $idField;
 
         if (!isset($compiledFields[$title]['column'])) {
