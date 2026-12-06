@@ -1835,7 +1835,7 @@ final class ResourceCompilerTest extends TestCase
                 return [Id::make(), Text::make('title')];
             }
 
-            public function timestamps(): ?array
+            public function timestamps(): array
             {
                 return ['created' => null, 'updated' => 'updatedAt'];
             }
@@ -1848,7 +1848,7 @@ final class ResourceCompilerTest extends TestCase
                 return [Id::make(), Text::make('title')];
             }
 
-            public function softDeletes(): ?string
+            public function softDeletes(): string
             {
                 return 'deletedAt';
             }
@@ -2287,12 +2287,16 @@ final class MappingCodeConverter implements Converter
     }
 }
 
-/** A converter that declares no one scalar it writes. @implements Converter<MappingCode> */
+/**
+ * A converter that declares no one scalar it writes.
+ *
+ * @implements Converter<MappingCode>
+ */
 final class MappingWideConverter implements Converter
 {
     public function toDatabase(object $value): int|string
     {
-        return $value->value;
+        return ctype_digit($value->value) ? (int) $value->value : $value->value;
     }
 
     public function fromDatabase(int|float|string|bool $value): MappingCode
@@ -2364,16 +2368,16 @@ final class MappingDimensions
 final class MappingVoucher
 {
     #[EntityId]
-    #[Column(converter: MappingCodeConverter::class)]
+    #[Column(converter: MappingCodeConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
     public MappingCode $code;
 
-    #[Column(converter: MappingCentsConverter::class)]
+    #[Column(converter: MappingCentsConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
     public ?MappingCents $value = null;
 
-    #[Column(converter: MappingWideConverter::class)]
+    #[Column(converter: MappingWideConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
     public ?MappingCode $legacy = null;
 
-    #[Column(converter: MappingFlagConverter::class)]
+    #[Column(converter: MappingFlagConverter::class)] // @phpstan-ignore argument.type (Column names class-string<Converter<object>>, and Converter's template is invariant: a converter typed for its own class, as kinetis/orm's README writes one, is not that)
     public MappingFlag $active;
 
     #[Embedded]

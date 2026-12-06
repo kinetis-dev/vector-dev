@@ -136,9 +136,12 @@ final class EmbeddedAndConvertedTest extends VectorTestCase
         $this->client->post('/vector/r/customers/batch', body: ['action' => 'update', 'ids' => [$first['id'], $second['id']], 'fields' => ['company.name' => 'Shared Holding']], headers: $this->adminHeaders())
             ->assertOk();
 
-        self::assertSame('Shared Holding', $this->company($first['id'])?->name());
-        self::assertSame('AT12345678', $this->company($first['id'])?->vatNumber()?->value, 'a bulk edit keeps the columns it does not name');
-        self::assertSame('Shared Holding', $this->company($second['id'])?->name(), 'a company with only a name is a company');
+        $bulkFirst = $this->company($first['id']);
+        $bulkSecond = $this->company($second['id']);
+        self::assertInstanceOf(Company::class, $bulkFirst);
+        self::assertSame('Shared Holding', $bulkFirst->name());
+        self::assertSame('AT12345678', $bulkFirst->vatNumber()?->value, 'a bulk edit keeps the columns it does not name');
+        self::assertSame('Shared Holding', $bulkSecond?->name(), 'a company with only a name is a company');
 
         $this->client->post('/vector/r/customers/changes', body: ['changes' => [['id' => $second['id'], 'values' => ['company.vatNumber' => 'be0123456789']]]], headers: $this->adminHeaders())
             ->assertOk();
