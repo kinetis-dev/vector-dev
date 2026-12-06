@@ -77,7 +77,7 @@ final class ResourceCompilerTest extends TestCase
     private const array FIXTURES = [CompilerCustomers::class, CompilerOrders::class, CompilerOrderLines::class, CompilerProducts::class, CompilerCategories::class];
 
     /** The shop's entities, every relationship target among them, and the board fixtures at the end of this file. */
-    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class];
+    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class];
 
     public function testEachFieldTypeFiltersWithTheOperatorsOfItsShape(): void
     {
@@ -1880,6 +1880,41 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused(self::fieldRefusal($resource, 'scratch', 'is not a mapped property of ' . MappingVoucher::class), $resource);
     }
 
+    public function testANullableEmbeddedValueIsNullWhenEveryColumnUnderItIsEmptyNestedOnesIncluded(): void
+    {
+        $resource = new #[Resource(MappingParcel::class, slug: 'mapping-parcels')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('seal.note'), Text::make('seal.stamp.code'), Number::make('seal.stamp.year'), Text::make('wrap.label.text')];
+            }
+        };
+        $descriptor = new ResourceDescriptor($this->compile($resource)['mapping-parcels']);
+        $writer = new EntityWriter();
+        $empty = ['seal.note' => null, 'seal.stamp.code' => null, 'seal.stamp.year' => null, 'wrap.label.text' => null];
+
+        // a create form sends every column empty: both values stay null, the stamp's required columns are not asked for
+        $parcel = $writer->instantiate($descriptor, $empty);
+        self::assertInstanceOf(MappingParcel::class, $parcel);
+        self::assertNull($parcel->seal);
+        self::assertNull($parcel->wrap, 'a wrap whose only column is empty is no wrap, which the ORM would refuse to store as an object');
+
+        // once a column holds a value, the stamp the seal holds needs each of its own
+        try {
+            $writer->instantiate($descriptor, [...$empty, 'seal.stamp.code' => 'A1']);
+            self::fail('A stamp without its year was written.');
+        } catch (\Kinetis\Validation\Exception\ValidationException $e) {
+            self::assertSame([['seal.stamp.year']], array_map(static fn (\Kinetis\Validation\Violation $v): array => $v->path, $e->violations));
+        }
+
+        // emptying every column of a seal that holds one, nested ones included, removes it
+        $parcel = $writer->instantiate($descriptor, [...$empty, 'seal.stamp.code' => 'A1', 'seal.stamp.year' => 2026, 'wrap.label.text' => 'Fragile']);
+        self::assertInstanceOf(MappingParcel::class, $parcel);
+        self::assertSame(['A1', 2026, 'Fragile'], [$parcel->seal?->stamp->code, $parcel->seal?->stamp->year, $parcel->wrap?->label->text]);
+        $writer->assign($descriptor, $parcel, $empty);
+        self::assertNull($parcel->seal);
+        self::assertNull($parcel->wrap);
+    }
+
     public function testTheWriterBuildsEmbeddedValuesAndReadsAConvertedKey(): void
     {
         $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
@@ -2448,4 +2483,49 @@ final class MappingBooks extends VectorResource
     {
         return [Id::make(), Text::make('isbn'), Text::make('title')];
     }
+}
+
+#[Embeddable]
+final class MappingStamp
+{
+    public string $code;
+
+    public int $year;
+}
+
+/** A seal that may be absent, holding a stamp that may not, whose columns are required. */
+#[Embeddable]
+final class MappingSeal
+{
+    public ?string $note = null;
+
+    #[Embedded]
+    public MappingStamp $stamp;
+}
+
+#[Embeddable]
+final class MappingLabel
+{
+    public ?string $text = null;
+}
+
+/** A wrap that may be absent, holding a label that may not, whose one column may be empty. */
+#[Embeddable]
+final class MappingWrap
+{
+    #[Embedded]
+    public MappingLabel $label;
+}
+
+#[Entity(table: 'mapping_parcels')]
+final class MappingParcel
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    #[Embedded]
+    public ?MappingSeal $seal = null;
+
+    #[Embedded]
+    public ?MappingWrap $wrap = null;
 }

@@ -106,9 +106,10 @@ final class EntityWriter
 
     /**
      * The embedded value at $path: the one it held when the write names
-     * none of its fields, null when it may be and no column under it
-     * holds a value, and otherwise a new object of its #[Embeddable]
-     * class with each column the write names, or the one it held.
+     * none of its fields, null when it may be and every column under it,
+     * nested values' included, is empty, and otherwise a new object of its
+     * #[Embeddable] class with each column the write names, or the one it
+     * held.
      *
      * @param array<string, mixed> $values
      * @param list<Violation> $violations each column left without a value it requires
@@ -121,10 +122,14 @@ final class EntityWriter
             return $current;
         }
 
+        // as the ORM decides it: a value that may be null is null when every column under it, nested ones included, is
+        if ($embedded['nullable'] && $this->absent($resource, $path, $values, $current)) {
+            return null;
+        }
+
         $object = (new ReflectionClass($embedded['class']))->newInstanceWithoutConstructor();
         $nested = array_column($resource->embeddeds(), null, 'name');
         $columns = $resource->entityProperties();
-        $empty = true;
         $missing = [];
 
         foreach ($this->propertiesOf($embedded['class']) as $name => $property) {
@@ -141,7 +146,6 @@ final class EntityWriter
 
             if ($value !== null) {
                 $property->setValue($object, $value);
-                $empty = false;
             } elseif ($property->getType()?->allowsNull() === true) {
                 $property->setValue($object, null);
             } elseif (!$property->hasDefaultValue()) {
@@ -149,15 +153,51 @@ final class EntityWriter
             }
         }
 
-        if ($empty && $embedded['nullable']) {
-            return null;
-        }
-
         foreach ($missing as $at) {
             $violations[] = new Violation([$at], 'required', 'is required while ' . mb_strtolower(Field::labelFrom($path)) . ' holds a value.');
         }
 
         return $object;
+    }
+
+    /**
+     * Whether every column under $path, nested values' included, is empty:
+     * each as the write names it, or as the value it held.
+     *
+     * @param array<string, mixed> $values
+     */
+    private function absent(ResourceDescriptor $resource, string $path, array $values, ?object $current): bool
+    {
+        foreach (array_keys($resource->entityProperties()) as $name) {
+            if (!str_starts_with($name, "{$path}.")) {
+                continue;
+            }
+
+            $value = array_key_exists($name, $values) ? $values[$name] : $this->held($current, substr($name, strlen($path) + 1));
+
+            if ($value !== null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** The value at a dotted $path inside $object, or null where any step holds none. */
+    private function held(?object $object, string $path): mixed
+    {
+        $value = $object;
+
+        foreach (explode('.', $path) as $step) {
+            if (!is_object($value)) {
+                return null;
+            }
+
+            $property = $this->propertiesOf($value::class)[$step] ?? null;
+            $value = $property !== null && $property->isInitialized($value) ? $property->getValue($value) : null;
+        }
+
+        return $value;
     }
 
     /**
