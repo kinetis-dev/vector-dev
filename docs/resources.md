@@ -166,6 +166,105 @@ on the list or the record page, and one named as the resource's
 `title`, which labels, searches and displays the record wherever it is
 named.
 
+## Value objects, embedded values and readonly properties
+
+kinetis/orm maps a property through a converter, maps an embeddable
+value into the entity's own columns, and lets a property or a whole
+class be readonly. Vector administers each of them; whatever it cannot
+administer, `kinetis build` refuses with a `ResourceCompileException`
+naming the resource and the field.
+
+(converted-properties)=
+### Converted properties
+
+A property typed with a value object and mapped by
+`#[Column(converter: VatNumberConverter::class)]` is edited as the
+column value the converter stores: the scalar its `toDatabase()`
+declares, `int`, `float`, `string` or `bool`. A derived resource gives
+it the field that scalar implies (a `string` one a searchable `Text`),
+and a declared field must suit the scalar as for any column. Lists,
+filters, sorts, search and the record page read the column. On a
+write the converter's `fromDatabase()` builds the value object the
+entity is given, and a value it refuses (it throws) is a validation
+error on the field: `VatNumberConverter` above refuses `12-345`, and
+the form says so under the field. A converted identifier is keyed by
+its column value.
+
+A converter whose `toDatabase()` declares a wider return type, such as
+`int|string`, is refused, since Vector would not know which input to
+offer; declare the one scalar it writes. A converted property cannot
+be a flag of a `BooleanGroup` in columns mode, nor the position a
+relationship repeater's `orderBy()` fills.
+
+(embedded-values)=
+### Embedded values
+
+An `#[Embedded]` property maps each property of its `#[Embeddable]`
+class to a column of the entity's table. Vector administers each column
+as a field named by its path, as the ORM names it: `company.name`, and
+`company.billingAddress.city` for a value embedded in another.
+
+```php
+#[Resource(entity: Customer::class)]
+final class CustomerResource extends VectorResource
+{
+    public function fields(): array
+    {
+        return [
+            Id::make(),
+            Text::make('name')->required(),
+            Section::make('Company')->fields([
+                Text::make('company.name'),
+                Text::make('company.vatNumber'),
+                Text::make('company.billingAddress.city'),
+            ]),
+        ];
+    }
+}
+```
+
+A derived resource does the same, with each embedded value's fields in
+a section named after it. A field's label is its path in words
+(`Company billing address city`). The field names a column like any
+other: lists, filters, sorts, search, exports and the REST and MCP APIs
+use the path, and a `Money` field may take its currency from a column
+of the same value, `currencyField('price.currency')`.
+
+A write that names any column of a value builds a new value from the
+columns it names over the ones the value held, so an update, a bulk
+edit or an inline change of one column keeps the rest. A value that
+may be null (`?Company`) is null exactly when every column under it is
+empty, as the ORM loads it: its columns are optional in the form, and
+emptying them all removes it. Once any column holds a value, the ones
+the value requires are required, and a write that leaves one empty is
+a validation error on that column. A create form may leave out a value
+that may be null altogether; a value that may not must have each column
+it requires administered, or the resource cannot create records.
+
+(readonly-properties)=
+### Readonly properties and readonly classes
+
+The ORM writes a readonly property once, when the record is created.
+A field over one is written by the create form alone: it is shown on
+lists and record pages, and left out of the update form, bulk edits,
+inline editing, a calendar's or board's moves and an audit revert.
+Declaring it `inlineEditable()` is refused.
+
+An entity whose every mapped property is readonly, a readonly class
+among them, has no update at all: its records are created, shown and
+deleted, the resource's permissions report `update: false`, the REST
+API refuses an update with `403`, and MCP's `vector_update` answers
+with an error.
+
+A readonly `updatedAt` is not stamped on update; one declared in
+`timestamps()` is refused, as are a readonly `softDeletes()` property
+and a relationship repeater whose rows would write a readonly property,
+since a row is edited in place.
+
+A `#[Transient]` property is no column: it derives no field, a field
+that names it is refused as mapping no property, and a record keeps its
+declared default.
+
 ## Definition methods
 
 These run once, at compile time, on an instance built without
@@ -348,7 +447,10 @@ column, a searchable field that is neither a string column nor a
 a string column, a filterable collection, a summary over a non-numeric
 column, a default sort over a field that is not sortable, an
 unadministered identifier, a `softDeletes()` property that is not a
-nullable `DateTimeImmutable`, duplicate field, action or widget names, a
+nullable `DateTimeImmutable`, a field over a property the ORM maps in a
+way this release does not administer, and the cases
+[Value objects, embedded values and readonly properties](#value-objects-embedded-values-and-readonly-properties)
+lists, duplicate field, action or widget names, a
 slug already taken, and an entity with several resources but not exactly
 one `relationTarget`. It refuses a `fullText()` that names no field,
 names a field twice, or names one that is not a searchable `Text`,
