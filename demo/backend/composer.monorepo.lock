@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "83750d3f806d260ba0d233557d60a39a",
+    "content-hash": "9d5ed4cd245027183eb86bc2f8c4a5a5",
     "packages": [
         {
             "name": "amphp/amp",
@@ -2142,16 +2142,16 @@
         },
         {
             "name": "kinetis/orm",
-            "version": "v1.17.0",
+            "version": "v1.17.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/orm.git",
-                "reference": "ed462c35f6e3dc946bbf9757e05ee1e1cd87570c"
+                "reference": "7edd1fb284bc4993eb8ea4e3098483a19bfaf3c5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/orm/zipball/ed462c35f6e3dc946bbf9757e05ee1e1cd87570c",
-                "reference": "ed462c35f6e3dc946bbf9757e05ee1e1cd87570c",
+                "url": "https://api.github.com/repos/kinetis-dev/orm/zipball/7edd1fb284bc4993eb8ea4e3098483a19bfaf3c5",
+                "reference": "7edd1fb284bc4993eb8ea4e3098483a19bfaf3c5",
                 "shasum": ""
             },
             "require": {
@@ -2190,10 +2190,10 @@
             "description": "A data mapper over kinetis/query-builder: attributed plain PHP entities compiled into portable metadata, typed repositories and entity queries, constructor-free hydration, explicit belongs-to, has-one, has-many and many-to-many relationships loaded eagerly through batched secondary queries, owned relationships that persist, reorder and remove a whole aggregate as one graph, owning join collections that write their join table as part of it, a unit of work with an identity map, snapshot change tracking and a dependency-ordered transactional flush, factory-owned transaction sessions with locking entity reads, and per-entity connection affinity with one factory and one manager per connection. Usable standalone; kinetis/database-bridge wires it into Kinetis.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/orm/issues",
-                "source": "https://github.com/kinetis-dev/orm/tree/v1.17.0"
+                "source": "https://github.com/kinetis-dev/orm/tree/v1.17.1"
             },
-            "time": "2026-12-06T08:04:22+00:00",
-            "published-time": "2026-12-06T08:17:06+00:00"
+            "time": "2026-12-06T12:31:52+00:00",
+            "published-time": "2026-12-06T12:44:55+00:00"
         },
         {
             "name": "kinetis/persistence",
@@ -2772,7 +2772,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/vector",
-                "reference": "9ee6d236360e8ace677d8af848e4ecfc01e4d925"
+                "reference": "7318f9a2c4cea865752255f73d7e0d9f008d7815"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -2784,7 +2784,7 @@
                 "kinetis/mcp": "^1.10.2",
                 "kinetis/mcp-protocol": "^1.1.5",
                 "kinetis/migrations": "^1.5.2",
-                "kinetis/orm": "^1.17.0",
+                "kinetis/orm": "^1.17.1",
                 "kinetis/persistence": "^1.6.0",
                 "kinetis/query-builder": "^1.8.8",
                 "kinetis/queue": "^1.10.4",
