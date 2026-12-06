@@ -133,8 +133,10 @@ return [
 ];
 ```
 
-The English patterns, with every key, are in each package's
-`lang/en/`. Refusals Vector words itself are in its `vector` domain
+Every key and its English pattern are in
+`Kinetis\Vector\Translation\VectorViolations` and `VectorErrors`, and in
+`Kinetis\VectorAi\Translation\AiMessages`; each package's `lang/en/`
+publishes them. Refusals Vector words itself are in its `vector` domain
 under `error.`, and `kinetis/vector-ai`'s in its `vector-ai` domain. A
 message your application words itself (a policy's reason, an action's
 own violation) is kept as you wrote it. The list grammar's refusals
