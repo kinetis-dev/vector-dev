@@ -322,8 +322,9 @@ final class RefusalThrowSitesTest extends VectorTestCase
             ));
 
             foreach ($tokens as $i => $token) {
+                // the class and the index of its call's `(`, set together
                 $class = null;
-                $open = null;
+                $open = 0;
 
                 if ($token->is(T_NEW) && isset($tokens[$i + 2]) && $tokens[$i + 2]->text === '(') {
                     $class = self::shortName($tokens[$i + 1]->text);
@@ -333,7 +334,7 @@ final class RefusalThrowSitesTest extends VectorTestCase
                     $open = $i + 3;
                 }
 
-                if ($class === null || $open === null || !in_array(explode('::', $class)[0], self::REFUSALS, true)) {
+                if ($class === null || !in_array(explode('::', $class)[0], self::REFUSALS, true)) {
                     continue;
                 }
 
