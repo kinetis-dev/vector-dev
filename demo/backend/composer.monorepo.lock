@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "81ec65b0cd3fe64283b43c2d4adb9681",
+    "content-hash": "bdd2bc294fc1de3fb35243d5022a04d3",
     "packages": [
         {
             "name": "amphp/amp",
@@ -1558,22 +1558,22 @@
         },
         {
             "name": "kinetis/auth-jwt",
-            "version": "v1.5.6",
+            "version": "v1.5.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/auth-jwt.git",
-                "reference": "204f30508a37c5d1ed8165372926e59fef8d7572"
+                "reference": "9909ae0ba93c293a584b935cd60e6a72249e53b1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/auth-jwt/zipball/204f30508a37c5d1ed8165372926e59fef8d7572",
-                "reference": "204f30508a37c5d1ed8165372926e59fef8d7572",
+                "url": "https://api.github.com/repos/kinetis-dev/auth-jwt/zipball/9909ae0ba93c293a584b935cd60e6a72249e53b1",
+                "reference": "9909ae0ba93c293a584b935cd60e6a72249e53b1",
                 "shasum": ""
             },
             "require": {
                 "ext-openssl": "*",
                 "firebase/php-jwt": "^7.1.0",
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "nyholm/psr7": "^1.8.2",
                 "php": ">=8.4 <8.6",
                 "psr/http-message": "^2.0",
@@ -1584,7 +1584,7 @@
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -1607,34 +1607,34 @@
             "description": "Stateless JWT authentication middleware for Kinetis (HS256/RS256, optional per-token revocation), verifying signed tokens via firebase/php-jwt. See kinetis/auth instead for opaque Bearer-token validation against your own storage.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/auth-jwt/issues",
-                "source": "https://github.com/kinetis-dev/auth-jwt/tree/v1.5.6"
+                "source": "https://github.com/kinetis-dev/auth-jwt/tree/v1.5.7"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:23:54+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:54:27+00:00"
         },
         {
             "name": "kinetis/authorization",
-            "version": "v1.0.10",
+            "version": "v1.0.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/authorization.git",
-                "reference": "56eba510a826889b6e799d9adcc27f92dd130ab7"
+                "reference": "d97966afce029e8bfc6b3ce0743900487af97813"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/authorization/zipball/56eba510a826889b6e799d9adcc27f92dd130ab7",
-                "reference": "56eba510a826889b6e799d9adcc27f92dd130ab7",
+                "url": "https://api.github.com/repos/kinetis-dev/authorization/zipball/d97966afce029e8bfc6b3ce0743900487af97813",
+                "reference": "d97966afce029e8bfc6b3ce0743900487af97813",
                 "shasum": ""
             },
             "require": {
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -1657,29 +1657,29 @@
             "description": "Ability-based authorization for Kinetis — Gate wraps a callable Policy check, normalizing a bool/AuthorizationResponse result into an allow/deny decision and raising a denial as an exception that declares its own 403.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/authorization/issues",
-                "source": "https://github.com/kinetis-dev/authorization/tree/v1.0.10"
+                "source": "https://github.com/kinetis-dev/authorization/tree/v1.0.11"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:23:59+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:54:33+00:00"
         },
         {
             "name": "kinetis/aws-sigv4",
-            "version": "v1.3.10",
+            "version": "v1.3.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/aws-sigv4.git",
-                "reference": "47f2a188aef28c339f95efdcabab4d8780b6b50c"
+                "reference": "caf3158d38d8997441bbb1509e7cd14f23373838"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/aws-sigv4/zipball/47f2a188aef28c339f95efdcabab4d8780b6b50c",
-                "reference": "47f2a188aef28c339f95efdcabab4d8780b6b50c",
+                "url": "https://api.github.com/repos/kinetis-dev/aws-sigv4/zipball/caf3158d38d8997441bbb1509e7cd14f23373838",
+                "reference": "caf3158d38d8997441bbb1509e7cd14f23373838",
                 "shasum": ""
             },
             "require": {
                 "amphp/http-client": "^5.3.6",
                 "async-aws/core": "^1.29.2",
-                "kinetis/revolt-http-client": "^1.9.4",
+                "kinetis/revolt-http-client": "^1.9.5",
                 "nyholm/psr7": "^1.8.2",
                 "php": ">=8.4 <8.6",
                 "psr/http-client": "^1.0.3",
@@ -1689,10 +1689,10 @@
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -1715,23 +1715,23 @@
             "description": "A PSR-18 client that signs outgoing requests with AWS Signature Version 4 (SigV4) for one configured origin — checked against AWS's published SigV4 test vectors, non-blocking via kinetis/revolt-http-client. Usable standalone, not only with Kinetis.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/aws-sigv4/issues",
-                "source": "https://github.com/kinetis-dev/aws-sigv4/tree/v1.3.10"
+                "source": "https://github.com/kinetis-dev/aws-sigv4/tree/v1.3.11"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:25:07+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:54+00:00"
         },
         {
             "name": "kinetis/cache-redis",
-            "version": "v1.3.6",
+            "version": "v1.3.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/cache-redis.git",
-                "reference": "2b9515a2ae26f276286b0e1af7a5e8f8949a3b1e"
+                "reference": "580229a4efea259c381b36a70f1f6404cc23db51"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/cache-redis/zipball/2b9515a2ae26f276286b0e1af7a5e8f8949a3b1e",
-                "reference": "2b9515a2ae26f276286b0e1af7a5e8f8949a3b1e",
+                "url": "https://api.github.com/repos/kinetis-dev/cache-redis/zipball/580229a4efea259c381b36a70f1f6404cc23db51",
+                "reference": "580229a4efea259c381b36a70f1f6404cc23db51",
                 "shasum": ""
             },
             "require": {
@@ -1739,15 +1739,15 @@
                 "amphp/redis": "^2.0.4",
                 "amphp/serialization": "^1.1.0",
                 "amphp/socket": "^2.4.0",
-                "kinetis/framework": "^1.32.1",
-                "kinetis/redis": "^1.0.6",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/redis": "^1.0.7",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -1770,28 +1770,28 @@
             "description": "PSR-16 SimpleCache for Kinetis, backed by Redis (single-node or Cluster) over kinetis/redis — non-blocking, Revolt-native, with TLS support.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/cache-redis/issues",
-                "source": "https://github.com/kinetis-dev/cache-redis/tree/v1.3.6"
+                "source": "https://github.com/kinetis-dev/cache-redis/tree/v1.3.7"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:25:02+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:48+00:00"
         },
         {
             "name": "kinetis/database-bridge",
-            "version": "v1.5.0",
+            "version": "v1.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/database-bridge.git",
-                "reference": "f4dfb4bb2f8eb04f5480885d0ccb26a596a796e5"
+                "reference": "375acf2d3d0b2d181b1fc918aeb6aad33d7b6ca1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/database-bridge/zipball/f4dfb4bb2f8eb04f5480885d0ccb26a596a796e5",
-                "reference": "f4dfb4bb2f8eb04f5480885d0ccb26a596a796e5",
+                "url": "https://api.github.com/repos/kinetis-dev/database-bridge/zipball/375acf2d3d0b2d181b1fc918aeb6aad33d7b6ca1",
+                "reference": "375acf2d3d0b2d181b1fc918aeb6aad33d7b6ca1",
                 "shasum": ""
             },
             "require": {
-                "kinetis/framework": "^1.34.0",
-                "kinetis/persistence": "^1.6.0",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/persistence": "^1.6.1",
                 "php": ">=8.4 <8.6",
                 "psr/event-dispatcher": "^1.0.0",
                 "psr/log": "^3.0.2"
@@ -1801,15 +1801,15 @@
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/mcp": "^1.10.2",
-                "kinetis/mcp-protocol": "^1.1.5",
-                "kinetis/orm": "^1.17.0",
-                "kinetis/query-builder": "^1.8.8",
-                "kinetis/queue": "^1.10.4",
+                "kinetis/mcp": "^1.10.3",
+                "kinetis/mcp-protocol": "^1.1.6",
+                "kinetis/orm": "^1.17.2",
+                "kinetis/query-builder": "^1.8.9",
+                "kinetis/queue": "^1.10.5",
                 "nyholm/psr7": "^1.8.2",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "suggest": {
                 "kinetis/migrations": "Migration runner and migrate commands, connecting through this package's connection policy.",
@@ -1840,23 +1840,23 @@
             "description": "Kinetis wiring for kinetis/persistence and kinetis/orm: DB_* connection configuration and the default link binding, closed with the application scope, SQL spans through Kinetis telemetry, a lazy request-scoped TransactionGuard whose cleanup is registered once a scope resolves it, and, with kinetis/orm installed, AOT-compiled entity metadata, an ORM factory for every connection an entity names and a lazy request-scoped registry of entity managers.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/database-bridge/issues",
-                "source": "https://github.com/kinetis-dev/database-bridge/tree/v1.5.0"
+                "source": "https://github.com/kinetis-dev/database-bridge/tree/v1.5.1"
             },
-            "time": "2026-12-06T08:04:22+00:00",
-            "published-time": "2026-12-06T08:16:44+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:36+00:00"
         },
         {
             "name": "kinetis/framework",
-            "version": "v1.34.0",
+            "version": "v1.35.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/framework.git",
-                "reference": "68a62d1149013a4bd1c73966390d64840eb85d53"
+                "reference": "e3639f81dd9cc807ff3ead7d778d8623ce5e7256"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/framework/zipball/68a62d1149013a4bd1c73966390d64840eb85d53",
-                "reference": "68a62d1149013a4bd1c73966390d64840eb85d53",
+                "url": "https://api.github.com/repos/kinetis-dev/framework/zipball/e3639f81dd9cc807ff3ead7d778d8623ce5e7256",
+                "reference": "e3639f81dd9cc807ff3ead7d778d8623ce5e7256",
                 "shasum": ""
             },
             "require": {
@@ -1878,7 +1878,7 @@
                 "nikic/php-parser": "^5.8.0",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "suggest": {
                 "ext-event": "An OS-native Revolt event-loop backend (epoll), removing select()'s 1024 fd-number ceiling. Needed when the loop watches real sockets (native Postgres driver, Redis, HTTP client) in a FrankenPHP worker process; a MySQL-only deployment does not need it. ext-uv/ext-ev work equally."
@@ -1910,28 +1910,29 @@
             "description": "The Runtime-Aware PHP Framework",
             "support": {
                 "issues": "https://github.com/kinetis-dev/framework/issues",
-                "source": "https://github.com/kinetis-dev/framework/tree/v1.34.0"
+                "source": "https://github.com/kinetis-dev/framework/tree/v1.35.1"
             },
-            "time": "2026-12-04T13:36:38+00:00",
-            "published-time": "2026-12-04T13:47:43+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:53:52+00:00"
         },
         {
             "name": "kinetis/mcp",
-            "version": "v1.10.2",
+            "version": "v1.10.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/mcp.git",
-                "reference": "57210f1872fe0b49950a8d38a5b87510eec35c5c"
+                "reference": "f097e34dac2f15a19c30aa49a084ab9c219e92b8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/mcp/zipball/57210f1872fe0b49950a8d38a5b87510eec35c5c",
-                "reference": "57210f1872fe0b49950a8d38a5b87510eec35c5c",
+                "url": "https://api.github.com/repos/kinetis-dev/mcp/zipball/f097e34dac2f15a19c30aa49a084ab9c219e92b8",
+                "reference": "f097e34dac2f15a19c30aa49a084ab9c219e92b8",
                 "shasum": ""
             },
             "require": {
-                "kinetis/framework": "^1.33.0",
-                "kinetis/mcp-protocol": "^1.1.5",
+                "composer-runtime-api": "^2.0",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/mcp-protocol": "^1.1.6",
                 "nyholm/psr7": "^1.8.2",
                 "php": ">=8.4 <8.6",
                 "psr/container": "^2.0.2",
@@ -1942,10 +1943,10 @@
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/auth": "^1.3.6",
+                "kinetis/auth": "^1.3.7",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -1972,23 +1973,23 @@
             "description": "The Model Context Protocol server for Kinetis — tools and resources declared with attributes and validated like HTTP routes, served over stdio and as an ordinary /mcp route.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/mcp/issues",
-                "source": "https://github.com/kinetis-dev/mcp/tree/v1.10.2"
+                "source": "https://github.com/kinetis-dev/mcp/tree/v1.10.3"
             },
-            "time": "2026-12-03T12:16:42+00:00",
-            "published-time": "2026-12-03T12:30:40+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:25+00:00"
         },
         {
             "name": "kinetis/mcp-protocol",
-            "version": "v1.1.5",
+            "version": "v1.1.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/mcp-protocol.git",
-                "reference": "1fd1f4e2423e164ed7fe2ca2fcefeca039fa3b0e"
+                "reference": "33bf283dd5b7ad299e283523f9ad2e06a640ac97"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/mcp-protocol/zipball/1fd1f4e2423e164ed7fe2ca2fcefeca039fa3b0e",
-                "reference": "1fd1f4e2423e164ed7fe2ca2fcefeca039fa3b0e",
+                "url": "https://api.github.com/repos/kinetis-dev/mcp-protocol/zipball/33bf283dd5b7ad299e283523f9ad2e06a640ac97",
+                "reference": "33bf283dd5b7ad299e283523f9ad2e06a640ac97",
                 "shasum": ""
             },
             "require": {
@@ -1998,7 +1999,7 @@
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "autoload": {
@@ -2018,36 +2019,36 @@
             "description": "Model Context Protocol 2025-06-18 over JSON-RPC 2.0 — envelope validation, typed tool and resource contracts, progress notifications, and checked newline-delimited stdio framing. Requires PHP only.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/mcp-protocol/issues",
-                "source": "https://github.com/kinetis-dev/mcp-protocol/tree/v1.1.5"
+                "source": "https://github.com/kinetis-dev/mcp-protocol/tree/v1.1.6"
             },
-            "time": "2026-12-03T12:16:42+00:00",
-            "published-time": "2026-12-03T12:30:37+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:53:58+00:00"
         },
         {
             "name": "kinetis/migrations",
-            "version": "v1.5.2",
+            "version": "v1.5.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/migrations.git",
-                "reference": "9debf10b729a02b7913cc3e93f378daabf3269cc"
+                "reference": "2fe3f389f82111888ef1122b3a65a5f3ae1b72a9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/migrations/zipball/9debf10b729a02b7913cc3e93f378daabf3269cc",
-                "reference": "9debf10b729a02b7913cc3e93f378daabf3269cc",
+                "url": "https://api.github.com/repos/kinetis-dev/migrations/zipball/2fe3f389f82111888ef1122b3a65a5f3ae1b72a9",
+                "reference": "2fe3f389f82111888ef1122b3a65a5f3ae1b72a9",
                 "shasum": ""
             },
             "require": {
-                "kinetis/database-bridge": "^1.4.8",
-                "kinetis/framework": "^1.32.1",
-                "kinetis/persistence": "^1.5.1",
+                "kinetis/database-bridge": "^1.5.1",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/persistence": "^1.6.1",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "suggest": {
                 "ext-pdo_mysql": "Required by the migrate* commands when DB_CONNECTION=mysql; migrations always hold one PDO session, whatever DB_DRIVER says.",
@@ -2076,31 +2077,31 @@
             "description": "A thin database migration runner and migrate commands for Kinetis — raw SQL up()/down() migrations for the default connection and named ones, no fluent DDL builder, no schema-diffing.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/migrations/issues",
-                "source": "https://github.com/kinetis-dev/migrations/tree/v1.5.2"
+                "source": "https://github.com/kinetis-dev/migrations/tree/v1.5.3"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:26:14+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:57:10+00:00"
         },
         {
             "name": "kinetis/neuron",
-            "version": "v1.3.7",
+            "version": "v1.3.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/neuron.git",
-                "reference": "fd4129d66603f09399572083fab80e4e70ffc1f1"
+                "reference": "9fb221d90c0610c5e315f959c924a8ae224f407f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/neuron/zipball/fd4129d66603f09399572083fab80e4e70ffc1f1",
-                "reference": "fd4129d66603f09399572083fab80e4e70ffc1f1",
+                "url": "https://api.github.com/repos/kinetis-dev/neuron/zipball/9fb221d90c0610c5e315f959c924a8ae224f407f",
+                "reference": "9fb221d90c0610c5e315f959c924a8ae224f407f",
                 "shasum": ""
             },
             "require": {
-                "kinetis/aws-sigv4": "^1.3.10",
-                "kinetis/framework": "^1.33.0",
-                "kinetis/mcp": "^1.10.2",
-                "kinetis/mcp-protocol": "^1.1.5",
-                "kinetis/revolt-http-client": "^1.9.4",
+                "kinetis/aws-sigv4": "^1.3.11",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/mcp": "^1.10.3",
+                "kinetis/mcp-protocol": "^1.1.6",
+                "kinetis/revolt-http-client": "^1.9.5",
                 "neuron-core/neuron-ai": "^4.1.28",
                 "nyholm/psr7": "^1.8.2",
                 "php": ">=8.4 <8.6",
@@ -2112,7 +2113,7 @@
                 "nikic/php-parser": "^5.8.0",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2135,39 +2136,39 @@
             "description": "Runs Neuron AI providers over kinetis/revolt-http-client: a non-blocking, origin-pinned, deadline- and byte-bounded HttpClientInterface for neuron-core/neuron-ai, safe to share across requests in a persistent worker, an Amazon Bedrock chat and embeddings provider over kinetis/aws-sigv4, and the application's own #[McpTool] tools as Neuron tools, called in process in the current request's scope.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/neuron/issues",
-                "source": "https://github.com/kinetis-dev/neuron/tree/v1.3.7"
+                "source": "https://github.com/kinetis-dev/neuron/tree/v1.3.8"
             },
-            "time": "2026-12-03T12:16:42+00:00",
-            "published-time": "2026-12-03T12:30:43+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:57:37+00:00"
         },
         {
             "name": "kinetis/orm",
-            "version": "v1.17.1",
+            "version": "v1.17.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/orm.git",
-                "reference": "7edd1fb284bc4993eb8ea4e3098483a19bfaf3c5"
+                "reference": "7d6b84ca82cfe81db6637faed8fc0e40bbf65031"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/orm/zipball/7edd1fb284bc4993eb8ea4e3098483a19bfaf3c5",
-                "reference": "7edd1fb284bc4993eb8ea4e3098483a19bfaf3c5",
+                "url": "https://api.github.com/repos/kinetis-dev/orm/zipball/7d6b84ca82cfe81db6637faed8fc0e40bbf65031",
+                "reference": "7d6b84ca82cfe81db6637faed8fc0e40bbf65031",
                 "shasum": ""
             },
             "require": {
-                "kinetis/persistence": "^1.6.0",
-                "kinetis/query-builder": "^1.8.8",
+                "kinetis/persistence": "^1.6.1",
+                "kinetis/query-builder": "^1.8.9",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/database-bridge": "^1.5.0",
-                "kinetis/framework": "^1.34.0",
-                "kinetis/queue": "^1.10.4",
-                "kinetis/queue-sql": "^1.7.0",
+                "kinetis/database-bridge": "^1.5.1",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/queue": "^1.10.5",
+                "kinetis/queue-sql": "^1.7.1",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2190,23 +2191,23 @@
             "description": "A data mapper over kinetis/query-builder: attributed plain PHP entities compiled into portable metadata, typed repositories and entity queries, constructor-free hydration, explicit belongs-to, has-one, has-many and many-to-many relationships loaded eagerly through batched secondary queries, owned relationships that persist, reorder and remove a whole aggregate as one graph, owning join collections that write their join table as part of it, a unit of work with an identity map, snapshot change tracking and a dependency-ordered transactional flush, factory-owned transaction sessions with locking entity reads, and per-entity connection affinity with one factory and one manager per connection. Usable standalone; kinetis/database-bridge wires it into Kinetis.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/orm/issues",
-                "source": "https://github.com/kinetis-dev/orm/tree/v1.17.1"
+                "source": "https://github.com/kinetis-dev/orm/tree/v1.17.2"
             },
-            "time": "2026-12-06T12:31:52+00:00",
-            "published-time": "2026-12-06T12:44:55+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:57:33+00:00"
         },
         {
             "name": "kinetis/persistence",
-            "version": "v1.6.0",
+            "version": "v1.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/persistence.git",
-                "reference": "64b624b4f903c0ba5d51a13ca5ef3ddd3d539858"
+                "reference": "07adc848e9f81ec2b901916a9acbcfa9f8fd3b1f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/persistence/zipball/64b624b4f903c0ba5d51a13ca5ef3ddd3d539858",
-                "reference": "64b624b4f903c0ba5d51a13ca5ef3ddd3d539858",
+                "url": "https://api.github.com/repos/kinetis-dev/persistence/zipball/07adc848e9f81ec2b901916a9acbcfa9f8fd3b1f",
+                "reference": "07adc848e9f81ec2b901916a9acbcfa9f8fd3b1f",
                 "shasum": ""
             },
             "require": {
@@ -2219,10 +2220,10 @@
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/framework": "^1.34.0",
+                "kinetis/framework": "^1.35.1",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "suggest": {
                 "ext-mysqli": "Needed by the native MySQL driver (Kinetis\\Persistence\\Driver\\MysqliAsyncClient) — the auto driver's choice under FrankenPHP worker mode and RoadRunner.",
@@ -2249,35 +2250,35 @@
             "description": "Runtime-matched MySQL and Postgres clients (mysqli async, ext-pgsql async, PDO) built from a neutral connection definition, with a transaction safety net and injectable SQL instrumentation. Usable standalone; kinetis/database-bridge wires it into Kinetis.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/persistence/issues",
-                "source": "https://github.com/kinetis-dev/persistence/tree/v1.6.0"
+                "source": "https://github.com/kinetis-dev/persistence/tree/v1.6.1"
             },
-            "time": "2026-12-06T08:04:22+00:00",
-            "published-time": "2026-12-06T08:16:39+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:54:04+00:00"
         },
         {
             "name": "kinetis/query-builder",
-            "version": "v1.8.8",
+            "version": "v1.8.9",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/query-builder.git",
-                "reference": "1b18f833c4af0b5c073a27bf66afa9193560bf76"
+                "reference": "945eb4976d9e1fda931bf73be8262c580e9a81e0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/query-builder/zipball/1b18f833c4af0b5c073a27bf66afa9193560bf76",
-                "reference": "1b18f833c4af0b5c073a27bf66afa9193560bf76",
+                "url": "https://api.github.com/repos/kinetis-dev/query-builder/zipball/945eb4976d9e1fda931bf73be8262c580e9a81e0",
+                "reference": "945eb4976d9e1fda931bf73be8262c580e9a81e0",
                 "shasum": ""
             },
             "require": {
-                "kinetis/persistence": "^1.6.0",
+                "kinetis/persistence": "^1.6.1",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/framework": "^1.34.0",
+                "kinetis/framework": "^1.35.1",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2300,27 +2301,27 @@
             "description": "A thin, parameterized SQL query builder over kinetis/persistence's MySQL and Postgres drivers, with portable row-to-DTO mapping and pagination envelopes. Usable standalone. Not an ORM: no relationships, no migrations, no change-tracking.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/query-builder/issues",
-                "source": "https://github.com/kinetis-dev/query-builder/tree/v1.8.8"
+                "source": "https://github.com/kinetis-dev/query-builder/tree/v1.8.9"
             },
-            "time": "2026-12-06T08:04:22+00:00",
-            "published-time": "2026-12-06T08:16:50+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:42+00:00"
         },
         {
             "name": "kinetis/queue",
-            "version": "v1.10.4",
+            "version": "v1.10.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/queue.git",
-                "reference": "ec1dc9d6c6436e6d5672725e81b97c13c7489dcf"
+                "reference": "ea89e1bc2d21813b27cf905569ff13fa8bb0e67e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/queue/zipball/ec1dc9d6c6436e6d5672725e81b97c13c7489dcf",
-                "reference": "ec1dc9d6c6436e6d5672725e81b97c13c7489dcf",
+                "url": "https://api.github.com/repos/kinetis-dev/queue/zipball/ea89e1bc2d21813b27cf905569ff13fa8bb0e67e",
+                "reference": "ea89e1bc2d21813b27cf905569ff13fa8bb0e67e",
                 "shasum": ""
             },
             "require": {
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "php": ">=8.4 <8.6",
                 "psr/container": "^2.0.2",
                 "psr/log": "^3.0.2",
@@ -2330,7 +2331,7 @@
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "suggest": {
                 "ext-pcntl": "Lets `kinetis queue:work` stop gracefully on SIGTERM, finishing the job in flight instead of being killed mid-job. Not loaded by default in the official PHP Docker images.",
@@ -2360,40 +2361,40 @@
             "description": "A backend-agnostic background job queue for Kinetis — no fluent job-scheduling DSL. Redis, SQL, SQS, and RabbitMQ backends each live in their own separate package.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/queue/issues",
-                "source": "https://github.com/kinetis-dev/queue/tree/v1.10.4"
+                "source": "https://github.com/kinetis-dev/queue/tree/v1.10.5"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:24:11+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:54:49+00:00"
         },
         {
             "name": "kinetis/queue-failed-jobs",
-            "version": "v1.2.2",
+            "version": "v1.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/queue-failed-jobs.git",
-                "reference": "35e1f444de11c30ac646898f4a0fb6192a28d4a1"
+                "reference": "a4733dcea9e96f4027b679634a2682e15f3c258e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/queue-failed-jobs/zipball/35e1f444de11c30ac646898f4a0fb6192a28d4a1",
-                "reference": "35e1f444de11c30ac646898f4a0fb6192a28d4a1",
+                "url": "https://api.github.com/repos/kinetis-dev/queue-failed-jobs/zipball/a4733dcea9e96f4027b679634a2682e15f3c258e",
+                "reference": "a4733dcea9e96f4027b679634a2682e15f3c258e",
                 "shasum": ""
             },
             "require": {
-                "kinetis/database-bridge": "^1.4.8",
-                "kinetis/framework": "^1.32.1",
-                "kinetis/persistence": "^1.5.1",
-                "kinetis/queue": "^1.10.4",
+                "kinetis/database-bridge": "^1.5.1",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/persistence": "^1.6.1",
+                "kinetis/queue": "^1.10.5",
                 "php": ">=8.4 <8.6",
                 "psr/container": "^2.0.2"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/migrations": "^1.5.2",
-                "kinetis/queue-sql": "^1.6.14",
+                "kinetis/migrations": "^1.5.3",
+                "kinetis/queue-sql": "^1.7.1",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2419,38 +2420,38 @@
             "description": "Retained failed jobs for kinetis/queue — every job the worker gives up on is recorded in a MySQL/Postgres table before the backend deletes it, with commands to list, retry, forget and prune the records.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/queue-failed-jobs/issues",
-                "source": "https://github.com/kinetis-dev/queue-failed-jobs/tree/v1.2.2"
+                "source": "https://github.com/kinetis-dev/queue-failed-jobs/tree/v1.2.3"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:26:18+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:57:15+00:00"
         },
         {
             "name": "kinetis/queue-redis",
-            "version": "v1.8.7",
+            "version": "v1.8.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/queue-redis.git",
-                "reference": "eece846785f9a99116982428b5960e476202ed6c"
+                "reference": "3f43507f050cccafd884d4aa20197608e76099cc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/queue-redis/zipball/eece846785f9a99116982428b5960e476202ed6c",
-                "reference": "eece846785f9a99116982428b5960e476202ed6c",
+                "url": "https://api.github.com/repos/kinetis-dev/queue-redis/zipball/3f43507f050cccafd884d4aa20197608e76099cc",
+                "reference": "3f43507f050cccafd884d4aa20197608e76099cc",
                 "shasum": ""
             },
             "require": {
                 "amphp/redis": "^2.0.4",
                 "amphp/socket": "^2.4.0",
-                "kinetis/framework": "^1.32.1",
-                "kinetis/queue": "^1.10.4",
-                "kinetis/redis": "^1.0.6",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/queue": "^1.10.5",
+                "kinetis/redis": "^1.0.7",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2473,37 +2474,37 @@
             "description": "A Redis-backed queue implementation for kinetis/queue's QueueInterface — finite leases over pending/leased/delayed keys, so a crashed worker's job is redelivered rather than stranded.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/queue-redis/issues",
-                "source": "https://github.com/kinetis-dev/queue-redis/tree/v1.8.7"
+                "source": "https://github.com/kinetis-dev/queue-redis/tree/v1.8.8"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:25:39+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:56:31+00:00"
         },
         {
             "name": "kinetis/queue-sql",
-            "version": "v1.7.0",
+            "version": "v1.7.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/queue-sql.git",
-                "reference": "af7863e67e1c00633e30d5813e6d0bcc951b4ee6"
+                "reference": "a015ba777ff8ef5956ed8620a3ff01486da6855a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/queue-sql/zipball/af7863e67e1c00633e30d5813e6d0bcc951b4ee6",
-                "reference": "af7863e67e1c00633e30d5813e6d0bcc951b4ee6",
+                "url": "https://api.github.com/repos/kinetis-dev/queue-sql/zipball/a015ba777ff8ef5956ed8620a3ff01486da6855a",
+                "reference": "a015ba777ff8ef5956ed8620a3ff01486da6855a",
                 "shasum": ""
             },
             "require": {
-                "kinetis/database-bridge": "^1.5.0",
-                "kinetis/framework": "^1.34.0",
-                "kinetis/persistence": "^1.6.0",
-                "kinetis/queue": "^1.10.4",
+                "kinetis/database-bridge": "^1.5.1",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/persistence": "^1.6.1",
+                "kinetis/queue": "^1.10.5",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2528,23 +2529,23 @@
             "description": "A SQL-backed (MySQL/Postgres) queue implementation for kinetis/queue's QueueInterface — SELECT ... FOR UPDATE SKIP LOCKED for atomic reservation, token-fenced settlement, and a finite visibility timeout that redelivers a crashed worker's job.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/queue-sql/issues",
-                "source": "https://github.com/kinetis-dev/queue-sql/tree/v1.7.0"
+                "source": "https://github.com/kinetis-dev/queue-sql/tree/v1.7.1"
             },
-            "time": "2026-12-06T08:04:22+00:00",
-            "published-time": "2026-12-06T08:16:56+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:57:21+00:00"
         },
         {
             "name": "kinetis/redis",
-            "version": "v1.0.6",
+            "version": "v1.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/redis.git",
-                "reference": "421579f1545b5776f3e88bf570a832037e539d54"
+                "reference": "1556d10fa0e93f4210a2b65974e7f235491b3378"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/redis/zipball/421579f1545b5776f3e88bf570a832037e539d54",
-                "reference": "421579f1545b5776f3e88bf570a832037e539d54",
+                "url": "https://api.github.com/repos/kinetis-dev/redis/zipball/1556d10fa0e93f4210a2b65974e7f235491b3378",
+                "reference": "1556d10fa0e93f4210a2b65974e7f235491b3378",
                 "shasum": ""
             },
             "require": {
@@ -2556,10 +2557,10 @@
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2582,23 +2583,23 @@
             "description": "A non-replaying, deadline-bounded Redis transport for amphp/redis, with TLS, authentication, and Redis Cluster slot routing. Usable standalone, not only with Kinetis.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/redis/issues",
-                "source": "https://github.com/kinetis-dev/redis/tree/v1.0.6"
+                "source": "https://github.com/kinetis-dev/redis/tree/v1.0.7"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:23:39+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:54:10+00:00"
         },
         {
             "name": "kinetis/revolt-http-client",
-            "version": "v1.9.4",
+            "version": "v1.9.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/revolt-http-client.git",
-                "reference": "0a3e61adbab159835aa15a5c7e98aa592a1b3e66"
+                "reference": "410484d5a5d7095f23f2fb34376727bfefef3025"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/revolt-http-client/zipball/0a3e61adbab159835aa15a5c7e98aa592a1b3e66",
-                "reference": "0a3e61adbab159835aa15a5c7e98aa592a1b3e66",
+                "url": "https://api.github.com/repos/kinetis-dev/revolt-http-client/zipball/410484d5a5d7095f23f2fb34376727bfefef3025",
+                "reference": "410484d5a5d7095f23f2fb34376727bfefef3025",
                 "shasum": ""
             },
             "require": {
@@ -2611,10 +2612,10 @@
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "type": "library",
             "extra": {
@@ -2637,27 +2638,27 @@
             "description": "A Revolt-native, Fiber-suspending implementation of Symfony's HttpClientInterface — usable standalone by any project (AsyncAws or otherwise), not only Kinetis.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/revolt-http-client/issues",
-                "source": "https://github.com/kinetis-dev/revolt-http-client/tree/v1.9.4"
+                "source": "https://github.com/kinetis-dev/revolt-http-client/tree/v1.9.5"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:23:44+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:54:15+00:00"
         },
         {
             "name": "kinetis/session",
-            "version": "v1.4.2",
+            "version": "v1.4.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/session.git",
-                "reference": "a85d394ac0e9580850294dd6b7879e80de9d7d25"
+                "reference": "db03f53a38da0abb7216d06600deeec23a200fb9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/session/zipball/a85d394ac0e9580850294dd6b7879e80de9d7d25",
-                "reference": "a85d394ac0e9580850294dd6b7879e80de9d7d25",
+                "url": "https://api.github.com/repos/kinetis-dev/session/zipball/db03f53a38da0abb7216d06600deeec23a200fb9",
+                "reference": "db03f53a38da0abb7216d06600deeec23a200fb9",
                 "shasum": ""
             },
             "require": {
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "php": ">=8.4 <8.6",
                 "psr/http-message": "^2.0",
                 "psr/http-server-middleware": "^1.0.2",
@@ -2665,12 +2666,12 @@
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
-                "kinetis/cache-redis": "^1.3.6",
-                "kinetis/persistence": "^1.5.1",
-                "kinetis/redis": "^1.0.6",
+                "kinetis/cache-redis": "^1.3.7",
+                "kinetis/persistence": "^1.6.1",
+                "kinetis/redis": "^1.0.7",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "suggest": {
                 "kinetis/cache-redis": "Enables RedisSessionStore, the SESSION_DRIVER=redis backend, cluster and TLS included.",
@@ -2701,29 +2702,29 @@
             "description": "Cookie-backed sessions and CSRF protection for Kinetis — file, Redis, and SQL storage behind one store interface.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/session/issues",
-                "source": "https://github.com/kinetis-dev/session/tree/v1.4.2"
+                "source": "https://github.com/kinetis-dev/session/tree/v1.4.3"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:24:19+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:01+00:00"
         },
         {
             "name": "kinetis/storage",
-            "version": "v1.2.10",
+            "version": "v1.2.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/storage.git",
-                "reference": "05d524b155186c897d7f5e8d8162687023a56404"
+                "reference": "77755cd045703d049a334b0737b03441b084b144"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/storage/zipball/05d524b155186c897d7f5e8d8162687023a56404",
-                "reference": "05d524b155186c897d7f5e8d8162687023a56404",
+                "url": "https://api.github.com/repos/kinetis-dev/storage/zipball/77755cd045703d049a334b0737b03441b084b144",
+                "reference": "77755cd045703d049a334b0737b03441b084b144",
                 "shasum": ""
             },
             "require": {
                 "amphp/byte-stream": "^2.1.2",
                 "amphp/file": "^4.0.0",
-                "kinetis/framework": "^1.32.1",
+                "kinetis/framework": "^1.35.1",
                 "league/flysystem": "^3.35.3",
                 "league/mime-type-detection": "^1.17.0",
                 "php": ">=8.4 <8.6"
@@ -2732,7 +2733,7 @@
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "suggest": {
                 "ext-eio": "The same, through libeio. Either extension removes the worker-process pool.",
@@ -2761,10 +2762,10 @@
             "description": "File storage for Kinetis, built on League\\Flysystem — local storage through an Amp\\File-backed adapter whose driver calls suspend the Fiber; remote backends (S3, etc.) live in kinetis/storage-s3.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/storage/issues",
-                "source": "https://github.com/kinetis-dev/storage/tree/v1.2.10"
+                "source": "https://github.com/kinetis-dev/storage/tree/v1.2.11"
             },
-            "time": "2026-12-03T09:11:47+00:00",
-            "published-time": "2026-12-03T09:24:32+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:13+00:00"
         },
         {
             "name": "kinetis/vector",
@@ -2772,22 +2773,22 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/vector",
-                "reference": "7318f9a2c4cea865752255f73d7e0d9f008d7815"
+                "reference": "550cb79d8e7dfa8549b21c6759471f89327659df"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
                 "ext-openssl": "*",
                 "ext-zlib": "*",
-                "kinetis/authorization": "^1.0.10",
-                "kinetis/database-bridge": "^1.5.0",
-                "kinetis/framework": "^1.34.0",
-                "kinetis/mcp": "^1.10.2",
-                "kinetis/mcp-protocol": "^1.1.5",
-                "kinetis/migrations": "^1.5.2",
-                "kinetis/orm": "^1.17.1",
-                "kinetis/persistence": "^1.6.0",
-                "kinetis/query-builder": "^1.8.8",
-                "kinetis/queue": "^1.10.4",
+                "kinetis/authorization": "^1.0.11",
+                "kinetis/database-bridge": "^1.5.1",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/mcp": "^1.10.3",
+                "kinetis/mcp-protocol": "^1.1.6",
+                "kinetis/migrations": "^1.5.3",
+                "kinetis/orm": "^1.17.2",
+                "kinetis/persistence": "^1.6.1",
+                "kinetis/query-builder": "^1.8.9",
+                "kinetis/queue": "^1.10.5",
                 "php": ">=8.4 <8.6",
                 "psr/http-message": "^2.0",
                 "psr/http-server-handler": "^1.0.2",
@@ -2796,7 +2797,7 @@
                 "ueberdosis/tiptap-php": "^2.2.1"
             },
             "suggest": {
-                "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.2.2)",
+                "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.2.3)",
                 "kinetis/storage": "Uploads for file and image fields (FILESYSTEM_DRIVER, or VECTOR_STORAGE_CONNECTION)",
                 "league/flysystem": "The filesystem contract those uploads are written through; kinetis/storage brings it",
                 "openspout/openspout": "XLSX exports (MIT; needs ext-zip), written in the queue worker"
@@ -2847,17 +2848,17 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/vector-ai",
-                "reference": "d13e4a0cd9737f6361c5e1e63b311c0909821da0"
+                "reference": "fe7d8668cc433c301cb2b6c50b6b4de41c65553d"
             },
             "require": {
                 "ext-sodium": "*",
-                "kinetis/authorization": "^1.0.10",
-                "kinetis/aws-sigv4": "^1.3.10",
-                "kinetis/framework": "^1.34.0",
-                "kinetis/mcp": "~1.10.2",
-                "kinetis/neuron": "^1.3.7",
-                "kinetis/query-builder": "^1.8.8",
-                "kinetis/revolt-http-client": "^1.9.4",
+                "kinetis/authorization": "^1.0.11",
+                "kinetis/aws-sigv4": "^1.3.11",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/mcp": "~1.10.3",
+                "kinetis/neuron": "^1.3.8",
+                "kinetis/query-builder": "^1.8.9",
+                "kinetis/revolt-http-client": "^1.9.5",
                 "kinetis/vector": "^1.0",
                 "neuron-core/neuron-ai": "^4.1.28",
                 "php": ">=8.4 <8.6",
@@ -6421,21 +6422,21 @@
         },
         {
             "name": "kinetis/mcp-docs",
-            "version": "v1.10.1",
+            "version": "v1.10.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/mcp-docs.git",
-                "reference": "80cd4c6ce6ffc42be98d7a6d2181f0676c6662e5"
+                "reference": "8a1f1fd7e337de47055f0d4056796ee14110dfd4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/mcp-docs/zipball/80cd4c6ce6ffc42be98d7a6d2181f0676c6662e5",
-                "reference": "80cd4c6ce6ffc42be98d7a6d2181f0676c6662e5",
+                "url": "https://api.github.com/repos/kinetis-dev/mcp-docs/zipball/8a1f1fd7e337de47055f0d4056796ee14110dfd4",
+                "reference": "8a1f1fd7e337de47055f0d4056796ee14110dfd4",
                 "shasum": ""
             },
             "require": {
                 "composer-runtime-api": "^2.0",
-                "kinetis/mcp-protocol": "^1.1.5",
+                "kinetis/mcp-protocol": "^1.1.6",
                 "php": ">=8.4 <8.6",
                 "symfony/http-client": "^8.1.13",
                 "symfony/http-client-contracts": "^3.7.1"
@@ -6444,7 +6445,7 @@
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "bin": [
                 "bin/kinetis-mcp-docs"
@@ -6467,37 +6468,37 @@
             "description": "A standalone Model Context Protocol server exposing the Kinetis documentation over stdio: a tool that returns a bounded line window of a page, which is how a page is read, a tool that reports the lines of one page containing a literal string, and the same pages whole as MCP resources. Framework-agnostic: it depends on kinetis/mcp-protocol alone and contributes no application bootstrap.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/mcp-docs/issues",
-                "source": "https://github.com/kinetis-dev/mcp-docs/tree/v1.10.1"
+                "source": "https://github.com/kinetis-dev/mcp-docs/tree/v1.10.2"
             },
-            "time": "2026-12-04T13:36:38+00:00",
-            "published-time": "2026-12-04T13:47:57+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:55:31+00:00"
         },
         {
             "name": "kinetis/orbitron",
-            "version": "v1.14.0",
+            "version": "v1.14.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/orbitron.git",
-                "reference": "6cd65e9e1e57f6a332c50dd88e85a5b02e471cf5"
+                "reference": "b4754108eee65de5d442c22280311a1ad073d5db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/orbitron/zipball/6cd65e9e1e57f6a332c50dd88e85a5b02e471cf5",
-                "reference": "6cd65e9e1e57f6a332c50dd88e85a5b02e471cf5",
+                "url": "https://api.github.com/repos/kinetis-dev/orbitron/zipball/b4754108eee65de5d442c22280311a1ad073d5db",
+                "reference": "b4754108eee65de5d442c22280311a1ad073d5db",
                 "shasum": ""
             },
             "require": {
                 "composer-runtime-api": "^2.0",
-                "kinetis/framework": "^1.34.0",
-                "kinetis/mcp-docs": "^1.10.1",
-                "kinetis/mcp-protocol": "^1.1.5",
+                "kinetis/framework": "^1.35.1",
+                "kinetis/mcp-docs": "^1.10.2",
+                "kinetis/mcp-protocol": "^1.1.6",
                 "php": ">=8.4 <8.6"
             },
             "require-dev": {
                 "infection/infection": "^0.35.15",
                 "phpstan/phpstan": "^2.2.8",
                 "phpunit/phpunit": "^13.3.3",
-                "vimeo/psalm": "^7.24.1"
+                "vimeo/psalm": "^7.29.0"
             },
             "bin": [
                 "bin/kinetis-orbitron-mcp"
@@ -6525,10 +6526,10 @@
             "description": "A development-only application construction harness for Kinetis: a CLI and a standalone MCP server that hand any coding agent a portable Kinetis context document, the Kinetis documentation pages as MCP resources, as bounded line windows and through a literal search of one page, the installed kinetis/* package inventory, a bounded live read of one installed package's own source, a literal search inside one such file or across a bounded directory tree of such a package, a listing of one directory of such a package, and the application's discovered structure from the framework's app:inspect (MCP only), a deterministic verification of the project's Composer layout, and one previewable health-endpoint scaffold, with no model of its own.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/orbitron/issues",
-                "source": "https://github.com/kinetis-dev/orbitron/tree/v1.14.0"
+                "source": "https://github.com/kinetis-dev/orbitron/tree/v1.14.1"
             },
-            "time": "2026-12-04T13:36:38+00:00",
-            "published-time": "2026-12-04T13:48:03+00:00"
+            "time": "2026-12-06T18:36:16+00:00",
+            "published-time": "2026-12-06T18:57:04+00:00"
         },
         {
             "name": "marc-mabe/php-enum",
