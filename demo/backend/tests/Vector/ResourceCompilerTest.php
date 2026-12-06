@@ -77,7 +77,7 @@ final class ResourceCompilerTest extends TestCase
     private const array FIXTURES = [CompilerCustomers::class, CompilerOrders::class, CompilerOrderLines::class, CompilerProducts::class, CompilerCategories::class];
 
     /** The shop's entities, every relationship target among them, and the board fixtures at the end of this file. */
-    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class];
+    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class, MappingReceipt::class];
 
     public function testEachFieldTypeFiltersWithTheOperatorsOfItsShape(): void
     {
@@ -1915,6 +1915,34 @@ final class ResourceCompilerTest extends TestCase
         self::assertNull($parcel->wrap);
     }
 
+    public function testAReadonlyCreatedTimestampIsWrittenOnceByTheStamp(): void
+    {
+        $resource = new #[Resource(MappingReceipt::class, slug: 'mapping-receipts')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('title')];
+            }
+        };
+        $compiled = $this->compile($resource)['mapping-receipts'];
+        self::assertSame(['created' => 'createdAt', 'updated' => null], $compiled['timestamps']);
+        $descriptor = new ResourceDescriptor($compiled);
+        $writer = new EntityWriter();
+
+        // as a create does it: the entity, then each timestamp stamped, the readonly one written once
+        $receipt = $writer->instantiate($descriptor, ['title' => 'Coffee']);
+        self::assertInstanceOf(MappingReceipt::class, $receipt);
+        $writer->stamp($descriptor, $receipt, 'createdAt');
+        self::assertInstanceOf(\DateTimeImmutable::class, $receipt->createdAt);
+
+        $form = new #[Resource(MappingReceipt::class, slug: 'mapping-receipts')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('title'), DateTime::make('createdAt')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($form, 'createdAt', 'maps the readonly property "createdAt", which Vector stamps when a record is created; leave it out of the create form'), $form);
+    }
+
     public function testTheWriterBuildsEmbeddedValuesAndReadsAConvertedKey(): void
     {
         $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
@@ -2528,4 +2556,16 @@ final class MappingParcel
 
     #[Embedded]
     public ?MappingWrap $wrap = null;
+}
+
+/** A receipt whose creation time is written once, by Vector's stamp. */
+#[Entity(table: 'mapping_receipts')]
+final class MappingReceipt
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    public string $title = '';
+
+    public readonly ?\DateTimeImmutable $createdAt;
 }

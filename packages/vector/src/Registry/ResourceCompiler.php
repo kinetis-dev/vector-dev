@@ -1069,7 +1069,7 @@ final class ResourceCompiler
         $defaultSort = self::defaultSort($instance, $compiledFields, $idField, $class);
         $indexFields = self::inView($compiledFields, Field::VIEW_INDEX);
         $showFields = self::inView($compiledFields, Field::VIEW_SHOW);
-        $timestamps = self::timestamps($instance, $entityProperties, $entity, $class);
+        $timestamps = self::timestamps($instance, $entityProperties, $entity, $class, $compiledFields);
 
         self::checkConditions($compiledFields, $class);
         self::checkComputedSources($compiledFields, $class);
@@ -1642,9 +1642,10 @@ final class ResourceCompiler
      *
      * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}> $entityProperties
      * @param EntityMapping $entity
+     * @param array<string, array<string, mixed>> $fields the compiled fields, by name
      * @return array{created: string|null, updated: string|null}
      */
-    private static function timestamps(VectorResource $instance, array $entityProperties, array $entity, string $class): array
+    private static function timestamps(VectorResource $instance, array $entityProperties, array $entity, string $class, array $fields): array
     {
         $timestamps = $instance->timestamps() ?? [
             'created' => isset($entityProperties['createdAt']) && $entityProperties['createdAt']['type'] === 'timestamp' ? 'createdAt' : null,
@@ -1661,6 +1662,13 @@ final class ResourceCompiler
 
         if ($timestamps['updated'] !== null && ($entityProperties[$timestamps['updated']]['readonly'] ?? false)) {
             throw ResourceCompileException::resource($class, "timestamp property \"{$timestamps['updated']}\" is readonly, and an update would write it again");
+        }
+
+        // Vector stamps a timestamp itself: a create form writing a readonly one too would write it twice
+        foreach (array_filter($timestamps) as $stamp) {
+            if (($entityProperties[$stamp]['readonly'] ?? false) && in_array(Field::VIEW_CREATE, $fields[$stamp]['views'] ?? [], true)) {
+                throw ResourceCompileException::field($class, $stamp, "maps the readonly property \"{$stamp}\", which Vector stamps when a record is created; leave it out of the create form");
+            }
         }
 
         return $timestamps;

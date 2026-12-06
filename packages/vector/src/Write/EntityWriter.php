@@ -44,8 +44,14 @@ final class EntityWriter
         $class = $resource->entityClass();
         $entity = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         $outermost = self::outermost($resource);
+        // a timestamp is left uninitialized: stamp() is its one writer, which a readonly one requires
+        $stamped = array_filter($resource->timestamps());
 
         foreach ($this->propertiesOf($class) as $name => $property) {
+            if (in_array($name, $stamped, true)) {
+                continue;
+            }
+
             if (isset($outermost[$name])) {
                 $property->setValue($entity, $this->embedded($resource, $name, $values, null));
             } elseif (array_key_exists($name, $values)) {
@@ -228,7 +234,8 @@ final class EntityWriter
     {
         $properties = $this->propertiesOf($resource->entityClass());
 
-        if (isset($properties[$property])) {
+        // a readonly one a resource's create() hook already set keeps that value
+        if (isset($properties[$property]) && !($properties[$property]->isReadOnly() && $properties[$property]->isInitialized($entity))) {
             $properties[$property]->setValue($entity, new DateTimeImmutable('now', new DateTimeZone('UTC')));
         }
     }
