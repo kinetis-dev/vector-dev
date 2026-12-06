@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
+use Kinetis\I18n\Locale;
+use Kinetis\I18n\MessageCatalogues;
+use Kinetis\I18n\Translator;
 use Kinetis\Vector\Registry\VectorRegistry;
 use Kinetis\Vector\Translation\Labels;
 use Kinetis\Vector\Translation\Locales;
-use Kinetis\Vector\Translation\MessagesTranslator;
+use Psr\Log\NullLogger;
 
 /**
  * Labels in the user's language: translated at response time for the
@@ -173,7 +176,8 @@ final class TranslationTest extends VectorTestCase
 
     public function testAMissingTranslationKeepsTheDeclaredText(): void
     {
-        $labels = new Labels(new MessagesTranslator(['de' => ['Products' => 'Produkte']]));
+        $catalogues = MessageCatalogues::fromArray(['package' => [], 'installed' => [], 'project' => ['de' => ['vector' => ['Products' => 'Produkte']]]]);
+        $labels = new Labels(new Translator($catalogues, new Locale('en'), new NullLogger(), false));
 
         $translated = $labels->document(['label' => 'Products', 'help' => 'Untranslated help', 'values' => ['label' => 'Products'], 'ranges' => ['7d' => 'Products']], 'de-AT');
 

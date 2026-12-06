@@ -34,17 +34,8 @@ final readonly class Labels
     /** Subtrees that are data, not definitions. */
     private const array DATA = ['values', 'rows', 'points', 'branding', 'minorUnits', 'rules', 'default', 'conditions', 'meta', 'capabilities'];
 
-    /**
-     * @param Translator|TranslatorInterface $translator kinetis/i18n's
-     *     translator; a TranslatorInterface alone is still accepted and
-     *     answers every lookup, as before kinetis/i18n
-     * @param TranslatorInterface|null $first a translator the application
-     *     still binds, or the deprecated VECTOR_TRANSLATIONS_DIR's, asked
-     *     before the catalogues
-     */
     public function __construct(
-        private Translator|TranslatorInterface $translator,
-        private ?TranslatorInterface $first = null,
+        private Translator $translator,
     ) {}
 
     public function text(string $text, string $locale): string
@@ -53,11 +44,7 @@ final readonly class Labels
             return $text;
         }
 
-        if ($this->translator instanceof TranslatorInterface) {
-            return $this->translator->translate($text, $locale) ?? $text;
-        }
-
-        return $this->first?->translate($text, $locale) ?? $this->catalogue($text, $locale) ?? $text;
+        return $this->catalogue($text, $locale) ?? $text;
     }
 
     /**
@@ -91,10 +78,6 @@ final readonly class Labels
      */
     private function catalogue(string $text, string $locale): ?string
     {
-        if (!$this->translator instanceof Translator) {
-            return null;
-        }
-
         try {
             return $this->translator->translateOrNull($text, [], new Locale($locale), self::DOMAIN);
         } catch (InvalidLocaleException | TranslationException) {
