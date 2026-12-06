@@ -22,10 +22,13 @@ use PHPUnit\Framework\TestCase;
  */
 final class MessageCataloguesTest extends TestCase
 {
-    /** @var array{package: array<string, array<string, array<string, string>>>, installed: array<string, array<string, array<string, string>>>, project: array<string, array<string, array<string, string>>>} */
-    private static array $compiled;
-
-    public static function setUpBeforeClass(): void
+    /**
+     * The three sources as `kinetis build` compiles them: throws on a
+     * duplicate key or a pattern ICU refuses.
+     *
+     * @return array{package: array<string, array<string, array<string, string>>>, installed: array<string, array<string, array<string, string>>>, project: array<string, array<string, array<string, string>>>}
+     */
+    private static function compiled(): array
     {
         $context = new DiscoveryContext(dirname(__DIR__, 2));
         $directories = $context->packageDirectories('lang');
@@ -33,13 +36,15 @@ final class MessageCataloguesTest extends TestCase
         self::assertArrayHasKey('kinetis/vector-ai', $directories);
 
         /** @var array{package: array<string, array<string, array<string, string>>>, installed: array<string, array<string, array<string, string>>>, project: array<string, array<string, array<string, string>>>} $compiled */
-        $compiled = MessageCatalogues::compile($context); // throws on a duplicate key or a pattern ICU refuses
-        self::$compiled = $compiled;
+        $compiled = MessageCatalogues::compile($context);
         MessageCatalogues::fromArray($compiled);
+
+        return $compiled;
     }
 
     public function testEveryEnglishKeyIsInEveryLocale(): void
     {
+        $compiled = self::compiled();
         $english = [
             'validation' => [...VectorViolations::english(), ...AiMessages::englishViolations()],
             'vector' => VectorErrors::MESSAGES,
@@ -47,7 +52,7 @@ final class MessageCataloguesTest extends TestCase
         ];
 
         foreach ($english as $domain => $messages) {
-            $published = array_intersect_key(self::$compiled['installed']['en'][$domain] ?? [], $messages);
+            $published = array_intersect_key($compiled['installed']['en'][$domain] ?? [], $messages);
             ksort($messages);
             ksort($published);
             self::assertSame($messages, $published, "the en {$domain} catalogue is the English patterns");
@@ -59,7 +64,7 @@ final class MessageCataloguesTest extends TestCase
             }
 
             foreach ($english as $domain => $messages) {
-                $translated = self::$compiled['installed'][$locale][$domain] ?? [];
+                $translated = $compiled['installed'][$locale][$domain] ?? [];
 
                 self::assertSame([], array_keys(array_diff_key($messages, $translated)), "{$locale} {$domain} misses these keys");
 
@@ -86,12 +91,13 @@ final class MessageCataloguesTest extends TestCase
 
     public function testTheDemosLabelsAreTranslatedInEveryLocaleAlike(): void
     {
+        $compiled = self::compiled();
         $locales = array_diff(array_keys(Locales::SHIPPED), ['en']);
-        $reference = array_keys(self::$compiled['project']['de']['vector'] ?? []);
+        $reference = array_keys($compiled['project']['de']['vector'] ?? []);
         self::assertNotSame([], $reference);
 
         foreach ($locales as $locale) {
-            self::assertSame($reference, array_keys(self::$compiled['project'][$locale]['vector'] ?? []), "the demo's {$locale} labels");
+            self::assertSame($reference, array_keys($compiled['project'][$locale]['vector'] ?? []), "the demo's {$locale} labels");
         }
     }
 
