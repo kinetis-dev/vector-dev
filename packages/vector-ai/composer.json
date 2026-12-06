@@ -44,7 +44,8 @@
     "extra": {
         "kinetis": {
             "scan": "Kinetis\\VectorAi\\",
-            "bootstrap": "Kinetis\\VectorAi\\PackageBootstrap"
+            "bootstrap": "Kinetis\\VectorAi\\PackageBootstrap",
+            "lang": "lang"
         }
     },
     "minimum-stability": "stable",

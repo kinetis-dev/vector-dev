@@ -13,7 +13,10 @@ use Kinetis\VectorAi\Auth\CredentialsAuditSource;
 use Kinetis\VectorAi\Auth\VectorAiAccess;
 use Kinetis\VectorAi\Config\AiConfig;
 use Kinetis\VectorAi\Secrets\SecretBox;
+use Kinetis\VectorAi\Translation\AiMessages;
 use Kinetis\VectorAi\Usage\UsageClock;
+use Kinetis\Vector\Translation\ExceptionCatalogues;
+use Kinetis\Vector\Translation\ViolationCatalogues;
 
 /**
  * Wiring only, mirroring Kinetis\Vector\PackageBootstrap: binds the
@@ -38,6 +41,9 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         $app->instance(UsageClock::class, new UsageClock());
 
         AuditSources::register($app, Http\CredentialsController::AUDIT_RESOURCE, CredentialsAuditSource::class);
+        // what it words itself, translated on Vector's routes from its catalogues under lang/
+        ViolationCatalogues::register($app, AiMessages::VIOLATIONS);
+        ExceptionCatalogues::register($app, AiMessages::DOMAIN, AiMessages::ERRORS);
 
         if (!$app->has(AiAccessInterface::class)) {
             $app->bind(AiAccessInterface::class, VectorAiAccess::class);

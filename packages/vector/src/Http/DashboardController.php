@@ -20,7 +20,6 @@ final readonly class DashboardController
     public function __construct(
         private VectorRegistry $registry,
         private WidgetRunner $widgets,
-        private \Kinetis\Http\CurrentUserInterface $user,
         private \Kinetis\I18n\CurrentLocale $locale,
         private \Kinetis\Vector\Translation\Labels $labels,
     ) {}

@@ -10,6 +10,7 @@ use Kinetis\Http\Attributes\RoutePrefix;
 use Kinetis\Http\Responses\JsonResponse;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
+use Kinetis\VectorAi\Translation\AiMessages;
 use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\ResourceDescriptor;
@@ -17,6 +18,7 @@ use Kinetis\VectorAi\Auth\AiAvailability;
 use Kinetis\VectorAi\Writing\WritingAssistant;
 use Kinetis\VectorAi\Writing\WritingGuard;
 use Kinetis\VectorAi\Writing\WritingOperation;
+use Kinetis\Vector\Translation\VectorViolations;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -159,11 +161,11 @@ final readonly class WritingController
         try {
             $body = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         if (!is_array($body) || array_is_list($body)) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body must be a JSON object.')]);
+            throw ValidationException::fromViolations([AiMessages::violation([], 'vector_ai_invalid_json.request_body_object')]);
         }
 
         /** @var array<string, mixed> $body */
@@ -180,17 +182,17 @@ final readonly class WritingController
         $violations = [];
 
         if ($operation === null) {
-            $violations[] = new Violation(['operation'], 'invalid', 'must be one of ' . implode(', ', array_column(WritingOperation::cases(), 'value')) . '.');
+            $violations[] = AiMessages::violation(['operation'], 'vector_ai_invalid.operation', ['choices' => array_column(WritingOperation::cases(), 'value')]);
         }
 
         if (!is_string($text) || trim($text) === '') {
-            $violations[] = new Violation(['text'], 'required', 'is required.');
+            $violations[] = VectorViolations::of(['text'], 'vector_required.required');
         } elseif (mb_strlen($text) > WritingAssistant::MAX_TEXT) {
-            $violations[] = new Violation(['text'], 'too_long', 'must be at most ' . WritingAssistant::MAX_TEXT . ' characters.');
+            $violations[] = AiMessages::violation(['text'], 'vector_ai_too_long.characters', ['max' => WritingAssistant::MAX_TEXT]);
         }
 
         if ($format !== 'plain' && $format !== 'markdown') {
-            $violations[] = new Violation(['format'], 'invalid', 'must be plain or markdown.');
+            $violations[] = AiMessages::violation(['format'], 'vector_ai_invalid.format');
         }
 
         return $violations;
@@ -207,15 +209,15 @@ final readonly class WritingController
         $violations = [];
 
         if ($operation === WritingOperation::Translate && (!is_string($targetLocale) || !WritingOperation::isLocale($targetLocale))) {
-            $violations[] = new Violation(['targetLocale'], 'required', 'is required for translate: a language tag such as de or pt-BR.');
+            $violations[] = AiMessages::violation(['targetLocale'], 'vector_ai_required.locale');
         }
 
         if ($instructions !== null && (!is_string($instructions) || mb_strlen($instructions) > WritingAssistant::MAX_INSTRUCTIONS)) {
-            $violations[] = new Violation(['instructions'], 'too_long', 'must be text of at most ' . WritingAssistant::MAX_INSTRUCTIONS . ' characters.');
+            $violations[] = AiMessages::violation(['instructions'], 'vector_ai_too_long.text_at_most', ['max' => WritingAssistant::MAX_INSTRUCTIONS]);
         }
 
         if ($recordId !== null && (!is_string($recordId) && !is_int($recordId) || (string) $recordId === '' || mb_strlen((string) $recordId) > 64 || preg_match('/[\x00-\x1F\x7F]/', (string) $recordId) === 1)) {
-            $violations[] = new Violation(['recordId'], 'invalid', 'must be a record id of at most 64 characters.');
+            $violations[] = AiMessages::violation(['recordId'], 'vector_ai_invalid.record_id');
         }
 
         return $violations;

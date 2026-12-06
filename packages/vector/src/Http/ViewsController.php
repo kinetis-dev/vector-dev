@@ -170,7 +170,7 @@ final readonly class ViewsController
         $violations = [];
 
         if (isset($state['mode']) && !in_array($state['mode'], $modes, true)) {
-            $violations[] = VectorViolations::of(['state', 'mode'], 'vector_invalid_choice.list_mode', ['modes' => array_values($modes)]);
+            $violations[] = VectorViolations::of(['state', 'mode'], 'vector_invalid_choice.list_mode', ['modes' => $modes]);
         }
 
         if (isset($state['calendarView']) && !in_array($state['calendarView'], ['month', 'week', 'day'], true)) {

@@ -9,6 +9,7 @@ use Kinetis\Http\Attributes\AsMiddlewareGroup;
 use Kinetis\I18n\CurrentLocale;
 use Kinetis\I18n\LocaleResolverInterface;
 use Kinetis\I18n\Middleware\LocaleMiddleware;
+use Kinetis\I18n\Translator;
 use Kinetis\Validation\Exception\ValidationException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -25,8 +26,9 @@ use Psr\Http\Server\RequestHandlerInterface;
  * LocaleMiddleware translate the framework's validation messages. The
  * violations Vector and its add-ons raise keep their codes, which many
  * messages share, so they are translated here by the key they were built
- * from (ViolationTranslator). Everything it sets lives on this request's
- * scope.
+ * from (ViolationTranslator), and a refusal they word themselves is
+ * thrown again in the request's language (ExceptionCatalogues).
+ * Everything it sets lives on this request's scope.
  */
 #[AsMiddlewareGroup('vector', priority: 1)]
 #[AsMiddlewareGroup('vector-shell', priority: 1)]
@@ -37,6 +39,8 @@ final readonly class VectorLocaleMiddleware implements MiddlewareInterface
         private LocaleMiddleware $locale,
         private RequestLocaleResolver $resolver,
         private ViolationTranslator $violations,
+        private ExceptionCatalogues $exceptions,
+        private Translator $translator,
     ) {}
 
     #[\Override]
@@ -47,9 +51,21 @@ final readonly class VectorLocaleMiddleware implements MiddlewareInterface
         try {
             return $this->locale->process($request, $handler);
         } catch (ValidationException $e) {
-            $current = $this->scope->get(CurrentLocale::class);
+            $current = $this->current();
 
-            throw $current instanceof CurrentLocale ? $this->violations->exception($e, $current->locale) : $e;
+            throw $current === null ? $e : $this->violations->exception($e, $current->locale);
+        } catch (TranslatableExceptionInterface $e) {
+            $current = $this->current();
+            $message = $current === null ? null : $this->exceptions->translate($e->getMessage(), $current->locale, $this->translator);
+
+            throw $message === null || $message === $e->getMessage() ? $e : $e->withMessage($message);
         }
+    }
+
+    private function current(): ?CurrentLocale
+    {
+        $current = $this->scope->get(CurrentLocale::class);
+
+        return $current instanceof CurrentLocale ? $current : null;
     }
 }

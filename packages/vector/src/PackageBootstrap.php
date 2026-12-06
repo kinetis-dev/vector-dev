@@ -25,10 +25,12 @@ use Kinetis\Vector\Write\EntityWriter;
 use Kinetis\Vector\Jobs\VectorQueue;
 use Kinetis\Vector\OpenApi\OpenApiCache;
 use Kinetis\Vector\Queues\QueueDashboard;
+use Kinetis\Vector\Translation\ExceptionCatalogues;
 use Kinetis\Vector\Translation\I18nTranslator;
 use Kinetis\Vector\Translation\Labels;
 use Kinetis\Vector\Translation\MessagesTranslator;
 use Kinetis\Vector\Translation\TranslatorInterface;
+use Kinetis\Vector\Translation\VectorErrors;
 use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Translation\ViolationCatalogues;
 use Kinetis\Vector\Ui\VectorUi;
@@ -113,6 +115,7 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
             return new Labels(self::translator($app), $first);
         });
         ViolationCatalogues::register($app, VectorViolations::MESSAGES);
+        ExceptionCatalogues::register($app, VectorErrors::DOMAIN, VectorErrors::MESSAGES);
     }
 
     private static function translator(AppScope $app): Translator

@@ -2908,7 +2908,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/vector-ai",
-                "reference": "5adb0663336faef19e5b66a818150ca822cd1b47"
+                "reference": "1dfc6c984de55d323370b81b79bcb83c7a70c029"
             },
             "require": {
                 "ext-sodium": "*",
@@ -2929,7 +2929,8 @@
             "extra": {
                 "kinetis": {
                     "scan": "Kinetis\\VectorAi\\",
-                    "bootstrap": "Kinetis\\VectorAi\\PackageBootstrap"
+                    "bootstrap": "Kinetis\\VectorAi\\PackageBootstrap",
+                    "lang": "lang"
                 }
             },
             "autoload": {

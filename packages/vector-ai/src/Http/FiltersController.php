@@ -10,12 +10,13 @@ use Kinetis\Http\Attributes\Post;
 use Kinetis\Http\Attributes\RoutePrefix;
 use Kinetis\Http\Responses\JsonResponse;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
+use Kinetis\VectorAi\Translation\AiMessages;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\VectorAi\Auth\AiAvailability;
 use Kinetis\VectorAi\Feature;
 use Kinetis\VectorAi\Filters\FilterTranslator;
 use Kinetis\VectorAi\Governance\ModelBoundary;
+use Kinetis\Vector\Translation\VectorViolations;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -92,21 +93,21 @@ final readonly class FiltersController
         try {
             $body = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         if (!is_array($body)) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body must be a JSON object.')]);
+            throw ValidationException::fromViolations([AiMessages::violation([], 'vector_ai_invalid_json.request_body_object')]);
         }
 
         $text = is_string($body['text'] ?? null) ? trim($body['text']) : '';
 
         if ($text === '') {
-            throw ValidationException::fromViolations([new Violation(['text'], 'required', 'is required.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['text'], 'vector_required.required')]);
         }
 
         if (mb_strlen($text) > FilterTranslator::MAX_TEXT) {
-            throw ValidationException::fromViolations([new Violation(['text'], 'too_long', 'must be at most ' . FilterTranslator::MAX_TEXT . ' characters.')]);
+            throw ValidationException::fromViolations([AiMessages::violation(['text'], 'vector_ai_too_long.characters', ['max' => FilterTranslator::MAX_TEXT])]);
         }
 
         $current = $body['current']['filter'] ?? null;
