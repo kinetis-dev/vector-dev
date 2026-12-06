@@ -26,6 +26,7 @@ use Kinetis\Vector\Fields\HasMany;
 use Kinetis\Vector\Fields\HasOne;
 use Kinetis\Vector\Fields\Id;
 use Kinetis\Vector\Fields\Json;
+use Kinetis\Vector\Fields\Layout\Section;
 use Kinetis\Vector\Fields\ManyToMany;
 use Kinetis\Vector\Fields\Number;
 use Kinetis\Vector\Fields\RelationField;
@@ -899,7 +900,7 @@ final class ResourceCompiler
             foreach ($resource['fields'] as $field) {
                 $path = $field['props']['currencyField'] ?? null;
 
-                if (!is_string($path) || !str_contains($path, '.')) {
+                if (!is_string($path) || !str_contains($path, '.') || isset($positions[$path])) {
                     continue;
                 }
 
@@ -1027,8 +1028,14 @@ final class ResourceCompiler
         // a resource may take dependencies the request container builds: its definition needs none
         $instance = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         // fields() may mix sections and tabs among the fields: the layout is kept apart
-        ['fields' => $explicit, 'tree' => $layoutTree] = LayoutCompiler::split($instance->fields(), $class);
-        $fields = $explicit === [] ? $this->derive($entity, $class) : $explicit;
+        ['fields' => $fields, 'tree' => $layoutTree] = LayoutCompiler::split($instance->fields(), $class);
+
+        if ($fields === []) {
+            // a derived resource groups each embedded value's fields in a section of its own
+            ['fields' => $fields, 'tree' => $layoutTree] = LayoutCompiler::split($this->derive($entity, $class), $class);
+        }
+
+        $entityProperties = self::entityProperties($entity);
         $properties = [];
 
         foreach ($entity['properties'] as $property) {
@@ -1056,7 +1063,6 @@ final class ResourceCompiler
         $defaultSort = self::defaultSort($instance, $compiledFields, $idField, $class);
         $indexFields = self::inView($compiledFields, Field::VIEW_INDEX);
         $showFields = self::inView($compiledFields, Field::VIEW_SHOW);
-        $entityProperties = self::entityProperties($entity);
         $timestamps = self::timestamps($instance, $entityProperties, $entity, $class);
 
         self::checkConditions($compiledFields, $class);
@@ -1133,6 +1139,7 @@ final class ResourceCompiler
             'searchRelations' => $searchRelations,
             'fullText' => $fullText,
             'meta' => self::resourceMeta($attribute, $class),
+            'embeddeds' => self::embeddeds($entity),
             'calendar' => ListModeCompiler::calendar($instance, $compiledFields, $title, $class),
             'board' => ListModeCompiler::board($instance, $compiledFields, $title, $class),
         ]);
@@ -1265,7 +1272,8 @@ final class ResourceCompiler
 
         $declaredEnum = $array['enum'] ?? null;
         $array['column'] = $property['column'];
-        $array['nullable'] = $property['nullable'];
+        // an embedded value that may be null leaves each of its columns empty
+        $array['nullable'] = $property['nullable'] || self::withinNullable($entity, $property['embedded']);
         $array['valueType'] = $property['type'];
         $array['enum'] = $property['enum'];
 
@@ -1554,7 +1562,8 @@ final class ResourceCompiler
     private static function currencyDependency(array $fields, string $name, string $currency, string $class): string
     {
         // a related record's currency travels with the relation's value: the relation is the dependency
-        if (str_contains($currency, '.')) {
+        // (a dotted name that is a field itself is an embedded value's currency, a column like any other)
+        if (str_contains($currency, '.') && !isset($fields[$currency])) {
             $relation = explode('.', $currency, 2)[0];
 
             if (($fields[$relation]['type'] ?? null) !== 'belongsTo') {
@@ -1576,21 +1585,31 @@ final class ResourceCompiler
      * default writer must initialize on create, and what a delete
      * must load. hasDefaultValue() is PHP's own answer.
      *
+     * An embedded value's column is listed by its path, with the value it
+     * belongs to; its default is its #[Embeddable] class's, and it is
+     * readonly when the entity property holding the outermost value is.
+     *
      * @param EntityMapping $entity
-     * @return array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool}>
+     * @return array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}>
      */
     private static function entityProperties(array $entity): array
     {
         $reflection = new ReflectionClass($entity['class']);
+        $classes = array_column($entity['embeddeds'], 'class', 'name');
         $entityProperties = [];
 
         foreach ($entity['properties'] as $property) {
+            $path = $property['embedded'];
+            $declared = $path === null
+                ? $reflection->getProperty($property['name'])
+                : new ReflectionProperty($classes[$path], substr($property['name'], strlen($path) + 1));
+            $holder = $path === null ? $declared : $reflection->getProperty(explode('.', $path, 2)[0]);
             $entityProperties[$property['name']] = [
                 'kind' => $property['target'] === null ? 'column' : 'belongsTo',
                 'nullable' => $property['nullable'],
-                'hasDefault' => $reflection->getProperty($property['name'])->hasDefaultValue(),
+                'hasDefault' => $declared->hasDefaultValue(),
                 'type' => $property['type'],
-            ];
+            ] + ($path === null ? [] : ['embedded' => $path]) + ($holder->isReadOnly() ? ['readonly' => true] : []);
         }
 
         foreach ($entity['inverses'] as $inverse) {
@@ -1608,7 +1627,7 @@ final class ResourceCompiler
      * The timestamps Vector sets: declared, or the entity's createdAt and
      * updatedAt when they are DateTimeImmutable properties.
      *
-     * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool}> $entityProperties
+     * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}> $entityProperties
      * @param EntityMapping $entity
      * @return array{created: string|null, updated: string|null}
      */
@@ -1926,7 +1945,7 @@ final class ResourceCompiler
      * Vector sets, a default, or null.
      *
      * @param EntityMapping $entity
-     * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool}> $entityProperties
+     * @param array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}> $entityProperties
      * @param array<string, array<string, mixed>> $fields
      * @param array{created: string|null, updated: string|null} $timestamps
      * @return array{possible: bool, reason: string|null}
@@ -1943,10 +1962,19 @@ final class ResourceCompiler
             }
         }
 
+        $written = [...$flags, ...array_keys(array_filter($fields, $creates))];
+        // a nullable embedded value the form writes no column of stays null, its columns with it
+        $leftNull = static fn (string $path): bool => array_any(
+            $entity['embeddeds'],
+            static fn (array $embedded): bool => $embedded['nullable'] && ($path === $embedded['name'] || str_starts_with($path, "{$embedded['name']}."))
+                && !array_any($written, static fn (string $name): bool => str_starts_with($name, "{$embedded['name']}.")),
+        );
+
         foreach ($entityProperties as $name => $property) {
             $writable = (isset($fields[$name]) && $creates($fields[$name])) || in_array($name, $flags, true);
             $supplied = $writable || $property['nullable'] || $property['hasDefault'] || in_array($name, $timestamps, true)
-                || ($name === $entity['id'] && $entity['generated']) || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true);
+                || ($name === $entity['id'] && $entity['generated']) || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true)
+                || (isset($property['embedded']) && $leftNull($property['embedded']));
 
             if (!$supplied) {
                 return ['possible' => false, 'reason' => "the entity's \"{$name}\" property is required but not administered; declare a field for it or override create()"];
@@ -2459,22 +2487,45 @@ final class ResourceCompiler
     /**
      * Every mapped property becomes the field its type implies; a
      * relationship becomes a relation field only when its target has a
-     * resource of its own.
+     * resource of its own. The columns of an embedded value go into a
+     * section named after it, where the first of them would stand; each
+     * keeps the label of its whole path, which a list column shows alone.
      *
      * @param EntityMapping $entity
-     * @return list<Field>
+     * @return list<Field|Section>
      */
     private function derive(array $entity, string $class): array
     {
         $fields = [];
+        $sections = [];
 
         foreach ($entity['properties'] as $property) {
             $field = $this->deriveProperty($entity, $property, $class);
 
-            if ($field !== null) {
-                $fields[] = $field;
+            if ($field === null) {
+                continue;
             }
+
+            if ($property['embedded'] === null) {
+                $fields[] = $field;
+
+                continue;
+            }
+
+            $top = explode('.', $property['embedded'], 2)[0];
+
+            if (!isset($sections[$top])) {
+                $sections[$top] = [];
+                $fields[] = $top;
+            }
+
+            $sections[$top][] = $field;
         }
+
+        $fields = array_map(
+            static fn (Field|string $item): Field|Section => is_string($item) ? Section::make(Field::labelFrom($item))->fields($sections[$item]) : $item,
+            $fields,
+        );
 
         foreach ($entity['inverses'] as $inverse) {
             $slug = $this->slugByEntity[$inverse['target']] ?? null;
@@ -2561,6 +2612,40 @@ final class ResourceCompiler
 
         return "maps a value {$property['converter']} converts, whose toDatabase() declares {$declared}; Vector edits a converted column "
             . 'as the one scalar it holds: declare the return type int, float, string or bool';
+    }
+
+    /**
+     * Whether the embedded value at $path, or one enclosing it, may be
+     * null: its columns are then all empty together.
+     *
+     * @param EntityMapping $entity
+     */
+    private static function withinNullable(array $entity, ?string $path): bool
+    {
+        foreach ($entity['embeddeds'] as $embedded) {
+            if ($path !== null && $embedded['nullable'] && ($path === $embedded['name'] || str_starts_with($path, "{$embedded['name']}."))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The entity's embedded values for the writer, each marked readonly
+     * when the entity property holding the outermost one is.
+     *
+     * @param EntityMapping $entity
+     * @return list<array{name: string, class: class-string, nullable: bool, readonly: bool}>
+     */
+    private static function embeddeds(array $entity): array
+    {
+        $reflection = new ReflectionClass($entity['class']);
+
+        return array_map(
+            static fn (array $embedded): array => [...$embedded, 'readonly' => $reflection->getProperty(explode('.', $embedded['name'], 2)[0])->isReadOnly()],
+            $entity['embeddeds'],
+        );
     }
 
     /** Whether $type is one of PROPERTY_TYPES, the property types this compiler administers. */

@@ -591,7 +591,7 @@ final class ResourceService
 
             $currency = $resource->field($name)['props']['currencyField'] ?? null;
             // a related record's currency comes with the relation
-            $currency = is_string($currency) ? explode('.', $currency, 2)[0] : null;
+            $currency = is_string($currency) && $resource->field($currency) === null ? explode('.', $currency, 2)[0] : $currency;
 
             if (is_string($currency) && !in_array($currency, $fields, true)) {
                 $fields[] = $currency;

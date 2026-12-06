@@ -297,7 +297,7 @@ final readonly class AggregateRequest
             return [['unit' => 'minor', 'currency' => null], $groups];
         }
 
-        if (str_contains($path, '.')) {
+        if (str_contains($path, '.') && $resource->field($path) === null) {
             throw new InvalidListRequestException("\"{$metric['field']}\" is priced in a related record's currency; {$metric['fn']} cannot keep its currencies apart. Count it, or group by that relation and read the amounts with vector_query.");
         }
 

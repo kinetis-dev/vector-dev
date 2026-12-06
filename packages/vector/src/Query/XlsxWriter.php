@@ -133,7 +133,10 @@ final class XlsxWriter
         $currency = $field['props']['currency'] ?? null;
         $path = $field['props']['currencyField'] ?? null;
 
-        if (!is_string($currency) && is_string($path)) {
+        if (!is_string($currency) && is_string($path) && array_key_exists($path, $record)) {
+            // a column of the record itself, an embedded value's currency among them
+            $currency = $record[$path];
+        } elseif (!is_string($currency) && is_string($path)) {
             [$first, $rest] = array_pad(explode('.', $path, 2), 2, null);
             $carrier = $record[(string) $first] ?? null;
             $currency = match (true) {

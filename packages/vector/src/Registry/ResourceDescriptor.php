@@ -73,7 +73,8 @@ final readonly class ResourceDescriptor
         // a field computed from, conditional on or depending on a hidden field would show or bypass it: it goes too
         $hidden = $this->withDependents($hidden);
         // and a hidden flag group's flags with it, `group.key` in a sort or a column list
-        $gone = static fn (string $name): bool => in_array(explode('.', $name, 2)[0], $hidden, true);
+        // (an embedded value's column is a field of its own, named by its path)
+        $gone = static fn (string $name): bool => in_array($name, $hidden, true) || in_array(explode('.', $name, 2)[0], $hidden, true);
 
         $keep = static fn (array $names): array => array_values(array_diff($names, $hidden));
         $data = $this->data;
@@ -227,11 +228,27 @@ final readonly class ResourceDescriptor
     /**
      * Every property of the entity, administered or not.
      *
-     * @return array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool}>
+     * An embedded value's columns are listed by their path
+     * (`price.amount`), with the `embedded` value they belong to; a
+     * property the entity declares readonly is marked `readonly`.
+     *
+     * @return array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}>
      */
     public function entityProperties(): array
     {
         return $this->data['entityProperties'];
+    }
+
+    /**
+     * The entity's #[Embedded] values, outermost first, each by its path:
+     * its #[Embeddable] class, whether it may be null, and whether the
+     * entity property holding it (the outermost one's) is readonly.
+     *
+     * @return list<array{name: string, class: class-string, nullable: bool, readonly: bool}>
+     */
+    public function embeddeds(): array
+    {
+        return $this->data['embeddeds'] ?? [];
     }
 
     /** @return array{possible: bool, reason: string|null} */
