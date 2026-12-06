@@ -14,6 +14,7 @@ use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\InvalidListRequestException;
+use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ListRequest;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\VectorRegistry;
@@ -244,6 +245,64 @@ final class ResourceServiceTest extends VectorTestCase
             [['from' => substr((string) $product['promotion_starts_on'], 0, 10), 'to' => substr((string) $product['promotion_ends_on'], 0, 10)]],
             array_column($row, 'promotion'),
         );
+    }
+
+    /** A list showing a flag group in bool columns reads each flag's column. */
+    public function testAListShowingAColumnsFlagGroupReadsEachFlag(): void
+    {
+        $rows = $this->shop()->table('customer_profiles')->select('id', 'newsletter', 'accepts_sms', 'accepts_post')->orderBy('id', 'ASC')->limit(20)->get();
+        $page = $this->json('/vector/r/customer-profiles', ['columns' => 'id,contact', 'sort' => 'id', 'perPage' => 20], $this->adminHeaders());
+
+        self::assertSame(
+            array_map(static fn (array $row): array => ['id' => (int) $row['id'], 'contact' => ['newsletter' => (bool) $row['newsletter'], 'acceptsSms' => (bool) $row['accepts_sms'], 'acceptsPost' => (bool) $row['accepts_post']]], $rows),
+            array_map(static fn (array $row): array => ['id' => $row['id'], 'contact' => $row['contact']], $page['data']),
+        );
+    }
+
+    /** A list showing a repeater over a relationship shows how many rows each record holds. */
+    public function testAListShowingARelationshipRepeaterCountsItsRows(): void
+    {
+        $page = $this->json('/vector/r/orders', ['columns' => 'id,lines', 'sort' => 'id', 'perPage' => 20], $this->adminHeaders());
+        $ids = array_column($page['data'], 'id');
+        $counts = $this->counts('order_lines', 'order_id', $ids);
+
+        self::assertCount(20, $ids);
+        self::assertSame(array_map(static fn (int $id): array => ['count' => $counts[$id] ?? 0], $ids), array_column($page['data'], 'lines'));
+    }
+
+    /**
+     * showMany() reads several records as show() reads one: in the order
+     * asked, an unknown identifier not found, and the view-any and each
+     * record's view check deciding the rest.
+     */
+    public function testShowManyReadsInTheOrderAskedAndChecksEachRecord(): void
+    {
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $this->shop()->table('customers')->select('id')->orderBy('id', 'ASC')->limit(3)->get());
+        self::assertCount(3, $ids);
+
+        $this->inScope(function (RequestScope $scope) use ($ids): void {
+            $service = $scope->get(ResourceService::class);
+            self::assertInstanceOf(ResourceService::class, $service);
+            $customers = $service->resource('customers');
+            $refusal = static function (\Closure $read): string {
+                try {
+                    $read();
+                } catch (\Throwable $e) {
+                    return $e::class . ': ' . $e->getMessage();
+                }
+
+                self::fail('The records were read.');
+            };
+
+            self::assertSame([$ids[2], $ids[0], $ids[1]], array_column($service->showMany($customers, [$ids[2], $ids[0], (string) $ids[1]]), 'id'));
+            self::assertSame(RecordNotFoundException::class . ': No customers record has the identifier "999999999".', $refusal(static fn () => $service->showMany($customers, [$ids[0], 999999999])));
+
+            $this->policy->deny = ['view'];
+            self::assertSame(\Kinetis\Authorization\Exception\AuthorizationException::class . ': This action is unauthorized.', $refusal(static fn () => $service->showMany($customers, [$ids[0]])));
+            // the records' own view is allowed again: the view-any check alone refuses
+            $this->policy->deny = ['viewAny'];
+            self::assertSame(\Kinetis\Authorization\Exception\AuthorizationException::class . ': This action is unauthorized.', $refusal(static fn () => $service->showMany($customers, [$ids[0]])));
+        });
     }
 
     public function testTheTrashAndEachRecordsPermissions(): void
