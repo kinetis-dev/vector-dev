@@ -20,9 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   validation messages, every violation Vector raises (keys of the shared
   `validation` domain prefixed `vector_`, with the violation's
   parameters as ICU arguments) and the refusals Vector words itself (in
-  its `vector` domain, under `error.`), in all seventeen languages the UI
-  ships. A violation's `code`, `path` and `parameters` and a refusal's
-  status do not change. The list grammar's refusals stay English.
+  its `vector` domain, under `error.`: a `403`, a `404` for a record or
+  resource that does not exist, a `409` for a record someone else
+  changed), in all seventeen languages the UI ships. A reason a refusal
+  quotes from another one is translated with it. A violation's `code`,
+  `path` and `parameters` and a refusal's status do not change. The list
+  grammar's refusals, MCP tool errors, import row errors and the reason
+  a background job records stay English.
 - `kinetis/i18n`'s `LocaleMiddleware` runs on Vector's routes, through
   `VectorLocaleMiddleware` in the `vector` and `vector-shell` groups at
   priority 1, with Vector's `RequestLocaleResolver`; controllers read the

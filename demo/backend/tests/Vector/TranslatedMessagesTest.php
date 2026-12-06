@@ -171,6 +171,32 @@ final class TranslatedMessagesTest extends VectorTestCase
         }
     }
 
+    public function testAReasonARefusalQuotesIsTranslatedOneLevelDeep(): void
+    {
+        $translator = $this->translator();
+        $german = new Locale('de');
+
+        foreach (self::registrationOrders() as $order => $catalogues) {
+            // the resolver's own failure, quoted the way AiAvailability::provider() quotes it
+            $failure = AiFailure::unconfigured('No model is chosen for assistant.');
+            self::assertSame(
+                'Der Assistent ist nicht konfiguriert: Für assistant ist kein Modell gewählt.',
+                $catalogues->translate('The assistant is not configured: ' . $failure->getMessage(), $german, $translator),
+                $order,
+            );
+            self::assertSame(
+                'Filter in Alltagssprache sind nicht konfiguriert: The operator has not decided yet.',
+                $catalogues->translate('Plain-language filters are not configured: The operator has not decided yet.', $german, $translator),
+                "{$order}: a reason no pattern reads is kept",
+            );
+            self::assertSame(
+                'Der Assistent ist nicht konfiguriert: Die Schreibhilfe ist nicht konfiguriert: No model is chosen for writing.',
+                $catalogues->translate('The assistant is not configured: Writing help is not configured: No model is chosen for writing.', $german, $translator),
+                "{$order}: one level only, the reason's own reason is kept",
+            );
+        }
+    }
+
     public function testARefusalTheApplicationWordedIsKept(): void
     {
         $translator = $this->translator();

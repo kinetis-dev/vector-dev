@@ -113,7 +113,10 @@ user's preference too. Record values are data and are never translated.
 The admin API's answers are in the request's language too: the
 framework's validation messages (translated by `kinetis/i18n`), the
 violations Vector and `kinetis/vector-ai` raise, and the refusals they
-word themselves (a `403`, a `404`, a failed AI call). A violation keeps
+word themselves (a `403`, a `404` for a record or resource that does not
+exist, a `409` for a record someone else changed, a failed AI call). A
+reason a refusal quotes from another of them (*The assistant is not
+configured:* followed by why) is translated with it. A violation keeps
 its `code`, `path` and `parameters`, the ones a client switches on;
 only its `message` changes, rebuilt from the parameters. Vector's
 violations are keys of the shared `validation` domain prefixed
@@ -136,7 +139,9 @@ under `error.`, and `kinetis/vector-ai`'s in its `vector-ai` domain. A
 message your application words itself (a policy's reason, an action's
 own violation) is kept as you wrote it. The list grammar's refusals
 (`filter[...] must be a string.`), which a client's developer reads,
-stay English.
+stay English, and so do the errors of Vector's MCP tools, an import's
+row errors and the reason a background job records when it stops,
+which a worker writes with no request to take a language from.
 
 On Vector's routes, `kinetis/i18n`'s `LocaleMiddleware` runs as a member
 of the `vector` and `vector-shell` middleware groups at priority 1,

@@ -51,40 +51,31 @@ final readonly class ExceptionCatalogues
      * read it (the most literal text) are more than one. A shorter
      * pattern whose arguments would swallow a longer one's words never
      * wins over it, whichever package registered first.
+     *
+     * An argument that is itself a refusal a pattern reads (the reason
+     * after "not configured: ") is translated the same way first, one
+     * level deep: its own arguments are kept as they are. An argument no
+     * pattern reads is kept.
      */
     public function translate(string $message, Locale $locale, Translator $translator): ?string
     {
-        $best = null;
-        $bestScore = -1;
-        $tied = false;
+        $best = $this->best($message);
 
-        foreach ($this->patterns as $domain => $patterns) {
-            foreach ($patterns as $key => $pattern) {
-                $arguments = self::read($pattern, $message, $this->choices[$domain][$key] ?? []);
+        if ($best === null) {
+            return null;
+        }
 
-                if ($arguments === null) {
-                    continue;
-                }
+        [$domain, $key, $arguments] = $best;
 
-                $score = self::literalLength($pattern);
+        foreach ($arguments as $name => $value) {
+            $nested = $this->best($value);
 
-                if ($score > $bestScore) {
-                    [$best, $bestScore, $tied] = [[$domain, $key, $arguments], $score, false];
-                } elseif ($score === $bestScore) {
-                    $tied = true;
-                }
+            if ($nested !== null) {
+                $arguments[$name] = self::format($translator, $nested, $locale) ?? $value;
             }
         }
 
-        if ($best === null || $tied) {
-            return null;
-        }
-
-        try {
-            return $translator->translateOrNull($best[1], $best[2], $locale, $best[0]);
-        } catch (TranslationException) {
-            return null;
-        }
+        return self::format($translator, [$domain, $key, $arguments], $locale);
     }
 
     /** @return array<string, array<string, string>> domain => key => English pattern */
@@ -134,6 +125,50 @@ final readonly class ExceptionCatalogues
         }
 
         return array_filter($match, static fn (int|string $name): bool => is_string($name), ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * The domain, key and arguments of the most specific pattern that
+     * reads `$message`, or null when none reads it or the most specific
+     * are more than one.
+     *
+     * @return array{string, string, array<string, string>}|null
+     */
+    private function best(string $message): ?array
+    {
+        $best = null;
+        $bestScore = -1;
+        $tied = false;
+
+        foreach ($this->patterns as $domain => $patterns) {
+            foreach ($patterns as $key => $pattern) {
+                $arguments = self::read($pattern, $message, $this->choices[$domain][$key] ?? []);
+
+                if ($arguments === null) {
+                    continue;
+                }
+
+                $score = self::literalLength($pattern);
+
+                if ($score > $bestScore) {
+                    [$best, $bestScore, $tied] = [[$domain, $key, $arguments], $score, false];
+                } elseif ($score === $bestScore) {
+                    $tied = true;
+                }
+            }
+        }
+
+        return $tied ? null : $best;
+    }
+
+    /** @param array{string, string, array<string, string>} $found the domain, key and arguments best() read */
+    private static function format(Translator $translator, array $found, Locale $locale): ?string
+    {
+        try {
+            return $translator->translateOrNull($found[1], $found[2], $locale, $found[0]);
+        } catch (TranslationException) {
+            return null;
+        }
     }
 
     /**
