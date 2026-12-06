@@ -76,6 +76,20 @@ final class TranslatedMessagesTest extends VectorTestCase
         self::assertSame(['error' => 'Nobody is being impersonated.'], $english);
     }
 
+    public function testANotFoundReachesTheUserInTheirLanguage(): void
+    {
+        $german = $this->headersIn('de');
+
+        $record = $this->client->get('/vector/r/products/987654321', headers: $german)->assertStatus(404)->json();
+        self::assertSame(['error' => 'Kein Datensatz (products) hat die Kennung „987654321“.'], $record);
+
+        $resource = $this->client->get('/vector/r/no-such-thing', headers: $german)->assertStatus(404)->json();
+        self::assertSame(['error' => 'Keine Ressource ist als „no-such-thing“ registriert.'], $resource);
+
+        $english = $this->client->get('/vector/r/products/987654321', headers: $this->headersIn('en'))->assertStatus(404)->json();
+        self::assertSame(['error' => 'No products record has the identifier "987654321".'], $english);
+    }
+
     public function testARefusalIsReadBackIntoItsArguments(): void
     {
         $catalogues = $this->app->get(ExceptionCatalogues::class);
