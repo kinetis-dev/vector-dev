@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b3463bc020e8b3c5f1d81402bf41d507",
+    "content-hash": "7ae7e3498f66fec742851b118cad3c92",
     "packages": [
         {
             "name": "amphp/amp",
@@ -2908,7 +2908,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/vector-ai",
-                "reference": "1dfc6c984de55d323370b81b79bcb83c7a70c029"
+                "reference": "7a317bcb289bd8a232e366d86264ccde72d97a02"
             },
             "require": {
                 "ext-sodium": "*",
@@ -2919,7 +2919,7 @@
                 "kinetis/neuron": "^1.3.8",
                 "kinetis/query-builder": "^1.8.9",
                 "kinetis/revolt-http-client": "^1.9.5",
-                "kinetis/vector": "^1.0",
+                "kinetis/vector": "^1.2",
                 "neuron-core/neuron-ai": "^4.1.28",
                 "php": ">=8.4 <8.6",
                 "psr/http-message": "^2.0",
@@ -11084,14 +11084,14 @@
         {
             "package": "kinetis/vector",
             "version": "dev-main",
-            "alias": "1.1.0",
-            "alias_normalized": "1.1.0.0"
+            "alias": "1.2.0",
+            "alias_normalized": "1.2.0.0"
         },
         {
             "package": "kinetis/vector-ai",
             "version": "dev-main",
-            "alias": "1.0.0",
-            "alias_normalized": "1.0.0.0"
+            "alias": "1.1.0",
+            "alias_normalized": "1.1.0.0"
         }
     ],
     "minimum-stability": "stable",

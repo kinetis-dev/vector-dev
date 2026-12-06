@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
 ### Added
 
 - Its messages are translated in the seventeen languages Vector ships,
@@ -16,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refusals and AI failures (`AiRequestException`, `AiFailure`) in its own
   `vector-ai` domain. On Vector's routes they reach the admin in the
   request's language; a project's `lang/{locale}/` overrides any of them.
+
+### Changed
+
+- Requires `kinetis/vector` ^1.2.0, whose translation classes it uses.
 
 ## [1.0.1] - 2026-12-06
 
