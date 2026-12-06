@@ -18,9 +18,15 @@ use App\Domain\User;
 use App\Tests\Vector\Fixtures\Level;
 use App\Vector\TagResource;
 use Kinetis\Orm\Attributes\BelongsTo as OrmBelongsTo;
+use Kinetis\Orm\Attributes\Column;
+use Kinetis\Orm\Attributes\Embeddable;
+use Kinetis\Orm\Attributes\Embedded;
 use Kinetis\Orm\Attributes\Entity;
 use Kinetis\Orm\Attributes\HasMany as OrmHasMany;
 use Kinetis\Orm\Attributes\Id as EntityId;
+use Kinetis\Orm\Attributes\Transient;
+use Kinetis\Orm\Converter;
+use Kinetis\Orm\Date as Day;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use Kinetis\Vector\Actions\ActionRequest;
 use Kinetis\Vector\Actions\ActionResponse;
@@ -37,6 +43,7 @@ use Kinetis\Vector\Fields\Computed;
 use Kinetis\Vector\Fields\Country;
 use Kinetis\Vector\Fields\Currency;
 use Kinetis\Vector\Fields\Date;
+use Kinetis\Vector\Fields\DateRange;
 use Kinetis\Vector\Fields\DateTime;
 use Kinetis\Vector\Fields\Email;
 use Kinetis\Vector\Fields\HasMany;
@@ -56,7 +63,10 @@ use Kinetis\Vector\Fields\Text;
 use Kinetis\Vector\Fields\Textarea;
 use Kinetis\Vector\FullText;
 use Kinetis\Vector\Registry\ResourceCompiler;
+use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Validation\DateBounds;
 use Kinetis\Vector\VectorResource;
+use Kinetis\Vector\Write\EntityWriter;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -70,7 +80,7 @@ final class ResourceCompilerTest extends TestCase
     private const array FIXTURES = [CompilerCustomers::class, CompilerOrders::class, CompilerOrderLines::class, CompilerProducts::class, CompilerCategories::class];
 
     /** The shop's entities, every relationship target among them, and the board fixtures at the end of this file. */
-    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class];
+    private const array ENTITIES = [Category::class, Customer::class, CustomerProfile::class, Order::class, OrderLine::class, Product::class, Tag::class, User::class, CompilerBoard::class, CompilerCard::class, CompilerNote::class, CompilerCoupon::class, MappingVoucher::class, MappingLedger::class, MappingShelf::class, MappingBook::class, MappingParcel::class, MappingReceipt::class, MappingToggle::class, MappingBooking::class];
 
     public function testEachFieldTypeFiltersWithTheOperatorsOfItsShape(): void
     {
@@ -1693,6 +1703,407 @@ final class ResourceCompilerTest extends TestCase
         $this->assertRefused('Resource ' . $bad::class . ': #[Resource]: a meta key is a dotted name such as "vendor.key".', $bad);
     }
 
+    public function testAConvertedPropertyIsAdministeredAsTheScalarItsConverterWrites(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code')->required(), Number::make('value'), Number::make('price.amount'), Text::make('price.currency'), Number::make('size.width'), Number::make('size.height'), Text::make('series')];
+            }
+        };
+        $compiled = $this->compile($resource)['mapping-vouchers'];
+
+        // the identifier is a value object: its key is the column value the converter writes
+        self::assertSame(['field' => 'code', 'column' => 'code', 'type' => 'string', 'converter' => MappingCodeConverter::class], $compiled['primaryKey']);
+        self::assertSame(['int', MappingCentsConverter::class], [self::field($compiled, 'value')['valueType'], self::field($compiled, 'value')['converter']]);
+        self::assertSame('string', self::field($compiled, 'code')['valueType']);
+        self::assertArrayNotHasKey('converter', self::field($compiled, 'series'));
+    }
+
+    public function testAConverterWithoutOneScalarReturnTypeIsRefused(): void
+    {
+        $declared = (string) (new \ReflectionMethod(MappingWideConverter::class, 'toDatabase'))->getReturnType();
+        $reason = 'maps a value ' . MappingWideConverter::class . " converts, whose toDatabase() declares {$declared}; Vector edits a converted column as the one scalar it holds: declare the return type int, float, string or bool";
+
+        $declaredField = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code'), Text::make('legacy')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($declaredField, 'legacy', $reason), $declaredField);
+
+        $derived = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+        };
+        $this->assertRefused('Resource ' . $derived::class . ": derives a field for \"legacy\", which {$reason}", $derived);
+    }
+
+    public function testAConvertedFlagIsRefused(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code'), BooleanGroup::make('flags')->options(['active' => 'Active'])];
+            }
+        };
+
+        $this->assertRefused(self::fieldRefusal($resource, 'flags', 'names the flag "active", a value ' . MappingFlagConverter::class . ' converts; a flag is a plain bool property'), $resource);
+    }
+
+    public function testAnEmbeddedValueIsAdministeredByItsPaths(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code')->required(), Money::make('price.amount')->currencyField('price.currency'), Text::make('price.currency'), Number::make('size.width'), Number::make('size.height')];
+            }
+        };
+        $compiled = $this->compile($resource)['mapping-vouchers'];
+
+        self::assertSame(['price_amount', false], [self::field($compiled, 'price.amount')['column'], self::field($compiled, 'price.amount')['nullable']]);
+        self::assertSame(['size_width', true], [self::field($compiled, 'size.width')['column'], self::field($compiled, 'size.width')['nullable']], 'a column of a value that may be null may be empty');
+        self::assertSame('Price amount', self::field($compiled, 'price.amount')['label']);
+        self::assertSame('price.currency', self::field($compiled, 'price.amount')['props']['currencyField'], "a money field priced in its own value's currency");
+        self::assertSame([
+            ['name' => 'price', 'class' => MappingMoney::class, 'nullable' => false, 'readonly' => false],
+            ['name' => 'size', 'class' => MappingDimensions::class, 'nullable' => true, 'readonly' => false],
+        ], $compiled['embeddeds']);
+        self::assertSame(['kind' => 'column', 'nullable' => false, 'hasDefault' => true, 'type' => 'string', 'embedded' => 'price'], $compiled['entityProperties']['price.currency']);
+        self::assertArrayNotHasKey('scratch', $compiled['entityProperties'], 'a #[Transient] property is no column');
+        // the voucher's flag is mapped and administered by no field: no create, whatever the embedded values
+        self::assertFalse($compiled['creation']['possible']);
+        self::assertStringContainsString('"active"', (string) $compiled['creation']['reason']);
+    }
+
+    public function testACreateFormMayLeaveOutANullableEmbeddedValueButNotPartOfIt(): void
+    {
+        $private = new #[Resource(Customer::class, slug: 'private-customers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('email'), Text::make('name')];
+            }
+        };
+        self::assertTrue($this->compile($private)['private-customers']['creation']['possible'], 'a customer created without a company has none');
+
+        // once the form writes any column of the company, the company's name has to come from it too
+        $partial = new #[Resource(Customer::class, slug: 'partial-customers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('email'), Text::make('name'), Text::make('company.vatNumber')];
+            }
+        };
+        self::assertSame(
+            ['possible' => false, 'reason' => "the entity's \"company.name\" property is required but not administered; declare a field for it or override create()"],
+            $this->compile($partial)['partial-customers']['creation'],
+        );
+    }
+
+    public function testAReadonlyPropertyIsWrittenOnCreateOnly(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code'), Text::make('series')];
+            }
+        };
+        $series = self::field($this->compile($resource)['mapping-vouchers'], 'series');
+        self::assertSame([['index', 'show', 'create'], true], [$series['views'], $series['writeOnce']]);
+
+        $inline = new #[Resource(Order::class, slug: 'inline-orders')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('number')->inlineEditable()];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($inline, 'number', 'maps the readonly property "number", which is written once when the record is created, so it cannot be edited inline'), $inline);
+    }
+
+    public function testAnEntityOfReadonlyPropertiesHasNoUpdate(): void
+    {
+        $ledger = new #[Resource(MappingLedger::class, slug: 'mapping-ledgers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('title')];
+            }
+        };
+        $compiled = $this->compile($ledger)['mapping-ledgers'];
+
+        // its readonly updatedAt is written once, so it is no update timestamp
+        self::assertSame(['created' => null, 'updated' => null], $compiled['timestamps']);
+        self::assertArrayNotHasKey('updating', $compiled, 'the title can still change');
+
+        $declared = new #[Resource(MappingLedger::class, slug: 'mapping-ledgers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('title')];
+            }
+
+            public function timestamps(): array
+            {
+                return ['created' => null, 'updated' => 'updatedAt'];
+            }
+        };
+        $this->assertRefused('Resource ' . $declared::class . ': timestamp property "updatedAt" is readonly, and an update would write it again', $declared);
+
+        $soft = new #[Resource(MappingLedger::class, slug: 'mapping-ledgers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('title')];
+            }
+
+            public function softDeletes(): string
+            {
+                return 'deletedAt';
+            }
+        };
+        $this->assertRefused('Resource ' . $soft::class . ': softDeletes() names "deletedAt", a readonly property, which deleting a record would write', $soft);
+    }
+
+    /**
+     * A readonly class maps nothing a record could change: it has no
+     * update, and a date range over two of its properties is written once,
+     * on create, like a field over one.
+     */
+    public function testAReadonlyClassHasNoUpdateAndItsRangeIsWrittenOnce(): void
+    {
+        $bookings = new #[Resource(MappingBooking::class, slug: 'mapping-bookings')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code'), DateRange::between('stay', 'startsOn', 'endsOn')];
+            }
+        };
+        $compiled = $this->compile($bookings)['mapping-bookings'];
+
+        self::assertSame(['possible' => false, 'reason' => 'every property ' . MappingBooking::class . ' maps is readonly, written once when a record is created'], $compiled['updating']);
+        $stay = self::field($compiled, 'stay');
+        self::assertSame([['index', 'show', 'create'], true], [$stay['views'], $stay['writeOnce']]);
+    }
+
+    /**
+     * A date range compiles to the kind its two ends share, with a bounds
+     * rule only when it is bounded, and its ends are written by it alone.
+     */
+    public function testADateRangeIsOfItsEndsKindAndWritesThemAlone(): void
+    {
+        $plain = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn')];
+            }
+        };
+        $bounded = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn')->minDate('2026-01-01')];
+            }
+        };
+
+        $range = self::field($this->compile($plain)['range-products'], 'promotion');
+        self::assertSame(['kind' => DateBounds::DATE, 'from' => 'promotionStartsOn', 'to' => 'promotionEndsOn'], $range['range']);
+        self::assertSame(['from' => 'promotion_starts_on', 'to' => 'promotion_ends_on'], $range['rangeColumns']);
+        self::assertNotContains(null, $range['rules'], 'an unbounded range has no bounds rule');
+        self::assertContains(['constraint' => DateBounds::class, 'args' => [DateBounds::DATE, '2026-01-01', null]], self::field($this->compile($bounded)['range-products'], 'promotion')['rules']);
+
+        $alsoAField = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn'), Date::make('promotionEndsOn')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($alsoAField, 'promotion', 'maps "promotionEndsOn", which is also a field of the resource; a range\'s ends are written by the range alone'), $alsoAField);
+
+        $twice = new #[Resource(Product::class, slug: 'range-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), DateRange::between('promotion', 'promotionStartsOn', 'promotionEndsOn'), DateRange::between('again', 'promotionEndsOn', 'promotionStartsOn')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($twice, 'promotion', 'maps "promotionStartsOn", which the field "again" writes too; a property is written by one field alone'), $twice);
+    }
+
+    public function testARepeaterRowMayNotWriteAReadonlyProperty(): void
+    {
+        $shelves = new #[Resource(MappingShelf::class, slug: 'mapping-shelves')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), Repeater::make('books')->relationship('books')->fields(['isbn', 'title'])];
+            }
+        };
+
+        $this->assertRefused(self::fieldRefusal($shelves, 'books', 'names "isbn", which maps a readonly property of Book; a row is edited in place, and a readonly property is written only when it is created'), $shelves, new MappingBooks());
+    }
+
+    public function testARepeaterIsNotOrderedByAConvertedPosition(): void
+    {
+        $shelves = new #[Resource(MappingShelf::class, slug: 'mapping-shelves')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), Repeater::make('books')->relationship('books')->fields(['title'])->orderBy('rank')];
+            }
+        };
+
+        $this->assertRefused(self::fieldRefusal($shelves, 'books', 'orders its rows by "rank", which is not an int property of ' . MappingBook::class), $shelves, new MappingBooks());
+    }
+
+    public function testAnEmbeddedCurrencyTheUserMayNotSeeIsNotAvailableToAnAggregate(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code')->required(), Money::make('price.amount')->currencyField('price.currency'), Text::make('price.currency')];
+            }
+        };
+        $compiled = $this->compile($resource)['mapping-vouchers'];
+        // as a user who may see the price but not its currency, a column of the same record
+        $compiled['fields'] = array_values(array_filter($compiled['fields'], static fn (array $field): bool => $field['name'] !== 'price.currency'));
+
+        try {
+            \Kinetis\Vector\Query\AggregateRequest::fromArguments([], [['fn' => 'sum', 'field' => 'price.amount']], '', 25, new ResourceDescriptor($compiled));
+            self::fail('The amounts were added without their currency.');
+        } catch (\Kinetis\Vector\Exception\InvalidListRequestException $e) {
+            self::assertSame('"price.amount" cannot be aggregated by this account: its currency is not available.', $e->getMessage());
+        }
+    }
+
+    public function testATransientPropertyIsNoField(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code'), Text::make('scratch')];
+            }
+        };
+
+        $this->assertRefused(self::fieldRefusal($resource, 'scratch', 'is not a mapped property of ' . MappingVoucher::class), $resource);
+    }
+
+    public function testANullableEmbeddedValueIsNullWhenEveryColumnUnderItIsEmptyNestedOnesIncluded(): void
+    {
+        $resource = new #[Resource(MappingParcel::class, slug: 'mapping-parcels')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('seal.note'), Text::make('seal.stamp.code'), Number::make('seal.stamp.year'), Text::make('wrap.label.text')];
+            }
+        };
+        $descriptor = new ResourceDescriptor($this->compile($resource)['mapping-parcels']);
+        $writer = new EntityWriter();
+        $empty = ['seal.note' => null, 'seal.stamp.code' => null, 'seal.stamp.year' => null, 'wrap.label.text' => null];
+
+        // a create form sends every column empty: both values stay null, the stamp's required columns are not asked for
+        $parcel = $writer->instantiate($descriptor, $empty);
+        self::assertInstanceOf(MappingParcel::class, $parcel);
+        self::assertNull($parcel->seal);
+        self::assertNull($parcel->wrap, 'a wrap whose only column is empty is no wrap, which the ORM would refuse to store as an object');
+
+        // once a column holds a value, the stamp the seal holds needs each of its own
+        try {
+            $writer->instantiate($descriptor, [...$empty, 'seal.stamp.code' => 'A1']);
+            self::fail('A stamp without its year was written.');
+        } catch (\Kinetis\Validation\Exception\ValidationException $e) {
+            self::assertSame([['seal.stamp.year']], array_map(static fn (\Kinetis\Validation\Violation $v): array => $v->path, $e->violations));
+        }
+
+        // emptying every column of a seal that holds one, nested ones included, removes it
+        $parcel = $writer->instantiate($descriptor, [...$empty, 'seal.stamp.code' => 'A1', 'seal.stamp.year' => 2026, 'wrap.label.text' => 'Fragile']);
+        self::assertInstanceOf(MappingParcel::class, $parcel);
+        self::assertSame(['A1', 2026, 'Fragile'], [$parcel->seal?->stamp->code, $parcel->seal?->stamp->year, $parcel->wrap?->label->text]);
+        $writer->assign($descriptor, $parcel, $empty);
+        self::assertNull($parcel->seal);
+        self::assertNull($parcel->wrap);
+    }
+
+    public function testAReadonlyCreatedTimestampIsWrittenOnceByTheStamp(): void
+    {
+        $resource = new #[Resource(MappingReceipt::class, slug: 'mapping-receipts')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('title')];
+            }
+        };
+        $compiled = $this->compile($resource)['mapping-receipts'];
+        self::assertSame(['created' => 'createdAt', 'updated' => null], $compiled['timestamps']);
+        $descriptor = new ResourceDescriptor($compiled);
+        $writer = new EntityWriter();
+
+        // as a create does it: the entity, then each timestamp stamped, the readonly one written once
+        $receipt = $writer->instantiate($descriptor, ['title' => 'Coffee']);
+        self::assertInstanceOf(MappingReceipt::class, $receipt);
+        $writer->stamp($descriptor, $receipt, 'createdAt');
+        self::assertInstanceOf(\DateTimeImmutable::class, $receipt->createdAt);
+
+        $form = new #[Resource(MappingReceipt::class, slug: 'mapping-receipts')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('title'), DateTime::make('createdAt')];
+            }
+        };
+        $this->assertRefused(self::fieldRefusal($form, 'createdAt', 'maps the readonly property "createdAt", which Vector stamps when a record is created; leave it out of the create form'), $form);
+
+        // a createdAt the record may write again stays in the create form
+        $writable = new #[Resource(Product::class, slug: 'stamped-products')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Id::make(), Text::make('name'), DateTime::make('createdAt')];
+            }
+        };
+        $compiled = $this->compile($writable)['stamped-products'];
+        self::assertSame('createdAt', $compiled['timestamps']['created']);
+        self::assertContains('create', self::field($compiled, 'createdAt')['views']);
+    }
+
+    public function testAConvertedIdentifierHoldsAnIntOrAString(): void
+    {
+        $resource = new #[Resource(MappingToggle::class, slug: 'mapping-toggles')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('id'), Text::make('label')];
+            }
+        };
+
+        $this->assertRefused('Resource ' . $resource::class . ': the identifier "id" is a value ' . MappingFlagConverter::class . ' stores as bool; an identifier\'s column holds an int or a string', $resource);
+    }
+
+    public function testTheWriterBuildsEmbeddedValuesAndReadsAConvertedKey(): void
+    {
+        $resource = new #[Resource(MappingVoucher::class, slug: 'mapping-vouchers')] class extends VectorResource {
+            public function fields(): array
+            {
+                return [Text::make('code')->required(), Number::make('price.amount'), Text::make('price.currency'), Number::make('size.width'), Number::make('size.height'), Text::make('series'), Text::make('note')];
+            }
+        };
+        $descriptor = new ResourceDescriptor($this->compile($resource)['mapping-vouchers']);
+        $writer = new EntityWriter();
+
+        $voucher = $writer->instantiate($descriptor, ['code' => new MappingCode('SPRING'), 'price.amount' => 500, 'series' => 'A']);
+        self::assertInstanceOf(MappingVoucher::class, $voucher);
+        self::assertSame('SPRING', $writer->key($descriptor, $voucher), 'the key is the column value');
+        self::assertSame([500, 'EUR'], [$voucher->price->amount, $voucher->price->currency], 'a column the form leaves out keeps its default');
+        self::assertNull($voucher->size, 'a value that may be null and is not written stays null');
+        self::assertSame('kept', $voucher->scratch);
+
+        // an update naming one column keeps the rest of the value, in a new object
+        $before = $voucher->price;
+        $writer->assign($descriptor, $voucher, ['price.currency' => 'USD', 'size.width' => 2.5, 'size.height' => 1.0]);
+        self::assertNotSame($before, $voucher->price);
+        self::assertSame([500, 'USD'], [$voucher->price->amount, $voucher->price->currency]);
+        self::assertSame([2.5, 1.0], [$voucher->size?->width, $voucher->size?->height]);
+
+        // a property only the class may set is written as the ORM writes it
+        $writer->assign($descriptor, $voucher, ['note' => 'Seasonal']);
+        self::assertSame('Seasonal', $voucher->note);
+
+        // emptying every column of a value that may be null empties it; a required column of a set value is a violation
+        $writer->assign($descriptor, $voucher, ['size.width' => null, 'size.height' => null]);
+        self::assertNull($voucher->size);
+
+        try {
+            $writer->assign($descriptor, $voucher, ['size.width' => 3.0]);
+            self::fail('A dimension without its height was written.');
+        } catch (\Kinetis\Validation\Exception\ValidationException $e) {
+            self::assertSame([['size.height']], array_map(static fn (\Kinetis\Validation\Violation $v): array => $v->path, $e->violations));
+        }
+    }
+
     private function assertRefused(string $message, VectorResource ...$resources): void
     {
         try {
@@ -2041,4 +2452,267 @@ final class CompilerNotes extends VectorResource
     {
         return [Id::make(), Text::make('text')->required(), Number::make('position'), Repeater::make('steps')->fields([Text::make('step')])];
     }
+}
+
+
+final class MappingCode
+{
+    public function __construct(public string $value) {}
+}
+
+/** @implements Converter<MappingCode> */
+final class MappingCodeConverter implements Converter
+{
+    public function toDatabase(object $value): string
+    {
+        return $value->value;
+    }
+
+    public function fromDatabase(int|float|string|bool $value): MappingCode
+    {
+        return new MappingCode((string) $value);
+    }
+}
+
+/**
+ * A converter that declares no one scalar it writes.
+ *
+ * @implements Converter<MappingCode>
+ */
+final class MappingWideConverter implements Converter
+{
+    public function toDatabase(object $value): int|string
+    {
+        return ctype_digit($value->value) ? (int) $value->value : $value->value;
+    }
+
+    public function fromDatabase(int|float|string|bool $value): MappingCode
+    {
+        return new MappingCode((string) $value);
+    }
+}
+
+final class MappingCents
+{
+    public function __construct(public int $cents) {}
+}
+
+/** @implements Converter<MappingCents> */
+final class MappingCentsConverter implements Converter
+{
+    public function toDatabase(object $value): int
+    {
+        return $value->cents;
+    }
+
+    public function fromDatabase(int|float|string|bool $value): MappingCents
+    {
+        return new MappingCents((int) $value);
+    }
+}
+
+final class MappingFlag
+{
+    public function __construct(public bool $on) {}
+}
+
+/** @implements Converter<MappingFlag> */
+final class MappingFlagConverter implements Converter
+{
+    public function toDatabase(object $value): bool
+    {
+        return $value->on;
+    }
+
+    public function fromDatabase(int|float|string|bool $value): MappingFlag
+    {
+        return new MappingFlag((bool) $value);
+    }
+}
+
+#[Embeddable]
+final class MappingMoney
+{
+    public int $amount;
+
+    public string $currency = 'EUR';
+}
+
+#[Embeddable]
+final class MappingDimensions
+{
+    public float $width;
+
+    public float $height;
+}
+
+/**
+ * A voucher: a converted identifier, converted columns (one whose
+ * converter is too wide to edit, one a bool), an embedded price and an
+ * embedded size that may be null, a readonly series and a transient.
+ */
+#[Entity(table: 'mapping_vouchers')]
+final class MappingVoucher
+{
+    #[EntityId]
+    #[Column(converter: MappingCodeConverter::class)]
+    public MappingCode $code;
+
+    #[Column(converter: MappingCentsConverter::class)]
+    public ?MappingCents $value = null;
+
+    #[Column(converter: MappingWideConverter::class)]
+    public ?MappingCode $legacy = null;
+
+    #[Column(converter: MappingFlagConverter::class)]
+    public MappingFlag $active;
+
+    #[Embedded]
+    public MappingMoney $price;
+
+    #[Embedded]
+    public ?MappingDimensions $size = null;
+
+    public readonly string $series;
+
+    /** Read anywhere, written only by the class: the writer reaches it as the ORM does, by reflection. */
+    public private(set) string $note = '';
+
+    #[Transient]
+    public string $scratch = 'kept';
+}
+
+/** A ledger whose updatedAt and deletedAt are written once. */
+#[Entity(table: 'mapping_ledgers')]
+final class MappingLedger
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    public string $title = '';
+
+    public readonly \DateTimeImmutable $updatedAt;
+
+    public readonly ?\DateTimeImmutable $deletedAt;
+}
+
+#[Entity(table: 'mapping_shelves')]
+final class MappingShelf
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    public string $name = '';
+
+    /** @var list<MappingBook> */
+    #[OrmHasMany(target: MappingBook::class, mappedBy: 'shelf', owned: true)]
+    public array $books;
+}
+
+/** A book on a shelf: its ISBN is written once. */
+#[Entity(table: 'mapping_books')]
+final class MappingBook
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    #[OrmBelongsTo]
+    public MappingShelf $shelf;
+
+    public readonly string $isbn;
+
+    public string $title = '';
+
+    /** A position held as a value object: no repeater orders its rows by it. */
+    #[Column(converter: MappingCentsConverter::class)]
+    public ?MappingCents $rank = null;
+}
+
+#[Resource(MappingBook::class, slug: 'mapping-books', labelSingular: 'Book')]
+final class MappingBooks extends VectorResource
+{
+    public function fields(): array
+    {
+        return [Id::make(), Text::make('isbn'), Text::make('title')];
+    }
+}
+
+#[Embeddable]
+final class MappingStamp
+{
+    public string $code;
+
+    public int $year;
+}
+
+/** A seal that may be absent, holding a stamp that may not, whose columns are required. */
+#[Embeddable]
+final class MappingSeal
+{
+    public ?string $note = null;
+
+    #[Embedded]
+    public MappingStamp $stamp;
+}
+
+#[Embeddable]
+final class MappingLabel
+{
+    public ?string $text = null;
+}
+
+/** A wrap that may be absent, holding a label that may not, whose one column may be empty. */
+#[Embeddable]
+final class MappingWrap
+{
+    #[Embedded]
+    public MappingLabel $label;
+}
+
+#[Entity(table: 'mapping_parcels')]
+final class MappingParcel
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    #[Embedded]
+    public ?MappingSeal $seal = null;
+
+    #[Embedded]
+    public ?MappingWrap $wrap = null;
+}
+
+/** A booking that never changes once made: every property is readonly. */
+#[Entity(table: 'mapping_bookings')]
+final readonly class MappingBooking
+{
+    #[EntityId]
+    public string $code;
+
+    public Day $startsOn;
+
+    public Day $endsOn;
+}
+
+/** A receipt whose creation time is written once, by Vector's stamp. */
+#[Entity(table: 'mapping_receipts')]
+final class MappingReceipt
+{
+    #[EntityId(generated: true)]
+    public ?int $id = null;
+
+    public string $title = '';
+
+    public readonly ?\DateTimeImmutable $createdAt;
+}
+
+/** Keyed by a value object whose column is a bool, which the ORM maps but cannot key a record by. */
+#[Entity(table: 'mapping_toggles')]
+final class MappingToggle
+{
+    #[EntityId]
+    #[Column(converter: MappingFlagConverter::class)]
+    public MappingFlag $id;
+
+    public string $label = '';
 }

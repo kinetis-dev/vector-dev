@@ -112,6 +112,25 @@ describe('VxResourceForm', () => {
         expect(input(form, 'Name').text()).not.toContain('This name is already used.')
     })
 
+    it('sends an embedded value\'s fields by their paths and shows a 422 on the field its path names', async () => {
+        const customers = resource({
+            slug: 'customers',
+            label: 'Customers',
+            labelSingular: 'Customer',
+            fields: [field({ name: 'company.name', label: 'Company name', nullable: true }), field({ name: 'company.vatNumber', label: 'Company vat number', nullable: true })],
+        })
+        const create = mock('/vector/r/customers', { status: 422, body: { errors: [{ path: ['company.vatNumber'], message: 'is not a value this field accepts.' }] } }, 'POST')
+        const form = await mountForm({ resource: customers, operation: 'create' })
+
+        await input(form, 'Company name').find('input').setValue('Acme')
+        await input(form, 'Company vat number').find('input').setValue('12-345')
+        await submit(form)
+
+        await vi.waitFor(() => expect(input(form, 'Company vat number').text()).toContain('Is not a value this field accepts.'))
+        expect(create.requests[0]!.body).toEqual({ 'company.name': 'Acme', 'company.vatNumber': '12-345' })
+        expect(form.find('.v-alert').exists()).toBe(false)
+    })
+
     it('shows a 422 on a field it hides above the form, under the field\'s label', async () => {
         const base = resource()
         // the color is asked for only once the name is "Sale"

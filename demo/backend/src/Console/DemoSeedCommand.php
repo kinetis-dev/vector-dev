@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Console;
 
+use App\Domain\Address;
 use App\Domain\Category;
+use App\Domain\Company;
 use App\Domain\Customer;
 use App\Domain\CustomerProfile;
 use App\Domain\Order;
 use App\Domain\Product;
 use App\Domain\Tag;
+use App\Domain\TaxRate;
 use App\Domain\User;
+use App\Domain\VatNumber;
 use App\Vector\ProductResource;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -72,6 +76,14 @@ final readonly class DemoSeedCommand
 
     /** The largest --scale: 15,000 products, 40,000 orders and 30,000 tickets. */
     public const int MAX_SCALE = 100;
+
+    /** @var list<array{string, string, int}> code, name, rate in basis points */
+    private const array TAX_RATES = [
+        ['DE-STANDARD', 'Germany, standard', 1900],
+        ['DE-REDUCED', 'Germany, reduced', 700],
+        ['NL-STANDARD', 'Netherlands, standard', 2100],
+        ['NL-REDUCED', 'Netherlands, reduced', 900],
+    ];
 
     private const array CITIES = [['Amsterdam', 'NL'], ['Berlin', 'DE'], ['Lisbon', 'PT'], ['Tel Aviv', 'IL'], ['Vienna', 'AT'], ['Dublin', 'IE'], ['Prague', 'CZ'], ['Oslo', 'NO']];
 
@@ -274,6 +286,16 @@ final readonly class DemoSeedCommand
                 mt_rand(0, 4) === 0 ? 'Prefers e-mail contact.' : null,
             );
 
+            // every fourth customer buys for a company, every eighth with its billing address (from the index, as below)
+            if ($i % 4 === 0) {
+                [$billingCity, $billingCountry] = self::CITIES[$i % count(self::CITIES)];
+                $customer->buysFor(new Company(
+                    "{$last} Trading {$i}",
+                    new VatNumber(sprintf('%s%09d', $billingCountry, $i * 7919)),
+                    $i % 8 === 0 ? new Address(($i % 90 + 1) . ' Market Square', $billingCity, (string) (1000 + $i), $billingCountry) : null,
+                ));
+            }
+
             if (mt_rand(0, 3) !== 0) {
                 [$city, $country] = self::CITIES[array_rand(self::CITIES)];
                 $profile = new CustomerProfile($customer, mt_rand(1, 200) . ' Main Street', $city, (string) mt_rand(1000, 9999), $country, mt_rand(0, 1) === 1);
@@ -320,7 +342,13 @@ final readonly class DemoSeedCommand
             }
         }
 
-        fwrite($this->output, "Seeded 3 users, " . count($categoryIds) . " leaf categories, " . count($tagIds) . " tags, {$productCount} products, {$customerCount} customers and {$orderCount} orders.\n");
+        foreach (self::TAX_RATES as [$code, $name, $basisPoints]) {
+            $this->entities->persist(new TaxRate($code, $name, $basisPoints));
+        }
+
+        $this->write([]);
+
+        fwrite($this->output, "Seeded 3 users, " . count($categoryIds) . " leaf categories, " . count($tagIds) . " tags, {$productCount} products, {$customerCount} customers, {$orderCount} orders and " . count(self::TAX_RATES) . " tax rates.\n");
         $this->seedSupport($scale);
         fwrite($this->output, "Log in with admin@vector.local / password.\n");
 
@@ -371,6 +399,7 @@ final readonly class DemoSeedCommand
     {
         $builder = fn () => $this->entities->builder();
 
+        $builder()->table('tax_rates')->where('code', '!=', '')->delete();
         $builder()->table('order_lines')->where('id', '>', 0)->delete();
         $builder()->table('orders')->where('id', '>', 0)->delete();
         $builder()->table('product_tag')->where('product_id', '>', 0)->delete();

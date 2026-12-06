@@ -420,7 +420,8 @@ abstract class Field
     {
         $words = preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', ' ', $name) ?? $name;
 
-        return ucfirst(strtolower(str_replace('_', ' ', $words)));
+        // an embedded value's column is named by its path: `price.amount` reads "Price amount"
+        return ucfirst(strtolower(str_replace(['_', '.'], ' ', $words)));
     }
 
     /** @param 'visible'|'required'|'disabled' $kind */

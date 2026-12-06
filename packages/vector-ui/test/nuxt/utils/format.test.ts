@@ -88,6 +88,10 @@ describe('currencyOf', () => {
         expect(currencyOf({ props: { currencyField: 'order.currency' } }, { order: { id: 7, label: '#7', currency: 'EUR' } })).toBe('EUR')
     })
 
+    it('reads an embedded value\'s currency, a field named by its path', () => {
+        expect(currencyOf({ props: { currencyField: 'price.currency' } }, { 'price.amount': 500, 'price.currency': 'CHF' })).toBe('CHF')
+    })
+
     it('is null when the record does not say', () => {
         expect(currencyOf({ props: { currencyField: 'currency' } }, { currency: '' })).toBeNull()
         expect(currencyOf({ props: { currencyField: 'order.currency' } }, { order: null })).toBeNull()

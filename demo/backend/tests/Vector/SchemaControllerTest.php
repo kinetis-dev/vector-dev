@@ -15,13 +15,13 @@ final class SchemaControllerTest extends VectorTestCase
             ->assertJsonPath('resources.products.titleField', 'name')
             ->assertJsonPath('resources.products.permissions.viewAny', true)
             ->assertJsonPath('resources.products.table.defaultSort.0.field', 'createdAt')
-            ->assertJsonPath('resources.customers.fields.8.type', 'hasOne')
-            ->assertJsonPath('resources.customers.fields.9.relation.resource', 'orders');
+            ->assertJsonPath('resources.customers.fields.14.type', 'hasOne')
+            ->assertJsonPath('resources.customers.fields.15.relation.resource', 'orders');
 
         $document = $response->json();
         self::assertIsArray($document);
         self::assertSame(
-            ['agents', 'categories', 'customer-profiles', 'customers', 'labels', 'order-lines', 'orders', 'products', 'profiles', 'support-teams', 'tags', 'ticket-replies', 'tickets', 'users'],
+            ['agents', 'categories', 'customer-profiles', 'customers', 'labels', 'order-lines', 'orders', 'products', 'profiles', 'support-teams', 'tags', 'tax-rates', 'ticket-replies', 'tickets', 'users'],
             array_keys($document['resources']),
         );
         self::assertSame(['Access', 'Catalog', 'Sales', 'Support'], array_column($document['menu'], 'label'));

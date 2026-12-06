@@ -27,7 +27,8 @@ and tested against, as a project of your own. Two business domains on
 two databases exercise every field type and relation shape Vector
 administers:
 
-- a shop on MySQL: customers, orders, products, categories and tags;
+- a shop on MySQL: customers, orders, products, categories, tags and
+  tax rates;
 - a support desk on PostgreSQL: teams, agents, tickets, replies and
   labels.
 

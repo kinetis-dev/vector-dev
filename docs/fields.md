@@ -267,7 +267,8 @@ The currency comes from one of three places:
 
 - `currency('EUR')`, fixed;
 - `currencyField('currency')`, a field of the same record, serialized
-  with every view that shows the money field;
+  with every view that shows the money field, a column of an embedded
+  value (`currencyField('price.currency')`) among them;
 - `currencyField('order.currency')`, a field of a related record reached
   through a belongs-to. That relation then carries the value as
   `{id, label, currency}`, and inside a relationship repeater a row

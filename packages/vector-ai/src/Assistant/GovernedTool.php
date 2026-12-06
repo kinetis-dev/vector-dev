@@ -251,7 +251,7 @@ final class GovernedTool extends Tool
                 $names[] = $field;
                 $currency = $visible->field($field)['props']['currencyField'] ?? null;
 
-                if (($visible->field($field)['type'] ?? null) === 'money' && is_string($currency) && !str_contains($currency, '.')) {
+                if (($visible->field($field)['type'] ?? null) === 'money' && is_string($currency) && (!str_contains($currency, '.') || $visible->field($currency) !== null)) {
                     $names[] = $currency;
                 }
             }

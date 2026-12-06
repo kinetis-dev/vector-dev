@@ -14,6 +14,7 @@ use Kinetis\Vector\Auth\AllowAllPolicy;
 use Kinetis\Vector\Auth\ResourcePolicy;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\InvalidListRequestException;
+use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ListRequest;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\VectorRegistry;
@@ -193,6 +194,142 @@ final class ResourceServiceTest extends VectorTestCase
             ['priceCents' => null, 'stock' => null],
             $this->json('/vector/r/products', ['perPage' => 1, 'summaries' => '1', 'filter' => ['name' => 'No such product']], $h)['summaries'],
         );
+    }
+
+    /**
+     * A list field holds any, or all, of the values a filter names: a
+     * multiple select's JSON list, a flag group's JSON object and a flag
+     * group's bool columns, each counted here from the rows themselves.
+     */
+    public function testListAndFlagFiltersMatchTheRows(): void
+    {
+        $h = $this->adminHeaders();
+        $total = fn (string $slug, array $filter): int => $this->json("/vector/r/{$slug}", ['filter' => $filter, 'perPage' => 1], $h)['total'];
+        $decode = static fn (mixed $json): array => is_string($json) ? (array) json_decode($json, true, 512, JSON_THROW_ON_ERROR) : [];
+        $count = static function (array $rows, callable $holds): int {
+            return count(array_filter($rows, $holds));
+        };
+
+        $channels = array_map($decode, array_column($this->shop()->table('products')->where('deleted_at', '=', null)->select('channels')->get(), 'channels'));
+        $anyChannel = $count($channels, static fn (array $list): bool => array_intersect(['web', 'retail'], $list) !== []);
+        $allChannels = $count($channels, static fn (array $list): bool => array_diff(['web', 'retail'], $list) === []);
+        self::assertGreaterThan($allChannels, $anyChannel);
+        self::assertGreaterThan(0, $allChannels);
+        self::assertSame([$anyChannel, $allChannels], [$total('products', ['channels' => ['any' => 'web,retail']]), $total('products', ['channels' => ['all' => 'web,retail']])]);
+
+        $flags = array_map($decode, array_column($this->support()->table('tickets')->where('deleted_at', '=', null)->select('flags')->get(), 'flags'));
+        $anyFlag = $count($flags, static fn (array $on): bool => ($on['vip'] ?? false) === true || ($on['refundRequested'] ?? false) === true);
+        $allFlags = $count($flags, static fn (array $on): bool => ($on['vip'] ?? false) === true && ($on['refundRequested'] ?? false) === true);
+        self::assertGreaterThan($allFlags, $anyFlag);
+        self::assertGreaterThan(0, $allFlags);
+        self::assertSame([$anyFlag, $allFlags], [$total('tickets', ['flags' => ['any' => 'vip,refundRequested']]), $total('tickets', ['flags' => ['all' => 'vip,refundRequested']])]);
+
+        $contact = $this->shop()->table('customer_profiles')->select('newsletter', 'accepts_sms')->get();
+        $anyContact = $count($contact, static fn (array $row): bool => (bool) $row['newsletter'] || (bool) $row['accepts_sms']);
+        $allContact = $count($contact, static fn (array $row): bool => (bool) $row['newsletter'] && (bool) $row['accepts_sms']);
+        self::assertGreaterThan($allContact, $anyContact);
+        self::assertGreaterThan(0, $allContact);
+        self::assertSame([$anyContact, $allContact], [$total('customer-profiles', ['contact' => ['any' => 'newsletter,acceptsSms']]), $total('customer-profiles', ['contact' => ['all' => 'newsletter,acceptsSms']])]);
+    }
+
+    /** A list showing a date range reads both of its ends. */
+    public function testAListShowingADateRangeReadsBothEnds(): void
+    {
+        $product = $this->shop()->table('products')->where('deleted_at', '=', null)->whereRaw('promotion_starts_on IS NOT NULL')->orderBy('id', 'ASC')->first();
+        self::assertIsArray($product);
+
+        $page = $this->json('/vector/r/products', ['filter' => ['name' => ['like' => (string) $product['name']]], 'columns' => 'id,promotion', 'perPage' => 100], $this->adminHeaders());
+        $row = array_values(array_filter($page['data'], static fn (array $row): bool => $row['id'] === (int) $product['id']));
+
+        self::assertSame(
+            [['from' => substr((string) $product['promotion_starts_on'], 0, 10), 'to' => substr((string) $product['promotion_ends_on'], 0, 10)]],
+            array_column($row, 'promotion'),
+        );
+    }
+
+    /** A list showing a flag group in bool columns reads each flag's column. */
+    public function testAListShowingAColumnsFlagGroupReadsEachFlag(): void
+    {
+        $rows = $this->shop()->table('customer_profiles')->select('id', 'newsletter', 'accepts_sms', 'accepts_post')->orderBy('id', 'ASC')->limit(20)->get();
+        $page = $this->json('/vector/r/customer-profiles', ['columns' => 'id,contact', 'sort' => 'id', 'perPage' => 20], $this->adminHeaders());
+
+        self::assertSame(
+            array_map(static fn (array $row): array => ['id' => (int) $row['id'], 'contact' => ['newsletter' => (bool) $row['newsletter'], 'acceptsSms' => (bool) $row['accepts_sms'], 'acceptsPost' => (bool) $row['accepts_post']]], $rows),
+            array_map(static fn (array $row): array => ['id' => $row['id'], 'contact' => $row['contact']], $page['data']),
+        );
+    }
+
+    /** A list showing a repeater over a relationship shows how many rows each record holds. */
+    public function testAListShowingARelationshipRepeaterCountsItsRows(): void
+    {
+        $page = $this->json('/vector/r/orders', ['columns' => 'id,lines', 'sort' => 'id', 'perPage' => 20], $this->adminHeaders());
+        $ids = array_column($page['data'], 'id');
+        $counts = $this->counts('order_lines', 'order_id', $ids);
+
+        self::assertCount(20, $ids);
+        self::assertSame(array_map(static fn (int $id): array => ['count' => $counts[$id] ?? 0], $ids), array_column($page['data'], 'lines'));
+    }
+
+    /**
+     * showMany() reads several records as show() reads one: in the order
+     * asked, an unknown identifier not found, and the view-any and each
+     * record's view check deciding the rest.
+     */
+    public function testShowManyReadsInTheOrderAskedAndChecksEachRecord(): void
+    {
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $this->shop()->table('customers')->select('id')->orderBy('id', 'ASC')->limit(3)->get());
+        self::assertCount(3, $ids);
+
+        $this->inScope(function (RequestScope $scope) use ($ids): void {
+            $service = $scope->get(ResourceService::class);
+            self::assertInstanceOf(ResourceService::class, $service);
+            $customers = $service->resource('customers');
+            $refusal = static function (\Closure $read): string {
+                try {
+                    $read();
+                } catch (\Throwable $e) {
+                    return $e::class . ': ' . $e->getMessage();
+                }
+
+                self::fail('The records were read.');
+            };
+
+            self::assertSame([$ids[2], $ids[0], $ids[1]], array_column($service->showMany($customers, [$ids[2], $ids[0], (string) $ids[1]]), 'id'));
+            self::assertSame(RecordNotFoundException::class . ': No customers record has the identifier "999999999".', $refusal(static fn () => $service->showMany($customers, [$ids[0], 999999999])));
+
+            $this->policy->deny = ['view'];
+            self::assertSame(\Kinetis\Authorization\Exception\AuthorizationException::class . ': This action is unauthorized.', $refusal(static fn () => $service->showMany($customers, [$ids[0]])));
+            // the records' own view is allowed again: the view-any check alone refuses
+            $this->policy->deny = ['viewAny'];
+            self::assertSame(\Kinetis\Authorization\Exception\AuthorizationException::class . ': This action is unauthorized.', $refusal(static fn () => $service->showMany($customers, [$ids[0]])));
+        });
+    }
+
+    /**
+     * Orders are withoutCount(): an offset page carries no total and reads
+     * one row past itself to tell whether another page follows.
+     */
+    public function testAnUncountedPageReadsOneRowPastItself(): void
+    {
+        $counts = array_count_values(array_map(intval(...), array_column($this->shop()->table('orders')->select('customer_id')->get(), 'customer_id')));
+        arsort($counts);
+        $customer = (int) array_key_first($counts);
+        $ids = array_map(intval(...), array_column($this->shop()->table('orders')->select('id')->where('customer_id', '=', $customer)->orderBy('placed_at', 'DESC')->orderBy('id', 'ASC')->get(), 'id'));
+        $k = count($ids);
+        self::assertGreaterThanOrEqual(3, $k, 'a customer with a few orders');
+        $page = fn (int $perPage, int $page): array => $this->json('/vector/r/orders', ['filter' => ['customer' => (string) $customer], 'perPage' => $perPage, 'page' => $page, 'columns' => 'number'], $this->adminHeaders());
+
+        // exactly one page's worth: nothing follows
+        $full = $page($k, 1);
+        self::assertSame(['data', 'currentPage', 'perPage', 'total', 'lastPage', 'hasMore'], array_keys($full));
+        self::assertSame([1, $k, null, null, false], [$full['currentPage'], $full['perPage'], $full['total'], $full['lastPage'], $full['hasMore']]);
+        self::assertSame($ids, array_column($full['data'], 'id'));
+
+        // one fewer per page: a full page with one after it, then the last one alone
+        $first = $page($k - 1, 1);
+        self::assertSame([true, array_slice($ids, 0, $k - 1)], [$first['hasMore'], array_column($first['data'], 'id')]);
+        $last = $page($k - 1, 2);
+        self::assertSame([2, $k - 1, false, [$ids[$k - 1]]], [$last['currentPage'], $last['perPage'], $last['hasMore'], array_column($last['data'], 'id')]);
     }
 
     public function testTheTrashAndEachRecordsPermissions(): void

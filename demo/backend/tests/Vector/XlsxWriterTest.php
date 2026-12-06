@@ -118,6 +118,43 @@ final class XlsxWriterTest extends TestCase
         self::assertSame(['', '', '', 42, 1500, '', '', ''], $rows[3]);
     }
 
+    /**
+     * An embedded value's currency is a column of the row under its dotted
+     * name, `price.currency`, with no `price` beside it; a currency field
+     * the row does not hold leaves the value in minor units.
+     */
+    public function testAnEmbeddedCurrencyIsAColumnOfTheRowUnderItsDottedName(): void
+    {
+        $resource = new ResourceDescriptor(['fields' => [
+            self::field('amount', 'money', 'Amount', ['currencyField' => 'price.currency']),
+            self::field('own', 'money', 'Own', ['currencyField' => 'currency']),
+        ]]);
+
+        [$rows, $formats] = self::write($resource, ['amount', 'own'], [
+            ['amount' => 1250, 'price.currency' => 'EUR', 'own' => 1500],
+            ['amount' => 1250, 'price' => ['currency' => 'JPY'], 'price.currency' => 'KWD', 'own' => 7],
+        ]);
+
+        self::assertSame([12.5, 1500], $rows[1]);
+        self::assertSame(['#,##0.00', 'General'], [$formats['A2'], $formats['B2']]);
+        // the row's own column wins over a relation of the same path
+        self::assertSame([1.25, 7], $rows[2]);
+        self::assertSame('#,##0.000', $formats['A3']);
+    }
+
+    public function testADateRangeIsItsIntervalAsText(): void
+    {
+        $resource = new ResourceDescriptor(['fields' => [self::field('stay', 'dateRange'), self::field('row', 'number')]]);
+
+        [$rows] = self::write($resource, ['stay', 'row'], [
+            ['stay' => ['from' => '2026-01-02', 'to' => '2026-01-05'], 'row' => 1],
+            ['stay' => ['from' => '2026-01-02', 'to' => null], 'row' => 2],
+            ['stay' => '2026-01-02/2026-01-05', 'row' => 3],
+        ]);
+
+        self::assertSame([['2026-01-02/2026-01-05', 1], ['2026-01-02/', 2], ['2026-01-02/2026-01-05', 3]], array_slice($rows, 1));
+    }
+
     public function testAValueThatIsNoScalarIsItsLabelItsCountOrItsJson(): void
     {
         $resource = new ResourceDescriptor(['fields' => [self::field('value', 'string'), self::field('row', 'number')]]);
@@ -188,9 +225,60 @@ final class XlsxWriterTest extends TestCase
         $records = static fn (): \Generator => yield ['title' => 'one'];
 
         self::assertNotSame('', XlsxWriter::document($resource, ['title'], $records(), 1024 * 1024));
-        $this->expectException(\LengthException::class);
-        $this->expectExceptionMessage('the most a job file holds');
-        XlsxWriter::document($resource, ['title'], $records(), 1000);
+        self::assertSame('The export is larger than 0 MiB, the most a job file holds. Narrow the selection or the columns.', self::refusal($resource, ['title'], $records(), 1000));
+    }
+
+    /**
+     * A workbook of exactly the cap is kept. The workbook carries the time
+     * it was written, so a second that passes between the two writes can
+     * change its size by a byte: the second write is tried a few times.
+     */
+    public function testAWorkbookOfExactlyTheCapIsKept(): void
+    {
+        $resource = new ResourceDescriptor(['fields' => [self::field('title', 'string')]]);
+        $records = static fn (): \Generator => yield ['title' => 'one'];
+
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $size = strlen(XlsxWriter::document($resource, ['title'], $records()));
+
+            try {
+                self::assertSame($size, strlen(XlsxWriter::document($resource, ['title'], $records(), $size)));
+
+                return;
+            } catch (\LengthException $e) {
+                $refused = $e->getMessage();
+            }
+        }
+
+        self::fail("A workbook of exactly the cap was refused: {$refused}");
+    }
+
+    /** The refusal names the cap in whole MiB, rounded to the nearest. */
+    public function testTheRefusalNamesTheCapInWholeMebibytes(): void
+    {
+        $resource = new ResourceDescriptor(['fields' => [self::field('title', 'string')]]);
+        // random text barely compresses: about 2.25 MiB of workbook, past every cap below
+        $records = array_map(static fn (): array => ['title' => base64_encode(random_bytes(750))], range(1, 3000));
+        $message = static fn (int $mib): string => "The export is larger than {$mib} MiB, the most a job file holds. Narrow the selection or the columns.";
+
+        self::assertSame($message(1), self::refusal($resource, ['title'], $records, 524288), 'half a MiB rounds up');
+        self::assertSame($message(1), self::refusal($resource, ['title'], $records, 1572863), 'a byte under one and a half rounds down');
+        self::assertSame($message(2), self::refusal($resource, ['title'], $records, 1572864));
+    }
+
+    /**
+     * @param list<string> $fields
+     * @param iterable<array<string, mixed>> $records
+     */
+    private static function refusal(ResourceDescriptor $resource, array $fields, iterable $records, int $maxBytes): string
+    {
+        try {
+            XlsxWriter::document($resource, $fields, $records, $maxBytes);
+        } catch (\LengthException $e) {
+            return $e->getMessage();
+        }
+
+        self::fail('The workbook was kept.');
     }
 
     /** A job's file at the cap is base64 within MySQL's MEDIUMBLOB, which holds 16 MiB less one byte. */

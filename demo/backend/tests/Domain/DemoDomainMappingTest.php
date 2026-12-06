@@ -12,6 +12,8 @@ use App\Domain\OrderLine;
 use App\Domain\Product;
 use App\Domain\Tag;
 use App\Domain\User;
+use Kinetis\Cache\Exception\InvalidCacheArtifactException;
+use Kinetis\DatabaseBridge\OrmMetadata;
 use Kinetis\Orm\Metadata\MetadataRegistry;
 use PHPUnit\Framework\TestCase;
 
@@ -86,6 +88,32 @@ final class DemoDomainMappingTest extends TestCase
         $array = MetadataRegistry::fromClasses(self::ENTITIES)->toArray();
 
         self::assertSame($array, MetadataRegistry::fromArray($array)->toArray());
+    }
+
+    /**
+     * A `.kinetis-cache/compiled.php` built before kinetis/orm 1.17 has no
+     * `converter` or `embedded` key on a property and no `embeddeds` list
+     * on an entity. Its section is refused as stale, so a boot compiles
+     * afresh instead of booting on it.
+     */
+    public function testMetadataExportedBeforeOrm117IsRefusedAsStale(): void
+    {
+        $entities = [];
+
+        foreach (MetadataRegistry::fromClasses(self::ENTITIES)->toArray()['entities'] as $entity) {
+            unset($entity['embeddeds']);
+            $entity['properties'] = array_map(static function (array $property): array {
+                unset($property['converter'], $property['embedded']);
+
+                return $property;
+            }, $entity['properties']);
+            $entities[] = $entity;
+        }
+
+        $this->expectException(InvalidCacheArtifactException::class);
+        $this->expectExceptionMessage('does not match that class\'s current source');
+
+        OrmMetadata::fromArray(['entities' => $entities]);
     }
 
     /**

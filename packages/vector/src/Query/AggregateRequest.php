@@ -297,7 +297,10 @@ final readonly class AggregateRequest
             return [['unit' => 'minor', 'currency' => null], $groups];
         }
 
-        if (str_contains($path, '.')) {
+        // a related record's currency, not a column of an embedded value of this record, which may merely be hidden
+        $embedded = array_column($resource->embeddeds(), 'name');
+
+        if (str_contains($path, '.') && !in_array(substr($path, 0, (int) strrpos($path, '.')), $embedded, true)) {
             throw new InvalidListRequestException("\"{$metric['field']}\" is priced in a related record's currency; {$metric['fn']} cannot keep its currencies apart. Count it, or group by that relation and read the amounts with vector_query.");
         }
 

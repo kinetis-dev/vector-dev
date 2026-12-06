@@ -216,6 +216,9 @@ final class ListRequestTest extends TestCase
         self::assertSame([['column' => 'stock_count', 'op' => 'in', 'value' => [5, 7]]], $this->parse(['filter' => ['stock' => ['in' => '5, ,7,']]])->filters);
         self::assertSame([['column' => 'stock_count', 'op' => 'nin', 'value' => [5, 7]]], $this->parse(['filter' => ['stock' => ['nin' => ['a' => '5', 'b' => ['x'], 'c' => ' 7']]]])->filters, 'a value that is not scalar is dropped');
         self::assertSame([['column' => 'stock_count', 'op' => 'between', 'value' => [1, 5]]], $this->parse(['filter' => ['stock' => ['between' => '1,5']]])->filters);
+        // in and nin pass their values as given, in order; only any and all drop duplicates
+        self::assertSame([['column' => 'stock_count', 'op' => 'in', 'value' => [7, 5, 7]]], $this->parse(['filter' => ['stock' => ['in' => '7,5,7']]])->filters);
+        self::assertSame([['column' => 'name', 'op' => 'nin', 'value' => ['b', 'a', 'b']]], $this->parse(['filter' => ['name' => ['nin' => 'b,a,b']]])->filters);
 
         // like matches the text anywhere, its wildcards escaped
         self::assertSame([['column' => 'name', 'op' => 'like', 'value' => '%50\%\_off\\\\%']], $this->parse(['filter' => ['name' => ['like' => ' 50%_off\\ ']]])->filters);
@@ -260,8 +263,21 @@ final class ListRequestTest extends TestCase
         self::assertSame([['column' => 'summary', 'op' => 'null', 'value' => null]], $this->parse(['filter' => ['summary' => ['null' => '1']]], $resource)->filters);
         self::assertSame([['column' => 'channels', 'op' => 'any', 'value' => ['retail', 'web']]], $this->parse(['filter' => ['channels' => 'retail,web,retail']], $resource)->filters);
         self::assertSame([['column' => 'channels', 'op' => 'all', 'value' => ['web']]], $this->parse(['filter' => ['channels' => ['all' => 'web']]], $resource)->filters);
+        self::assertSame([['column' => 'channels', 'op' => 'all', 'value' => ['web', 'retail']]], $this->parse(['filter' => ['channels' => ['all' => 'web, web ,retail']]], $resource)->filters, 'a list without the duplicates');
         self::assertSame('"channels" does not admit the operator "eq"; it admits any, all, null, nnull.', $this->refusal(['filter' => ['channels' => ['eq' => 'web']]], $resource));
         self::assertSame('filter[channels]: is not one of the allowed values.', $this->refusal(['filter' => ['channels' => 'web,phone']], $resource));
+    }
+
+    /** Tags are filtered by their text, each value trimmed, any or all of them. */
+    public function testTagsAreFilteredByTheirText(): void
+    {
+        $data = $this->data();
+        $data['fields'][] = ['name' => 'labels', 'type' => 'tag', 'valueType' => 'json', 'column' => 'labels', 'sortable' => false, 'operators' => ['any', 'all']];
+        $data['columns'] += ['labels' => 'labels'];
+        $resource = new ResourceDescriptor($data);
+
+        self::assertSame([['column' => 'labels', 'op' => 'any', 'value' => ['sale', 'new|old']]], $this->parse(['filter' => ['labels' => ' sale ,new|old,sale']], $resource)->filters);
+        self::assertSame([['column' => 'labels', 'op' => 'all', 'value' => ['["a"]']]], $this->parse(['filter' => ['labels' => ['all' => ['["a"]']]]], $resource)->filters);
     }
 
     public function testListOperatorsTakeOneToTwoHundredValues(): void
@@ -360,6 +376,8 @@ final class ListRequestTest extends TestCase
         // bounds given as a list, as a JSON selection sends them, read the same: the whole last day is in
         self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => ['2026-03-01', '2026-03-04']]));
         self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 12:00:00.000000']]], $this->instants(['between' => ['2026-03-01', '2026-03-04T12:00:00']]));
+        // the bounds are read in order whatever their keys
+        self::assertSame([['released_at', 'between', ['2026-03-01 00:00:00.000000', '2026-03-04 23:59:59.999999']]], $this->instants(['between' => ['from' => '2026-03-01', 'to' => '2026-03-04']]));
 
         // a day against a column that is not an instant is a plain value
         self::assertSame([['column' => 'name', 'op' => 'eq', 'value' => '2026-03-04']], $this->parse(['filter' => ['name' => '2026-03-04']])->filters);

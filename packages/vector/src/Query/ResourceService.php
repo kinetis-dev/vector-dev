@@ -157,7 +157,7 @@ final class ResourceService
             'viewAny' => $this->gate->allows($this->user, $policy->viewAny(...)),
             'create' => $resource->creation()['possible'] && $this->gate->allows($this->user, $policy->create(...)),
             // update and delete are decided per record; true means "may be attempted"
-            'update' => true,
+            'update' => $resource->updating()['possible'],
             'delete' => true,
             'export' => $this->gate->allows($this->user, $policy->export(...)),
             'setDefaultView' => $this->gate->allows($this->user, $policy->setDefaultView(...)),
@@ -591,7 +591,7 @@ final class ResourceService
 
             $currency = $resource->field($name)['props']['currencyField'] ?? null;
             // a related record's currency comes with the relation
-            $currency = is_string($currency) ? explode('.', $currency, 2)[0] : null;
+            $currency = is_string($currency) && $resource->field($currency) === null ? explode('.', $currency)[0] : $currency;
 
             if (is_string($currency) && !in_array($currency, $fields, true)) {
                 $fields[] = $currency;
@@ -1305,7 +1305,7 @@ final class ResourceService
         $soft = $resource->softDelete() !== null;
 
         return [
-            'update' => !$trashed && $this->gate->allows($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->update($u, $record)),
+            'update' => !$trashed && $resource->updating()['possible'] && $this->gate->allows($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->update($u, $record)),
             'delete' => !$trashed && $this->gate->allows($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->delete($u, $record)),
             'restore' => $soft && $trashed && $this->gate->allows($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->restore($u, $record)),
             'forceDelete' => $soft && $trashed && $this->gate->allows($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->forceDelete($u, $record)),

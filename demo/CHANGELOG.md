@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
+### Added
+
+- A customer may buy for a company, an embedded value stored in the
+  customer's own row: its name, its VAT number (a value object a
+  converter stores as normalized text) and a billing address embedded in
+  it, all optional. The migration
+  `20261206000001_add_customers_company_and_tax_rates` adds the columns.
+- Tax rates, a readonly class administered at `tax-rates`: created and
+  deleted, never edited. The same migration adds `tax_rates`, and the
+  seeder fills four rates.
+- An order keeps the number it was placed under: `Order::$number` is
+  readonly, so the order form writes it on create only.
+
+### Changed
+
+- Requires the latest `kinetis/*` releases: `kinetis/framework` ^1.34.0,
+  `kinetis/orm` ^1.17.1, `kinetis/persistence` ^1.6.0,
+  `kinetis/database-bridge` ^1.5.0, `kinetis/query-builder` ^1.8.8,
+  `kinetis/queue-sql` ^1.7.0, `kinetis/auth-jwt` ^1.5.6,
+  `kinetis/authorization` ^1.0.10, `kinetis/cache-redis` ^1.3.6,
+  `kinetis/mcp` ^1.10.2, `kinetis/migrations` ^1.5.2,
+  `kinetis/neuron` ^1.3.7, `kinetis/queue` ^1.10.4,
+  `kinetis/queue-failed-jobs` ^1.2.2, `kinetis/queue-redis` ^1.8.7,
+  `kinetis/session` ^1.4.2 and `kinetis/storage` ^1.2.10, and for
+  development `kinetis/mcp-docs` ^1.10.1, `kinetis/mcp-protocol` ^1.1.5
+  and `kinetis/orbitron` ^1.14.0.
+- Ships with `kinetis/vector` 1.1.0, `kinetis/vector-ai` 1.0.1 and
+  `@kinetis/vector-ui` 1.0.1.
+
 ## [1.0.2] - 2026-12-05
 
 ### Changed

@@ -95,9 +95,9 @@ final readonly class RecordWriter
         $instance->afterCreate($entity, $context);
         $this->finishRepeaters($plans);
 
-        $id = $this->writer->read($entity, $resource->primaryKeyField());
+        $id = $this->writer->key($resource, $entity);
         // read back before anything is logged: a failed read leaves neither the log nor the audit entry
-        $record = $this->reader->written($resource, (string) $id);
+        $record = $this->reader->written($resource, $id);
         $this->log($resource, 'create', [$id]);
         $this->audit->record($resource->slug(), [(string) $id], 'create', self::auditable($resource, $record), (string) $this->user->id(), $this->impersonator(), $this->actor->origin);
 
@@ -186,7 +186,9 @@ final readonly class RecordWriter
      */
     private function write(ResourceDescriptor $resource, string $id, array $payload, ?string $expectedVersion, string $event): array
     {
+        // the record is read first: an unknown id is not found before a readonly one is refused
         $current = $this->reader->show($resource, $id);
+        self::changeable($resource);
         $policy = $this->policy($resource);
         $this->gate->authorize($this->user, static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $policy->update($u, $current));
 
@@ -346,7 +348,7 @@ final readonly class RecordWriter
         $property = self::rowsProperty($resource, $name);
 
         foreach (($owner === null ? null : $this->writer->read($owner, $property)) ?? [] as $entity) {
-            $existing[(string) $this->writer->read($entity, $child->primaryKeyField())] = $entity;
+            $existing[$this->writer->key($child, $entity)] = $entity;
         }
 
         // more stored than the repeater edits: refused before any of them is loaded as a record
@@ -618,7 +620,7 @@ final readonly class RecordWriter
         $updated = [];
 
         foreach ($plan['rows'] as $row) {
-            $id = (string) $this->writer->read($row['entity'], $child->primaryKeyField());
+            $id = $this->writer->key($child, $row['entity']);
 
             if ($row['id'] === null) {
                 $instance->afterCreate($row['entity'], $row['context']);
@@ -707,6 +709,7 @@ final readonly class RecordWriter
      */
     public function updateMany(ResourceDescriptor $resource, array $ids, array $payload): int
     {
+        self::changeable($resource);
         $ids = array_values(array_unique($ids));
 
         if (count($ids) > $resource->bulkLimit()) {
@@ -786,6 +789,8 @@ final readonly class RecordWriter
      */
     public function applyChanges(ResourceDescriptor $resource, array $changes): array
     {
+        self::changeable($resource);
+
         if ($changes === [] || count($changes) > $resource->bulkLimit()) {
             throw ValidationException::fromViolations([new Violation(['changes'], 'type_mismatch', "must hold 1 to {$resource->bulkLimit()} changes.")]);
         }
@@ -804,7 +809,7 @@ final readonly class RecordWriter
             array_push($violations, ...$found);
 
             if ($item !== null) {
-                $prepared[] = $item;
+                $prepared[$index] = $item;
             }
         }
 
@@ -812,8 +817,17 @@ final readonly class RecordWriter
             throw ValidationException::fromViolations($violations);
         }
 
-        foreach ($prepared as $item) {
-            $this->applyUpdate($resource, $instance, $item['entity'], $item['values'], $item['context']);
+        foreach ($prepared as $index => $item) {
+            try {
+                $this->applyUpdate($resource, $instance, $item['entity'], $item['values'], $item['context']);
+            } catch (ValidationException $e) {
+                // an embedded value left without a column it requires: reported under its change, as validation is
+                array_push($violations, ...array_map(static fn (Violation $v): Violation => $v->under('changes', $index), $e->violations));
+            }
+        }
+
+        if ($violations !== []) {
+            throw ValidationException::fromViolations($violations);
         }
 
         $this->flushChanges($resource, $changes);
@@ -940,10 +954,9 @@ final readonly class RecordWriter
         }
 
         $current = $this->reader->show($resource, $id);
+        self::changeable($resource);
         $entity = $this->load($resource, $id, [$relation]);
         $target = $this->reader->resource($field['relation']['resource']);
-        $key = $target->primaryKeyField();
-
         try {
             $named = $this->converter->convert($field, $ids);
         } catch (InputViolation $e) {
@@ -953,7 +966,7 @@ final readonly class RecordWriter
         /** @var list<object> $named */
         $existing = $this->writer->read($entity, $relation);
         $existing = self::listOf($existing);
-        $idOf = fn (object $e): string => (string) $this->writer->read($e, $key);
+        $idOf = fn (object $e): string => $this->writer->key($target, $e);
         $present = array_map($idOf, $existing);
         $list = $verb === 'attach'
             ? [...$existing, ...array_values(array_filter($named, static fn (object $e) => !in_array($idOf($e), $present, true)))]
@@ -1116,8 +1129,7 @@ final readonly class RecordWriter
             }
 
             $target = $this->reader->resource($field['relation']['resource']);
-            $key = $target->primaryKeyField();
-            $idsOf = fn (mixed $entities): array => array_map(fn (object $e): string => (string) $this->writer->read($e, $key), self::listOf($entities));
+            $idsOf = fn (mixed $entities): array => array_map(fn (object $e): string => $this->writer->key($target, $e), self::listOf($entities));
             $before = $idsOf($this->writer->read($entity, $name));
             $after = $idsOf($related);
             $added = array_values(array_diff($after, $before));
@@ -1135,7 +1147,7 @@ final readonly class RecordWriter
             ];
 
             foreach ($changes as [$id, $verb]) {
-                $record = $records[(string) $id] ?? [$key => $id];
+                $record = $records[(string) $id] ?? [$target->primaryKeyField() => $id];
                 $this->gate->authorize(
                     $this->user,
                     static fn (CurrentUserInterface $u): bool|AuthorizationResponse => $verb === 'attach'
@@ -1367,6 +1379,19 @@ final readonly class RecordWriter
     }
 
     /** The request's manager for the connection $resource's entity lives on. */
+    /**
+     * Refuses every change to a record of a resource whose entity maps
+     * only readonly properties: the ORM writes them once, on create.
+     */
+    private static function changeable(ResourceDescriptor $resource): void
+    {
+        $updating = $resource->updating();
+
+        if ($updating['possible'] !== true) {
+            throw new ForbiddenOperationException("This resource's records cannot be changed once created: {$updating['reason']}.");
+        }
+    }
+
     private function manager(ResourceDescriptor $resource): EntityManager
     {
         return $this->managers->managerFor($resource->entityClass());
@@ -1420,7 +1445,7 @@ final readonly class RecordWriter
         }
 
         foreach ($query->get() as $entity) {
-            $loaded[(string) $this->writer->read($entity, $resource->primaryKeyField())] = $entity;
+            $loaded[$this->writer->key($resource, $entity)] = $entity;
         }
 
         $entities = [];

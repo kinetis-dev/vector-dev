@@ -326,15 +326,18 @@ const defaultSpan = (name: string) => {
     return field && wide(field) ? 'full' as const : 1 as const
 }
 
+/** The field an error key belongs to: itself (an embedded value's `company.name` too), or the repeater a `lines.2.quantity` row error is under. */
+const fieldOfError = (key: string) => fieldsByName.value.has(key) ? key : key.split('.')[0]!
+
 /** Every field holding an error: the server's (a repeater row's under its field) and the browser's. */
 const errorNames = computed(() => [...new Set([
-    ...Object.entries(serverErrors).filter(([, messages]) => messages.length > 0).map(([key]) => key.split('.')[0]!),
+    ...Object.entries(serverErrors).filter(([, messages]) => messages.length > 0).map(([key]) => fieldOfError(key)),
     ...clientErrors.value,
 ])])
 
 /** The server's errors on a field the form does not show (visibleWhen, or preset): above the form, under the field's label. */
 const hiddenErrors = computed(() => Object.entries(serverErrors)
-    .map(([key, messages]) => [key.split('.')[0]!, messages] as const)
+    .map(([key, messages]) => [fieldOfError(key), messages] as const)
     .filter(([name]) => !shownNames.value.has(name))
     .flatMap(([name, messages]) => messages.map(message => `${fieldsByName.value.get(name)?.label ?? name}: ${message}`)))
 </script>

@@ -18,7 +18,8 @@ final class Order
     #[Id(generated: true)]
     private ?int $id = null;
 
-    private string $number;
+    /** An order keeps the number it was placed under. */
+    private readonly string $number;
 
     #[BelongsTo]
     private Customer $customer;

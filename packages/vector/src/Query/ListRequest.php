@@ -353,7 +353,7 @@ final readonly class ListRequest
 
         $children = [];
 
-        foreach (array_values($spec) as $child) {
+        foreach ($spec as $child) {
             if (!is_array($child) || $child === [] || array_is_list($child)) {
                 throw new InvalidListRequestException("filter[{$name}] must hold filter objects, each with a condition.");
             }
@@ -433,10 +433,10 @@ final readonly class ListRequest
         $column = $field['column'] ?? '';
         $convert = static function (string $raw) use ($field, $converter, $name): mixed {
             try {
-                // a list is filtered by its values one at a time: a multiple select's options or a flag group's keys, tags as their text
+                // a list is filtered by its values one at a time, trimmed by $list: a multiple select's options or a flag group's keys, tags as their text
                 return match (true) {
-                    $field['type'] === 'tag' => trim($raw),
-                    self::takesKeys($field) => ValueConverter::option($field, trim($raw)),
+                    $field['type'] === 'tag' => $raw,
+                    self::takesKeys($field) => ValueConverter::option($field, $raw),
                     default => $converter->fromQuery($field, trim($raw)),
                 };
             } catch (InputViolation $e) {

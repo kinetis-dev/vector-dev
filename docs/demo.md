@@ -11,13 +11,18 @@ Docker.
 ## What the demo contains
 
 - **Two domains on two databases.** A shop on MySQL (customers, orders,
-  products, categories, tags) and a support desk on PostgreSQL (teams,
+  products, categories, tags, tax rates) and a support desk on PostgreSQL (teams,
   agents, tickets, replies, labels); Vector's own tables sit on a third
   connection ({doc}`databases`).
 - **Resources for every field type.** `backend/src/Vector/` declares
   them, with their actions, widgets, dashboards and settings groups
   ({doc}`resources`, {doc}`fields`, {doc}`actions`, {doc}`dashboards`,
   {doc}`settings`).
+- **Every way the ORM maps a property.** A customer's company is an
+  embedded value with a billing address embedded in it, its VAT number
+  a value object a converter stores; an order's number is readonly; a
+  tax rate is a readonly class, created and deleted but never edited
+  ({doc}`resources`).
 - **Lists in every shape.** Tickets have a calendar and a board; orders
   list without a count and order lines page by cursor ({doc}`lists`).
 - **Background jobs on a real queue.** Large exports, imports and queued

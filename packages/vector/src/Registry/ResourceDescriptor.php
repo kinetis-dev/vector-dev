@@ -73,7 +73,8 @@ final readonly class ResourceDescriptor
         // a field computed from, conditional on or depending on a hidden field would show or bypass it: it goes too
         $hidden = $this->withDependents($hidden);
         // and a hidden flag group's flags with it, `group.key` in a sort or a column list
-        $gone = static fn (string $name): bool => in_array(explode('.', $name, 2)[0], $hidden, true);
+        // (an embedded value's column is a field of its own, named by its path)
+        $gone = static fn (string $name): bool => in_array($name, $hidden, true) || in_array(explode('.', $name, 2)[0], $hidden, true);
 
         $keep = static fn (array $names): array => array_values(array_diff($names, $hidden));
         $data = $this->data;
@@ -227,17 +228,45 @@ final readonly class ResourceDescriptor
     /**
      * Every property of the entity, administered or not.
      *
-     * @return array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool}>
+     * An embedded value's columns are listed by their path
+     * (`price.amount`), with the `embedded` value they belong to; a
+     * property the entity declares readonly is marked `readonly`.
+     *
+     * @return array<string, array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool}>
      */
     public function entityProperties(): array
     {
         return $this->data['entityProperties'];
     }
 
+    /**
+     * The entity's #[Embedded] values, outermost first, each by its path:
+     * its #[Embeddable] class, whether it may be null, and whether the
+     * entity property holding it (the outermost one's) is readonly.
+     *
+     * @return list<array{name: string, class: class-string, nullable: bool, readonly: bool}>
+     */
+    public function embeddeds(): array
+    {
+        return $this->data['embeddeds'] ?? [];
+    }
+
     /** @return array{possible: bool, reason: string|null} */
     public function creation(): array
     {
         return $this->data['creation'];
+    }
+
+    /**
+     * Whether a record can be changed once created, and why not: an
+     * entity whose every mapped property is readonly (a readonly class
+     * among them) has no update, bulk edit or inline edit to offer.
+     *
+     * @return array{possible: bool, reason: string|null}
+     */
+    public function updating(): array
+    {
+        return $this->data['updating'] ?? ['possible' => true, 'reason' => null];
     }
 
     /** @return array{created: string|null, updated: string|null} */
@@ -440,6 +469,17 @@ final readonly class ResourceDescriptor
         return $this->data['primaryKey']['type'];
     }
 
+    /**
+     * The converter of an identifier the entity holds as a value object,
+     * whose key is the column value toDatabase() writes; null otherwise.
+     *
+     * @return class-string<\Kinetis\Orm\Converter<object>>|null
+     */
+    public function primaryKeyConverter(): ?string
+    {
+        return $this->data['primaryKey']['converter'] ?? null;
+    }
+
     public function titleField(): string
     {
         return $this->data['titleField'];
@@ -583,7 +623,7 @@ final readonly class ResourceDescriptor
     public function toArray(): array
     {
         $public = $this->data;
-        unset($public['class'], $public['entity'], $public['connection'], $public['columns'], $public['versionColumn'], $public['policy'], $public['entityProperties'], $public['timestamps'], $public['ownedRelations'], $public['searchColumns'], $public['searchRelations'], $public['fullText'], $public['summaryPlan']);
+        unset($public['class'], $public['entity'], $public['connection'], $public['columns'], $public['versionColumn'], $public['policy'], $public['entityProperties'], $public['timestamps'], $public['ownedRelations'], $public['searchColumns'], $public['searchRelations'], $public['fullText'], $public['summaryPlan'], $public['embeddeds'], $public['updating']);
         $public['primaryKey'] = ['field' => $public['primaryKey']['field'], 'type' => $public['primaryKey']['type']];
         $public['softDelete'] = $public['softDelete'] === null ? null : ['field' => $public['softDelete']['field']];
         $public['actions'] = array_map(static function (array $action): array {
@@ -611,14 +651,15 @@ final readonly class ResourceDescriptor
 
     /**
      * A compiled field without its internals: no column, no enum class,
-     * no flag columns, no JSON property shape.
+     * no flag columns, no JSON property shape, no converter class. (A
+     * write-once field is published by its views alone.)
      *
      * @param array<string, mixed> $field
      * @return array<string, mixed>
      */
     public static function publicField(array $field): array
     {
-        unset($field['column'], $field['enum'], $field['flags'], $field['jsonObjects'], $field['rangeColumns']);
+        unset($field['column'], $field['enum'], $field['flags'], $field['jsonObjects'], $field['rangeColumns'], $field['converter'], $field['writeOnce']);
 
         if (isset($field['computed'])) {
             unset($field['computed']['method']);
