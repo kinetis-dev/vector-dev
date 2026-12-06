@@ -195,6 +195,57 @@ final class ResourceServiceTest extends VectorTestCase
         );
     }
 
+    /**
+     * A list field holds any, or all, of the values a filter names: a
+     * multiple select's JSON list, a flag group's JSON object and a flag
+     * group's bool columns, each counted here from the rows themselves.
+     */
+    public function testListAndFlagFiltersMatchTheRows(): void
+    {
+        $h = $this->adminHeaders();
+        $total = fn (string $slug, array $filter): int => $this->json("/vector/r/{$slug}", ['filter' => $filter, 'perPage' => 1], $h)['total'];
+        $decode = static fn (mixed $json): array => is_string($json) ? (array) json_decode($json, true, 512, JSON_THROW_ON_ERROR) : [];
+        $count = static function (array $rows, callable $holds): int {
+            return count(array_filter($rows, $holds));
+        };
+
+        $channels = array_map($decode, array_column($this->shop()->table('products')->where('deleted_at', '=', null)->select('channels')->get(), 'channels'));
+        $anyChannel = $count($channels, static fn (array $list): bool => array_intersect(['web', 'retail'], $list) !== []);
+        $allChannels = $count($channels, static fn (array $list): bool => array_diff(['web', 'retail'], $list) === []);
+        self::assertGreaterThan($allChannels, $anyChannel);
+        self::assertGreaterThan(0, $allChannels);
+        self::assertSame([$anyChannel, $allChannels], [$total('products', ['channels' => ['any' => 'web,retail']]), $total('products', ['channels' => ['all' => 'web,retail']])]);
+
+        $flags = array_map($decode, array_column($this->support()->table('tickets')->where('deleted_at', '=', null)->select('flags')->get(), 'flags'));
+        $anyFlag = $count($flags, static fn (array $on): bool => ($on['vip'] ?? false) === true || ($on['refundRequested'] ?? false) === true);
+        $allFlags = $count($flags, static fn (array $on): bool => ($on['vip'] ?? false) === true && ($on['refundRequested'] ?? false) === true);
+        self::assertGreaterThan($allFlags, $anyFlag);
+        self::assertGreaterThan(0, $allFlags);
+        self::assertSame([$anyFlag, $allFlags], [$total('tickets', ['flags' => ['any' => 'vip,refundRequested']]), $total('tickets', ['flags' => ['all' => 'vip,refundRequested']])]);
+
+        $contact = $this->shop()->table('customer_profiles')->select('newsletter', 'accepts_sms')->get();
+        $anyContact = $count($contact, static fn (array $row): bool => (bool) $row['newsletter'] || (bool) $row['accepts_sms']);
+        $allContact = $count($contact, static fn (array $row): bool => (bool) $row['newsletter'] && (bool) $row['accepts_sms']);
+        self::assertGreaterThan($allContact, $anyContact);
+        self::assertGreaterThan(0, $allContact);
+        self::assertSame([$anyContact, $allContact], [$total('customer-profiles', ['contact' => ['any' => 'newsletter,acceptsSms']]), $total('customer-profiles', ['contact' => ['all' => 'newsletter,acceptsSms']])]);
+    }
+
+    /** A list showing a date range reads both of its ends. */
+    public function testAListShowingADateRangeReadsBothEnds(): void
+    {
+        $product = $this->shop()->table('products')->where('deleted_at', '=', null)->whereRaw('promotion_starts_on IS NOT NULL')->orderBy('id', 'ASC')->first();
+        self::assertIsArray($product);
+
+        $page = $this->json('/vector/r/products', ['filter' => ['name' => ['like' => (string) $product['name']]], 'columns' => 'id,promotion', 'perPage' => 100], $this->adminHeaders());
+        $row = array_values(array_filter($page['data'], static fn (array $row): bool => $row['id'] === (int) $product['id']));
+
+        self::assertSame(
+            [['from' => substr((string) $product['promotion_starts_on'], 0, 10), 'to' => substr((string) $product['promotion_ends_on'], 0, 10)]],
+            array_column($row, 'promotion'),
+        );
+    }
+
     public function testTheTrashAndEachRecordsPermissions(): void
     {
         $h = $this->adminHeaders();
