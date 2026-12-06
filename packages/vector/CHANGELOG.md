@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-06
+
+### Changed
+
+- Requires `kinetis/framework` ^1.34.0, `kinetis/orm` ^1.17.0,
+  `kinetis/persistence` ^1.6.0, `kinetis/database-bridge` ^1.5.0,
+  `kinetis/query-builder` ^1.8.8, `kinetis/authorization` ^1.0.10,
+  `kinetis/mcp` ^1.10.2, `kinetis/mcp-protocol` ^1.1.5,
+  `kinetis/migrations` ^1.5.2 and `kinetis/queue` ^1.10.4, and suggests
+  `kinetis/queue-failed-jobs` ^1.2.2.
+- Run `kinetis build` again when deploying it: `kinetis/orm` 1.17 refuses
+  entity metadata compiled by an earlier release as stale, so a
+  production boot without a fresh build compiles the cache again itself.
+
 ## [1.0.1] - 2026-12-05
 
 ### Changed

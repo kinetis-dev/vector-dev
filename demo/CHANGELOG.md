@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-06
+
+### Changed
+
+- Requires the latest `kinetis/*` releases: `kinetis/framework` ^1.34.0,
+  `kinetis/orm` ^1.17.0, `kinetis/persistence` ^1.6.0,
+  `kinetis/database-bridge` ^1.5.0, `kinetis/query-builder` ^1.8.8,
+  `kinetis/queue-sql` ^1.7.0, `kinetis/auth-jwt` ^1.5.6,
+  `kinetis/authorization` ^1.0.10, `kinetis/cache-redis` ^1.3.6,
+  `kinetis/mcp` ^1.10.2, `kinetis/migrations` ^1.5.2,
+  `kinetis/neuron` ^1.3.7, `kinetis/queue` ^1.10.4,
+  `kinetis/queue-failed-jobs` ^1.2.2, `kinetis/queue-redis` ^1.8.7,
+  `kinetis/session` ^1.4.2 and `kinetis/storage` ^1.2.10, and for
+  development `kinetis/mcp-docs` ^1.10.1, `kinetis/mcp-protocol` ^1.1.5
+  and `kinetis/orbitron` ^1.14.0.
+- Ships with the `kinetis/vector` and `kinetis/vector-ai` patch releases
+  that require them.
+
 ## [1.0.2] - 2026-12-05
 
 ### Changed
