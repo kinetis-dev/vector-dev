@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Requires `kinetis/framework` ^1.34.0, `kinetis/orm` ^1.17.0,
+- Requires `kinetis/framework` ^1.34.0, `kinetis/orm` ^1.17.1,
   `kinetis/persistence` ^1.6.0, `kinetis/database-bridge` ^1.5.0,
   `kinetis/query-builder` ^1.8.8, `kinetis/authorization` ^1.0.10,
   `kinetis/mcp` ^1.10.2, `kinetis/mcp-protocol` ^1.1.5,
