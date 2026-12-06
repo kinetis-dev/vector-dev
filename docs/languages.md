@@ -98,15 +98,10 @@ other `kinetis/i18n` catalogue: run `kinetis build` after changing one
 for production, where nothing is read from `lang/` while a request is
 served.
 
-```{note}
-`VECTOR_TRANSLATIONS_DIR` and `Kinetis\Vector\Translation\TranslatorInterface`
-(with `MessagesTranslator` and `NullTranslator`) are deprecated and still
-work until 2.0: the directory's `{locale}.php` files, and a translator
-your application binds, are asked first, before the catalogues. Move
-the files to `lang/{locale}/vector.php`, escaping them as ICU patterns
-(`{name}` placeholders already are), and inject `Kinetis\I18n\Translator`,
-or `Kinetis\I18n\CurrentLocale` in a request, instead of the interface.
-```
+These catalogues are the only place Vector reads a label's translation
+from. Code of your own that needs one injects `Kinetis\I18n\Translator`
+and asks the `vector` domain, with the request's
+`Kinetis\I18n\CurrentLocale` while one is served.
 
 Translation happens at response time (the descriptor, settings groups,
 dashboards and widget results), so the compiled registry stays in your

@@ -36,22 +36,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   administrator's default. The browser's language used to play no part.
 - Labels are looked up in `kinetis/i18n`'s `vector` domain with
   `Translator::translateOrNull()`: a label without a translation keeps
-  its declared text and logs nothing. Vector's label translations moved
-  from `translations/{locale}.php` to `lang/{locale}/vector.php`, as ICU
-  patterns.
+  its declared text and logs nothing. Vector's own label translations
+  are `lang/{locale}/vector.php`, as ICU patterns.
 - Some violations carry a parameter their message used to spell out
   (`max`, `resource`, `field`, `keys`, `known`, `choices`), and the
   export format refusal reads `must be one of: csv, xlsx.`.
+- `Labels` takes `Kinetis\I18n\Translator` alone.
 
-### Deprecated
+### Removed
 
-- `Kinetis\Vector\Translation\TranslatorInterface`, `MessagesTranslator`,
-  `NullTranslator` and the new `I18nTranslator` adapter, which Vector
-  binds as the interface, and `VECTOR_TRANSLATIONS_DIR`. They keep
-  working until 2.0: a bound translator and the directory are asked
-  before the catalogues. Use `Kinetis\I18n\Translator`, or
-  `Kinetis\I18n\CurrentLocale` in a request, and the project's
-  `lang/{locale}/vector.php`.
+- `Kinetis\Vector\Translation\TranslatorInterface`, `MessagesTranslator`
+  and `NullTranslator`, with no adapter in their place: inject
+  `Kinetis\I18n\Translator`, or `Kinetis\I18n\CurrentLocale` in a
+  request, instead. A translator an application binds to the interface
+  is no longer asked for labels.
+- `VECTOR_TRANSLATIONS_DIR` and the package's `translations/{locale}.php`
+  files. Put label translations in the project's
+  `lang/{locale}/vector.php`, escaped as ICU patterns; the variable is
+  no longer read.
 
 ## [1.1.0] - 2026-12-06
 
