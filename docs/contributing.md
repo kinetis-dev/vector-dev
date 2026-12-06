@@ -45,7 +45,7 @@ demo/backend/               the demo application: composer.json requires the exa
   migrations/support/       the support desk, on the connection support
   bootstrap.php             JWT keys, CORS for the standalone UI, the Vector bindings
   public/vector-extensions/ the demo's runtime UI extensions
-  translations/             the demo's labels
+  lang/                     the demo's labels, kinetis/i18n catalogues
   tests/                    PHPUnit (App\Tests\)
 demo/frontend/              the demo Nuxt app: extends @kinetis/vector-ui
 demo/e2e/                   the end-to-end suite: Playwright, both admin modes

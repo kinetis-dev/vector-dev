@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Vector translates with `kinetis/i18n` (^1.1), the official Kinetis
+  translation package, which it now requires along with `ext-intl`.
+  Its catalogues are under the package's `lang/{locale}/`, declared
+  through `extra.kinetis.lang`, and a project's `lang/{locale}/` wins
+  over them key by key; run `kinetis build` after installing.
+- The admin API answers in the request's language: the framework's
+  validation messages, every violation Vector raises (keys of the shared
+  `validation` domain prefixed `vector_`, with the violation's
+  parameters as ICU arguments) and the refusals Vector words itself (in
+  its `vector` domain, under `error.`), in all seventeen languages the UI
+  ships. A violation's `code`, `path` and `parameters` and a refusal's
+  status do not change. The list grammar's refusals stay English.
+- `kinetis/i18n`'s `LocaleMiddleware` runs on Vector's routes, through
+  `VectorLocaleMiddleware` in the `vector` and `vector-shell` groups at
+  priority 1, with Vector's `RequestLocaleResolver`; controllers read the
+  request's `CurrentLocale`. `ViolationCatalogues`, `ViolationTranslator`,
+  `ExceptionCatalogues`, `TranslatableExceptionInterface`,
+  `VectorViolations` and `VectorErrors` let an add-on's messages be
+  translated the same way.
+
+### Changed
+
+- The request's language is the user's preference, then the browser's
+  `Accept-Language` choice among the languages on offer, then the
+  administrator's default. The browser's language used to play no part.
+- Labels are looked up in `kinetis/i18n`'s `vector` domain with
+  `Translator::translateOrNull()`: a label without a translation keeps
+  its declared text and logs nothing. Vector's label translations moved
+  from `translations/{locale}.php` to `lang/{locale}/vector.php`, as ICU
+  patterns.
+- Some violations carry a parameter their message used to spell out
+  (`max`, `resource`, `field`, `keys`, `known`, `choices`), and the
+  export format refusal reads `must be one of: csv, xlsx.`.
+
+### Deprecated
+
+- `Kinetis\Vector\Translation\TranslatorInterface`, `MessagesTranslator`,
+  `NullTranslator` and the new `I18nTranslator` adapter, which Vector
+  binds as the interface, and `VECTOR_TRANSLATIONS_DIR`. They keep
+  working until 2.0: a bound translator and the directory are asked
+  before the catalogues. Use `Kinetis\I18n\Translator`, or
+  `Kinetis\I18n\CurrentLocale` in a request, and the project's
+  `lang/{locale}/vector.php`.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

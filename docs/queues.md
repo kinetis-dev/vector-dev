@@ -228,9 +228,9 @@ any viewer sees a failed job's exception message as the job threw it, so
 keep secrets out of exception messages.
 
 The label the dashboard declares on the server, the card's **Queues**,
-is translated in the same languages by Vector's own translations. Your
-`VECTOR_TRANSLATIONS_DIR` overrides it: give the key `Queues` a wording
-of your own there.
+is translated in the same languages by Vector's own catalogues. Your
+project's `lang/{locale}/vector.php` overrides it: give the key `Queues`
+a wording of your own there ({doc}`languages`).
 
 ## The dashboard card
 

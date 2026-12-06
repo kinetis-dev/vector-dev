@@ -36,8 +36,8 @@ Docker.
   ({doc}`authentication`).
 - **UI extensions and translations.** `backend/public/vector-extensions/`
   adds a stock-level cell and a "Stock overview" page
-  ({doc}`customizing-the-ui`); `backend/translations/` translates labels
-  ({doc}`languages`).
+  ({doc}`customizing-the-ui`); `backend/lang/{locale}/vector.php`
+  translates labels ({doc}`languages`).
 - **AI on a scripted provider.** `kinetis/vector-ai` runs on a `fake`
   provider that needs no model ({doc}`ai`). To use a real model, or
   none, change `VECTOR_AI_PROVIDERS` in `backend/.env`
