@@ -141,21 +141,15 @@ final class EntityWriter
 
         foreach ($this->propertiesOf($embedded['class']) as $name => $property) {
             $at = "{$path}.{$name}";
-            $held = $current !== null && $property->isInitialized($current) ? $property->getValue($current) : null;
+            $held = self::heldBy($property, $current);
 
-            if (isset($nested[$at])) {
-                $value = $this->compose($resource, $at, $values, is_object($held) ? $held : null, $violations);
-            } elseif (isset($columns[$at])) {
-                $value = array_key_exists($at, $values) ? $values[$at] : $held;
-            } else {
+            if (!isset($nested[$at]) && !isset($columns[$at])) {
                 continue;
             }
 
-            if ($value !== null) {
-                $property->setValue($object, $value);
-            } elseif ($property->getType()?->allowsNull() === true) {
-                $property->setValue($object, null);
-            } elseif (!$property->hasDefaultValue()) {
+            $value = $this->member($resource, isset($nested[$at]), $at, $values, $held, $violations);
+
+            if (!self::place($object, $property, $value)) {
                 $missing[] = $at;
             }
         }
@@ -165,6 +159,51 @@ final class EntityWriter
         }
 
         return $object;
+    }
+
+    /** The value $property holds in $current, or null where there is no object or it holds none. */
+    private static function heldBy(ReflectionProperty $property, ?object $current): mixed
+    {
+        return $current !== null && $property->isInitialized($current) ? $property->getValue($current) : null;
+    }
+
+    /**
+     * The value of the member at $at of a new embedded object: a nested
+     * value composed the same way, or the column as the write names it,
+     * or as it held.
+     *
+     * @param array<string, mixed> $values
+     * @param list<Violation> $violations each column left without a value it requires
+     */
+    private function member(ResourceDescriptor $resource, bool $nested, string $at, array $values, mixed $held, array &$violations): mixed
+    {
+        if ($nested) {
+            return $this->compose($resource, $at, $values, is_object($held) ? $held : null, $violations);
+        }
+
+        return array_key_exists($at, $values) ? $values[$at] : $held;
+    }
+
+    /**
+     * Whether $property of $object is satisfied by $value: written when it
+     * is a value or the type admits null, and otherwise left to the
+     * property's default, false when it has none.
+     */
+    private static function place(object $object, ReflectionProperty $property, mixed $value): bool
+    {
+        if ($value !== null) {
+            $property->setValue($object, $value);
+
+            return true;
+        }
+
+        if ($property->getType()?->allowsNull() === true) {
+            $property->setValue($object, null);
+
+            return true;
+        }
+
+        return $property->hasDefaultValue();
     }
 
     /**
