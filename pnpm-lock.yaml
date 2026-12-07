@@ -37,7 +37,7 @@ importers:
   demo/frontend:
     dependencies:
       '@kinetis/vector-ui':
-        specifier: 1.0.1
+        specifier: 1.0.2
         version: link:../../packages/vector-ui
       '@mdi/font':
         specifier: ^7.4.47

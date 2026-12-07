@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-07
+
+### Changed
+
+- Requires `nuxt` ^4.7.1 as a peer, and `dompurify` ^3.5.1 and
+  `vue-i18n` ^11.4.25.
+
 ## [1.0.1] - 2026-12-06
 
 ### Fixed

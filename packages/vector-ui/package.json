@@ -1,6 +1,6 @@
 {
     "name": "@kinetis/vector-ui",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "The Kinetis Vector admin UI, as a Nuxt layer on Vuetify.",
     "keywords": [
         "kinetis",
