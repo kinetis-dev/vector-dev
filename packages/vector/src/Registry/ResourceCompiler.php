@@ -2598,6 +2598,21 @@ final class ResourceCompiler
             $fields,
         );
 
+        return [...$fields, ...$this->deriveRelations($entity)];
+    }
+
+    /**
+     * The relation fields an entity's inverse and many-to-many sides
+     * imply, each only when its target has a resource of its own; a
+     * many-to-many one is hidden from forms.
+     *
+     * @param EntityMapping $entity
+     * @return list<Field>
+     */
+    private function deriveRelations(array $entity): array
+    {
+        $fields = [];
+
         foreach ($entity['inverses'] as $inverse) {
             $slug = $this->slugByEntity[$inverse['target']] ?? null;
 
