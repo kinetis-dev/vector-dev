@@ -16,6 +16,8 @@ use Kinetis\VectorAi\Assistant\Assistant;
 use Kinetis\VectorAi\Assistant\DepartureSignal;
 use Kinetis\VectorAi\Auth\AiAvailability;
 use Kinetis\VectorAi\Feature;
+use Kinetis\VectorAi\Translation\AiMessages;
+use Kinetis\Vector\Translation\VectorViolations;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -110,7 +112,7 @@ final readonly class AssistantController
         $conversationId = $body['conversationId'] ?? null;
 
         if (!is_string($conversationId) || preg_match('/^[A-Za-z0-9_-]{1,' . self::MAX_CONVERSATION_ID . '}$/', $conversationId) !== 1) {
-            $violations[] = new Violation(['conversationId'], 'invalid', 'must be 1 to ' . self::MAX_CONVERSATION_ID . ' letters, digits, "-" or "_".');
+            $violations[] = AiMessages::violation(['conversationId'], 'vector_ai_invalid.conversation_id', ['max' => self::MAX_CONVERSATION_ID]);
         }
 
         $conversation = self::conversation($body['messages'] ?? null, $violations);
@@ -135,17 +137,17 @@ final readonly class AssistantController
         $raw = (string) $request->getBody();
 
         if (strlen($raw) > self::MAX_BODY) {
-            throw ValidationException::fromViolations([new Violation([], 'too_large', 'The request body is larger than ' . self::MAX_BODY . ' bytes.')]);
+            throw ValidationException::fromViolations([AiMessages::violation([], 'vector_ai_too_large.body', ['max' => self::MAX_BODY])]);
         }
 
         try {
             $body = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         if (!is_array($body) || array_is_list($body)) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body must be a JSON object.')]);
+            throw ValidationException::fromViolations([AiMessages::violation([], 'vector_ai_invalid_json.request_body_object')]);
         }
 
         /** @var array<string, mixed> $body */
@@ -162,7 +164,7 @@ final readonly class AssistantController
     private static function conversation(mixed $messages, array &$violations): array
     {
         if (!is_array($messages) || !array_is_list($messages) || $messages === [] || count($messages) > self::MAX_MESSAGES) {
-            $violations[] = new Violation(['messages'], 'invalid', 'must be a list of 1 to ' . self::MAX_MESSAGES . ' messages.');
+            $violations[] = AiMessages::violation(['messages'], 'vector_ai_invalid.messages', ['max' => self::MAX_MESSAGES]);
 
             return [];
         }
@@ -178,7 +180,7 @@ final readonly class AssistantController
         }
 
         if ($violations === [] && !in_array($conversation[count($conversation) - 1]['role'] ?? null, ['user', 'approval'], true)) {
-            $violations[] = new Violation(['messages'], 'invalid', 'must end with the user\'s message or a decided approval.');
+            $violations[] = AiMessages::violation(['messages'], 'vector_ai_invalid.last_message');
         }
 
         return $conversation;
@@ -200,7 +202,7 @@ final readonly class AssistantController
             $id = $message['id'] ?? null;
 
             if (!is_string($id) || ApprovalId::parse($id) === null) {
-                $violations[] = new Violation(['messages', $i, 'id'], 'invalid', 'must be an approval id, "apr_" and 26 letters or digits.');
+                $violations[] = AiMessages::violation(['messages', $i, 'id'], 'vector_ai_invalid.approval_id');
 
                 return null;
             }
@@ -209,13 +211,13 @@ final readonly class AssistantController
         }
 
         if ($role !== 'user' && $role !== 'assistant') {
-            $violations[] = new Violation(['messages', $i, 'role'], 'invalid', 'must be "user", "assistant" or "approval".');
+            $violations[] = AiMessages::violation(['messages', $i, 'role'], 'vector_ai_invalid.role');
 
             return null;
         }
 
         if (!is_string($content) || trim($content) === '' || mb_strlen($content) > self::MAX_MESSAGE) {
-            $violations[] = new Violation(['messages', $i, 'content'], 'invalid', 'must be text of 1 to ' . self::MAX_MESSAGE . ' characters.');
+            $violations[] = AiMessages::violation(['messages', $i, 'content'], 'vector_ai_invalid.message_text', ['max' => self::MAX_MESSAGE]);
 
             return null;
         }
@@ -239,7 +241,7 @@ final readonly class AssistantController
             $value = $context[$key] ?? null;
 
             if ($value !== null && (!is_string($value) && !is_int($value) || mb_strlen((string) $value) > $max || preg_match('/[\x00-\x1F\x7F]/', (string) $value) === 1)) {
-                $violations[] = new Violation(['context', $key], 'invalid', "must be text of at most {$max} characters.");
+                $violations[] = AiMessages::violation(['context', $key], 'vector_ai_invalid.text_at_most', ['max' => $max]);
                 $value = null;
             }
 

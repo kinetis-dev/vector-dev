@@ -4,16 +4,27 @@ declare(strict_types=1);
 
 namespace Kinetis\Vector\Translation;
 
+use Kinetis\I18n\Exception\InvalidLocaleException;
+use Kinetis\I18n\Exception\TranslationException;
+use Kinetis\I18n\Locale;
+use Kinetis\I18n\Translator;
+
 /**
  * Translates what the admin shows as text in a descriptor-shaped
  * document (the schema, a settings group, a dashboard, a widget's
  * result) for one locale, at response time: the compiled registry stays
  * locale-free. A string under one of the label keys is looked up as a
- * key and kept as declared when the translator has nothing for it.
- * Values, records and rows are data and are never touched.
+ * key of the `vector` domain of kinetis/i18n's catalogues (Vector's own
+ * under its `lang/`, the application's under the project's `lang/`,
+ * which wins key by key) and kept as declared when no catalogue has it:
+ * a miss is an answer here, never an error or a warning. Values,
+ * records and rows are data and are never touched.
  */
 final readonly class Labels
 {
+    /** The kinetis/i18n domain labels are looked up in. */
+    public const string DOMAIN = 'vector';
+
     /** Keys whose string value is text the admin shows. */
     private const array TEXT = ['label', 'labelSingular', 'group', 'help', 'description', 'confirmation', 'keyLabel', 'valueLabel', 'caption', 'placeholder'];
 
@@ -23,11 +34,17 @@ final readonly class Labels
     /** Subtrees that are data, not definitions. */
     private const array DATA = ['values', 'rows', 'points', 'branding', 'minorUnits', 'rules', 'default', 'conditions', 'meta', 'capabilities'];
 
-    public function __construct(private TranslatorInterface $translator) {}
+    public function __construct(
+        private Translator $translator,
+    ) {}
 
     public function text(string $text, string $locale): string
     {
-        return $text === '' ? $text : $this->translator->translate($text, $locale) ?? $text;
+        if ($text === '') {
+            return $text;
+        }
+
+        return $this->catalogue($text, $locale) ?? $text;
     }
 
     /**
@@ -53,5 +70,18 @@ final readonly class Labels
         }
 
         return $document;
+    }
+
+    /**
+     * The catalogues' message, null when none defines the label, the tag
+     * is not a locale, or the message wants arguments a label has none of.
+     */
+    private function catalogue(string $text, string $locale): ?string
+    {
+        try {
+            return $this->translator->translateOrNull($text, [], new Locale($locale), self::DOMAIN);
+        } catch (InvalidLocaleException | TranslationException) {
+            return null;
+        }
     }
 }

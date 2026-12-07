@@ -20,6 +20,7 @@ use Kinetis\Vector\Fields\KeyValue;
 use Kinetis\Vector\Fields\Tag;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\VectorRegistry;
+use Kinetis\Vector\Translation\VectorViolations;
 use Throwable;
 
 /**
@@ -36,6 +37,32 @@ use Throwable;
 final readonly class ValueConverter
 {
     private const JSON_DOCUMENT = 'a JSON object or array';
+
+    /** What mismatch() names, by the key of its message in VectorViolations. */
+    private const array EXPECTED = [
+        'a single value' => 'single_value',
+        'a string' => 'string',
+        'a date range as from/to' => 'date_range_from_to',
+        'an integer' => 'integer',
+        'a number' => 'number',
+        'true or false' => 'true_false',
+        'a JSON list of rows' => 'json_rows',
+        'a JSON object of text values' => 'json_text_values',
+        self::JSON_DOCUMENT => 'json_document',
+        'an identifier' => 'identifier',
+        'a list of option values' => 'option_values',
+        'an object of option keys to true or false' => 'option_flags',
+        'a list of tags' => 'tags',
+        'a list of rows' => 'list_rows',
+        'a date range' => 'date_range',
+        'an object of from and to' => 'from_to',
+        'a JSON object' => 'json_object',
+        'a JSON document with no key starting with a NUL character' => 'json_no_nul',
+        'an object of text values' => 'text_values',
+        'a date as YYYY-MM-DD' => 'date',
+        'an ISO 8601 date or date-time' => 'instant',
+        'a list of identifiers' => 'list_identifiers',
+    ];
 
     public function __construct(
         private VectorRegistry $registry,
@@ -61,7 +88,7 @@ final readonly class ValueConverter
                 return null;
             }
 
-            throw new InputViolation(new Violation([], 'null_not_allowed', 'may not be null.'));
+            throw new InputViolation(VectorViolations::of([], 'vector_null_not_allowed.may_not_null'));
         }
 
         $value = match ($field['type']) {
@@ -102,7 +129,7 @@ final readonly class ValueConverter
         try {
             return (new $converter())->fromDatabase($value);
         } catch (Throwable) {
-            throw new InputViolation(new Violation([], 'invalid', 'is not a value this field accepts.'));
+            throw new InputViolation(VectorViolations::of([], 'vector_invalid.not_value_field_accepts'));
         }
     }
 
@@ -303,7 +330,7 @@ final readonly class ValueConverter
         $codes = array_column($field['options'] ?? [], 'value');
 
         if ($code === null || !in_array($code, $codes, true)) {
-            throw new InputViolation(new Violation([], 'invalid_choice', 'is not one of the allowed currencies.', ['choices' => count($codes) <= 20 ? $codes : []]));
+            throw new InputViolation(VectorViolations::of([], 'vector_invalid_choice.not_one_allowed_currencies', ['choices' => count($codes) <= 20 ? $codes : []]));
         }
 
         return $code;
@@ -332,7 +359,7 @@ final readonly class ValueConverter
 
         $values = array_column($field['options'] ?? [], 'value');
 
-        throw new InputViolation(new Violation([], 'invalid_choice', 'is not one of the allowed values.', ['choices' => count($values) <= 50 ? $values : []]));
+        throw new InputViolation(VectorViolations::of([], 'vector_invalid_choice.not_one_allowed_values', ['choices' => count($values) <= 50 ? $values : []]));
     }
 
     /**
@@ -421,10 +448,10 @@ final readonly class ValueConverter
             $key = (string) $key;
 
             if (!in_array($key, $keys, true)) {
-                throw new InputViolation(new Violation([$key], 'invalid_choice', 'is not one of the options.', ['choices' => $keys]));
+                throw new InputViolation(VectorViolations::of([$key], 'vector_invalid_choice.not_one_options', ['choices' => $keys]));
             }
 
-            $flags[$key] = is_bool($on) ? $on : throw new InputViolation(new Violation([$key], 'type_mismatch', 'must be true or false.'));
+            $flags[$key] = is_bool($on) ? $on : throw new InputViolation(VectorViolations::of([$key], 'vector_type_mismatch.true_false'));
         }
 
         return $flags;
@@ -454,9 +481,9 @@ final readonly class ValueConverter
 
         foreach ($raw as $index => $tag) {
             if (!is_string($tag)) {
-                $violations[] = new Violation([$index], 'type_mismatch', 'must be text.');
+                $violations[] = VectorViolations::of([$index], 'vector_type_mismatch.text');
             } elseif (mb_strlen(Tag::trim($tag)) > $maxLength) {
-                $violations[] = new Violation([$index], 'too_long', "may be at most {$maxLength} characters.", ['max' => $maxLength]);
+                $violations[] = VectorViolations::of([$index], 'vector_too_long.characters', ['max' => $maxLength]);
             } else {
                 $texts[] = $tag;
             }
@@ -469,7 +496,7 @@ final readonly class ValueConverter
         $list = Tag::normalize($texts);
 
         if (count($list) > $maxTags) {
-            throw new InputViolation(new Violation([], 'too_many_entries', "may hold at most {$maxTags} tags.", ['max' => $maxTags]));
+            throw new InputViolation(VectorViolations::of([], 'vector_too_many_entries.tags', ['max' => $maxTags]));
         }
 
         return $list === [] && ($field['nullable'] ?? false) === true ? null : $list;
@@ -532,13 +559,13 @@ final readonly class ValueConverter
         $to = $raw['to'] ?? null;
 
         if (self::blank($from) && self::blank($to)) {
-            return ($field['nullable'] ?? false) === true ? null : throw new InputViolation(new Violation([], 'null_not_allowed', 'may not be null.'));
+            return ($field['nullable'] ?? false) === true ? null : throw new InputViolation(VectorViolations::of([], 'vector_null_not_allowed.may_not_null'));
         }
 
         if (self::blank($from) || self::blank($to)) {
             $missing = self::blank($from) ? 'from' : 'to';
 
-            throw new InputViolation(new Violation([$missing], 'range_incomplete', 'is required when the other end of the range is set.'));
+            throw new InputViolation(VectorViolations::of([$missing], 'vector_range_incomplete.required_when_other_end'));
         }
 
         $kind = ['type' => $field['range']['kind']];
@@ -554,7 +581,7 @@ final readonly class ValueConverter
         $first = (string) self::plain($kind, $start);
 
         if ((string) self::plain($kind, $end) < $first) {
-            throw new InputViolation(new Violation(['to'], 'range_reversed', 'must not be before the start of the range.', ['from' => $first]));
+            throw new InputViolation(VectorViolations::of(['to'], 'vector_range_reversed.not_before_start_range', ['from' => $first]));
         }
 
         return ['from' => $start, 'to' => $end];
@@ -576,7 +603,7 @@ final readonly class ValueConverter
         $unexpected = array_diff(array_map(strval(...), array_keys($raw)), ['from', 'to']);
 
         if ($unexpected !== []) {
-            throw new InputViolation(new Violation([reset($unexpected)], 'unexpected_field', 'is not an end of a date range; send from and to.'));
+            throw new InputViolation(VectorViolations::of([reset($unexpected)], 'vector_unexpected_field.not_end_date_range'));
         }
     }
 
@@ -619,7 +646,7 @@ final readonly class ValueConverter
     /** @param array<string, mixed> $repeater */
     private static function rowCount(array $repeater): InputViolation
     {
-        return new InputViolation(new Violation([], 'count_out_of_range', "must hold {$repeater['min']} to {$repeater['max']} rows.", ['min' => $repeater['min'], 'max' => $repeater['max']]));
+        return new InputViolation(VectorViolations::of([], 'vector_count_out_of_range.rows', ['min' => $repeater['min'], 'max' => $repeater['max']]));
     }
 
     /**
@@ -632,7 +659,7 @@ final readonly class ValueConverter
     private function row(array $rowFields, int $index, mixed $row): array
     {
         if (!is_array($row) || ($row !== [] && array_is_list($row))) {
-            return [[], [new Violation([$index], 'type_mismatch', 'must be an object of field values.')]];
+            return [[], [VectorViolations::of([$index], 'vector_type_mismatch.object_field_values')]];
         }
 
         $violations = [];
@@ -640,7 +667,7 @@ final readonly class ValueConverter
 
         foreach (array_keys($row) as $key) {
             if (!isset($rowFields[(string) $key])) {
-                $violations[] = new Violation([$index, (string) $key], 'unexpected_field', 'is not a field of this row.');
+                $violations[] = VectorViolations::of([$index, (string) $key], 'vector_unexpected_field.not_field_row');
             }
         }
 
@@ -650,7 +677,7 @@ final readonly class ValueConverter
             $value = array_key_exists($name, $row) ? $row[$name] : $default;
 
             if ($value === null && ($sub['nullable'] ?? true) !== true) {
-                $violations[] = new Violation([$index, $name], 'required', 'is required.');
+                $violations[] = VectorViolations::of([$index, $name], 'vector_required.required');
 
                 continue;
             }
@@ -826,7 +853,7 @@ final readonly class ValueConverter
         $max = $field['props']['maxEntries'] ?? 50;
 
         if (count($raw) > $max) {
-            throw new InputViolation(new Violation([], 'too_many_entries', "may hold at most {$max} entries.", ['max' => $max]));
+            throw new InputViolation(VectorViolations::of([], 'vector_too_many_entries.entries', ['max' => $max]));
         }
 
         $map = [];
@@ -836,11 +863,11 @@ final readonly class ValueConverter
             $key = str_contains((string) $key, "\0") ? '' : trim((string) $key);
 
             if ($key === '' || mb_strlen($key) > KeyValue::KEY_LENGTH) {
-                throw new InputViolation(new Violation([], 'invalid_key', 'has a key that is empty, holds a NUL character or is longer than ' . KeyValue::KEY_LENGTH . ' characters.'));
+                throw new InputViolation(VectorViolations::of([], 'vector_invalid_key.key_value', ['max' => KeyValue::KEY_LENGTH]));
             }
 
             if ($value !== null && !is_scalar($value)) {
-                throw new InputViolation(new Violation([], 'type_mismatch', "has a value under \"{$key}\" that is not text."));
+                throw new InputViolation(VectorViolations::of([], 'vector_type_mismatch.value_not_text', ['key' => (string) $key]));
             }
 
             $map[$key] = match ($value) {
@@ -889,7 +916,7 @@ final readonly class ValueConverter
         try {
             return Date::fromString($raw);
         } catch (\InvalidArgumentException) {
-            throw new InputViolation(new Violation([], 'invalid_date', 'is not a valid date.'));
+            throw new InputViolation(VectorViolations::of([], 'vector_invalid_date.not_valid_date'));
         }
     }
 
@@ -903,7 +930,7 @@ final readonly class ValueConverter
         try {
             return (new DateTimeImmutable($raw, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC'));
         } catch (Throwable) {
-            throw new InputViolation(new Violation([], 'invalid_date', 'is not a valid date.'));
+            throw new InputViolation(VectorViolations::of([], 'vector_invalid_date.not_valid_date'));
         }
     }
 
@@ -931,7 +958,7 @@ final readonly class ValueConverter
     {
         $target = $this->registry->resource($field['relation']['resource']);
         $id = $this->identifier($target->primaryKeyType(), $raw);
-        $notFound = new InputViolation(new Violation([], 'not_found', "names no {$target->slug()} record.", ['id' => $id]));
+        $notFound = new InputViolation(VectorViolations::of([], 'vector_not_found.no_record', ['id' => $id, 'resource' => $target->slug()]));
 
         // a record outside the target's scope() answers as one that does not exist: no oracle across it
         if ($this->reader()->withinScope($target, [$id]) === []) {
@@ -962,7 +989,7 @@ final readonly class ValueConverter
 
         // at most the target's bulk limit, refused before any of them is read
         if (count($raw) > $target->bulkLimit()) {
-            throw new InputViolation(new Violation([], 'too_many_entries', "may hold at most {$target->bulkLimit()} entries.", ['max' => $target->bulkLimit()]));
+            throw new InputViolation(VectorViolations::of([], 'vector_too_many_entries.entries', ['max' => $target->bulkLimit()]));
         }
 
         $ids = [];
@@ -977,7 +1004,7 @@ final readonly class ValueConverter
             : [];
 
         if (count($found) !== count($ids)) {
-            throw new InputViolation(new Violation([], 'not_found', "names a {$target->slug()} record that does not exist."));
+            throw new InputViolation(VectorViolations::of([], 'vector_not_found.record', ['resource' => $target->slug()]));
         }
 
         return $found;
@@ -991,8 +1018,14 @@ final readonly class ValueConverter
         return $reader instanceof ResourceService ? $reader : throw new \LogicException('ResourceService did not resolve.');
     }
 
+    /**
+     * `type_mismatch`: "must be {$expected}.", translated where `$expected`
+     * is one of the phrases Vector itself names; any other stays English.
+     */
     public static function mismatch(string $expected): InputViolation
     {
-        return new InputViolation(new Violation([], 'type_mismatch', "must be {$expected}."));
+        $kind = self::EXPECTED[$expected] ?? null;
+
+        return new InputViolation($kind === null ? new Violation([], 'type_mismatch', "must be {$expected}.") : VectorViolations::of([], "vector_type_mismatch.{$kind}"));
     }
 }

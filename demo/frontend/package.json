@@ -11,11 +11,11 @@
         "postinstall": "nuxt prepare"
     },
     "dependencies": {
-        "@kinetis/vector-ui": "1.0.1",
+        "@kinetis/vector-ui": "1.0.2",
         "@mdi/font": "^7.4.47",
-        "nuxt": "^4.7.0",
-        "vue": "^3.5.46",
-        "vuetify": "^4.3.5",
+        "nuxt": "^4.7.1",
+        "vue": "^3.5.47",
+        "vuetify": "^4.3.6",
         "vuetify-nuxt-module": "^1.0.0-rc.7"
     },
     "devDependencies": {

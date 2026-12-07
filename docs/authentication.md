@@ -17,6 +17,12 @@ authentication middleware joins it and registers a
 | Identity the access policy refuses | `403`, `This account has no access to the admin.` |
 | Admitted | The route runs, under the resource policies |
 
+Just outside it, at priority 1 in `vector` and `vector-shell`,
+`VectorLocaleMiddleware` chooses the request's language with
+`kinetis/i18n` ({doc}`languages`), reading the user your middleware
+registered. Join both groups above 1 (the examples use 50), so your
+middleware runs first; the `403` above is in the user's language.
+
 ```php
 #[AsMiddlewareGroup('vector', priority: 50)]
 #[AsMiddlewareGroup('vector-shell', priority: 50)] // hosted mode's shell page

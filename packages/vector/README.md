@@ -120,9 +120,10 @@ vendor/bin/kinetis migrate
 vendor/bin/kinetis vector:install-ui    # the hosted admin UI, then restart the workers
 ```
 
-Requires PHP 8.4 or 8.5 with `ext-zlib` and `ext-openssl`, and
-[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.34.0
-or later.
+Requires PHP 8.4 or 8.5 with `ext-intl`, `ext-zlib` and `ext-openssl`,
+[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.36.0
+or later, and [`kinetis/i18n`](https://github.com/kinetis-dev/i18n) 1.1
+or later, which translates the admin's labels and messages.
 `vector:install-ui` downloads the `@kinetis/vector-ui` release this
 package pins (`resources/ui.json`) from the npm registry and checks it
 against the registry's sha512 integrity; `--from=<tgz>

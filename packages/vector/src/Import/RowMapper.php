@@ -9,6 +9,7 @@ use Kinetis\Validation\Violation;
 use Kinetis\Vector\Database\JsonDepth;
 use Kinetis\Vector\Registry\ResourceCompiler;
 use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Write\InputViolation;
 use Kinetis\Vector\Write\ValueConverter;
 
@@ -49,7 +50,7 @@ final readonly class RowMapper
         $used = [];
 
         if (!in_array($mode, self::MODES, true)) {
-            throw ValidationException::fromViolations([new Violation(['mode'], 'invalid_choice', 'must be create, update or upsert.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['mode'], 'vector_invalid_choice.create_update_upsert')]);
         }
 
         $key = $key === '' ? null : $key;
@@ -59,7 +60,6 @@ final readonly class RowMapper
             'update' => ['update'],
             default => ['create', 'update'],
         };
-        $on = $mode === 'upsert' ? 'create or update' : $mode;
 
         foreach ($mapping as $header => $field) {
             if (!is_string($field) || $field === '') {
@@ -71,13 +71,13 @@ final readonly class RowMapper
                 && !in_array($compiled['type'], ['id', 'hasOne', 'hasMany', 'computed'], true) && !ResourceCompiler::isChildRepeater($compiled);
 
             if (!$writable && !($field === $key && $mode !== 'create')) {
-                $violations[] = new Violation(['mapping', (string) $header], 'invalid_choice', "\"{$field}\" is not a field this resource accepts on {$on}.");
+                $violations[] = VectorViolations::of(['mapping', (string) $header], 'vector_invalid_choice.mapping_not_accepted', ['field' => $field, 'mode' => $mode]);
 
                 continue;
             }
 
             if (isset($used[$field])) {
-                $violations[] = new Violation(['mapping', (string) $header], 'duplicate', "\"{$field}\" is mapped twice.");
+                $violations[] = VectorViolations::of(['mapping', (string) $header], 'vector_duplicate.mapped_twice', ['field' => $field]);
 
                 continue;
             }
@@ -103,17 +103,17 @@ final readonly class RowMapper
     private static function keyViolations(ResourceDescriptor $resource, array $mapping, string $mode, ?string $key): array
     {
         if ($mode === 'create') {
-            return $key === null ? [] : [new Violation(['key'], 'unexpected_field', 'matches rows to records, which a create-only import does not do.')];
+            return $key === null ? [] : [VectorViolations::of(['key'], 'vector_unexpected_field.matches_rows_records_which')];
         }
 
         $keyField = $key === null ? null : $resource->field($key);
 
         if ($keyField === null || ($key !== $resource->primaryKeyField() && ($keyField['unique'] ?? false) !== true)) {
-            return [new Violation(['key'], 'invalid_choice', 'must be the resource\'s key or a unique field: ' . implode(', ', self::keys($resource)) . '.')];
+            return [VectorViolations::of(['key'], 'vector_invalid_choice.import_key', ['keys' => self::keys($resource)])];
         }
 
         if (!in_array($key, $mapping, true)) {
-            return [new Violation(['key'], 'invalid_choice', "\"{$key}\" must be mapped to a column.")];
+            return [VectorViolations::of(['key'], 'vector_invalid_choice.key_not_mapped', ['key' => $key])];
         }
 
         return [];

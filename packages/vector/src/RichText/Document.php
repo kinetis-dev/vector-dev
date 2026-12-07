@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kinetis\Vector\RichText;
 
 use Kinetis\Validation\Violation;
+use Kinetis\Vector\Translation\VectorViolations;
 use Tiptap\Editor;
 
 /**
@@ -85,18 +86,18 @@ final readonly class Document
     public function validate(string $json, array $features, int $maxBytes = self::MAX_BYTES, ?\Closure $imageAllowed = null): array
     {
         if (strlen($json) > $maxBytes) {
-            return [new Violation([], 'too_large', 'is larger than ' . intdiv($maxBytes, 1024) . ' KiB.')];
+            return [VectorViolations::of([], 'vector_too_large.kib', ['max' => intdiv($maxBytes, 1024)])];
         }
 
         try {
             // the byte and node limits bound the work; depth is reported by the walk, by node
             $doc = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            return [new Violation([], 'invalid_document', 'is not a document: it is not valid JSON, or it nests too deeply.')];
+            return [VectorViolations::of([], 'vector_invalid_document.not_document_not_valid')];
         }
 
         if (!is_array($doc) || ($doc['type'] ?? null) !== 'doc' || !is_array($doc['content'] ?? null)) {
-            return [new Violation([], 'invalid_document', 'is not a document: its root must be {"type": "doc", "content": [...]}.')];
+            return [VectorViolations::of([], 'vector_invalid_document.not_document_root_type')];
         }
 
         [$nodes, $marks] = $this->schema($features);
@@ -115,7 +116,7 @@ final readonly class Document
         $this->walk($doc, [], 0, $nodes, $marks, $imageAllowed, $violations, $count);
 
         if ($count > self::MAX_NODES) {
-            return [new Violation([], 'too_large', 'holds more than ' . self::MAX_NODES . ' nodes.')];
+            return [VectorViolations::of([], 'vector_too_large.nodes', ['max' => self::MAX_NODES])];
         }
 
         return $violations;
@@ -138,7 +139,7 @@ final readonly class Document
         }
 
         if ($depth > self::MAX_DEPTH) {
-            $violations[] = new Violation($path, 'too_deep', 'nests deeper than ' . self::MAX_DEPTH . ' levels.');
+            $violations[] = VectorViolations::of($path, 'vector_too_deep.levels', ['max' => self::MAX_DEPTH]);
 
             return;
         }
@@ -146,17 +147,17 @@ final readonly class Document
         $type = $node['type'] ?? null;
 
         if (!is_string($type) || !array_key_exists($type, $nodes)) {
-            $violations[] = new Violation([...$path, 'type'], 'not_allowed', self::notAllowed($type));
+            $violations[] = self::notAllowed([...$path, 'type'], $type);
 
             return;
         }
 
         if (($extra = array_diff(array_keys($node), ['type', 'attrs', 'content', 'marks', 'text'])) !== []) {
-            $violations[] = new Violation($path, 'invalid_node', 'carries ' . implode(', ', $extra) . ', which a node does not have.');
+            $violations[] = VectorViolations::of($path, 'vector_invalid_node.extra_keys', ['keys' => array_values($extra)]);
         }
 
         if ($type === 'text' && (!is_string($node['text'] ?? null) || $node['text'] === '')) {
-            $violations[] = new Violation([...$path, 'text'], 'invalid_node', 'must be non-empty text.');
+            $violations[] = VectorViolations::of([...$path, 'text'], 'vector_invalid_node.non_empty_text');
         }
 
         $this->checkAttrs($node['attrs'] ?? null, $nodes[$type], $type, [...$path, 'attrs'], $violations, $imageAllowed);
@@ -182,7 +183,7 @@ final readonly class Document
             $markType = is_array($mark) ? ($mark['type'] ?? null) : null;
 
             if (!is_string($markType) || !array_key_exists($markType, $marks)) {
-                $violations[] = new Violation([...$path, 'marks', $i, 'type'], 'not_allowed', self::notAllowed($markType));
+                $violations[] = self::notAllowed([...$path, 'marks', $i, 'type'], $markType);
 
                 continue;
             }
@@ -191,7 +192,7 @@ final readonly class Document
         }
 
         if (isset($node['marks']) && self::listOf($node['marks']) === null) {
-            $violations[] = new Violation([...$path, 'marks'], 'invalid_node', 'must be a list.');
+            $violations[] = VectorViolations::of([...$path, 'marks'], 'vector_invalid_node.list');
         }
     }
 
@@ -209,7 +210,7 @@ final readonly class Document
         $children = self::listOf($content);
 
         if ($children === null) {
-            $violations[] = new Violation([...$path, 'content'], 'invalid_node', 'must be a list of nodes.');
+            $violations[] = VectorViolations::of([...$path, 'content'], 'vector_invalid_node.list_nodes');
 
             return;
         }
@@ -217,14 +218,15 @@ final readonly class Document
         foreach ($children as $i => $child) {
             is_array($child)
                 ? $this->walk($child, [...$path, 'content', $i], $depth + 1, $nodes, $marks, $imageAllowed, $violations, $count)
-                : $violations[] = new Violation([...$path, 'content', $i], 'invalid_node', 'must be a node.');
+                : $violations[] = VectorViolations::of([...$path, 'content', $i], 'vector_invalid_node.node');
         }
     }
 
     /** Why a node or mark type is refused: one this field does not allow, or none at all. */
-    private static function notAllowed(mixed $type): string
+    /** @param list<string|int> $path */
+    private static function notAllowed(array $path, mixed $type): Violation
     {
-        return is_string($type) ? "is \"{$type}\", which this field does not allow." : 'is missing.';
+        return is_string($type) ? VectorViolations::of($path, 'vector_not_allowed.type', ['type' => $type]) : VectorViolations::of($path, 'vector_not_allowed.missing');
     }
 
     /** Whether $json is a document holding no text, image or other content. */
@@ -459,7 +461,7 @@ final readonly class Document
         }
 
         if (!is_array($attrs) || ($attrs !== [] && array_is_list($attrs))) {
-            $violations[] = new Violation($path, 'invalid_node', 'must be an object.');
+            $violations[] = VectorViolations::of($path, 'vector_invalid_node.object');
 
             return;
         }
@@ -468,7 +470,7 @@ final readonly class Document
             $name = (string) $name;
 
             if (!in_array($name, $allowed, true)) {
-                $violations[] = new Violation([...$path, $name], 'not_allowed', "is not an attribute of {$type}.");
+                $violations[] = VectorViolations::of([...$path, $name], 'vector_not_allowed.attribute', ['type' => $type]);
 
                 continue;
             }

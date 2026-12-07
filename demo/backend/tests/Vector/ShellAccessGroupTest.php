@@ -21,6 +21,7 @@ use Kinetis\Http\Routing\Router;
 use Kinetis\Testing\TestClient;
 use Kinetis\Vector\Auth\VectorShellAccessMiddleware;
 use Kinetis\Vector\Http\ShellController;
+use Kinetis\Vector\Translation\VectorLocaleMiddleware;
 use Kinetis\Vector\Ui\VectorUi;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -49,9 +50,9 @@ final class ShellAccessGroupTest extends TestCase
         self::assertSame(0, $attributes[0]->priority);
 
         self::assertSame(
-            [VectorSessionMiddleware::class, VectorAuthMiddleware::class, VectorShellAccessMiddleware::class],
+            [VectorSessionMiddleware::class, VectorAuthMiddleware::class, VectorLocaleMiddleware::class, VectorShellAccessMiddleware::class],
             self::discoveredGroups()['vector-shell'] ?? [],
-            "the application's members run first; Vector's guard last",
+            "the application's members run first, then Vector's locale, then its guard last",
         );
     }
 
@@ -88,7 +89,10 @@ final class ShellAccessGroupTest extends TestCase
         $router = new Router();
         $router->register(ShellProbe::class);
         $groups = self::vectorGroups();
-        $groups['vector-shell'] = [...$outer, ...$groups['vector-shell']];
+        // the guard is what these probes exercise on a bare application scope; the locale middleware needs the
+        // booted application's kinetis/i18n and Vector's stores, and TranslationTest drives it through the real one
+        $shell = array_values(array_diff($groups['vector-shell'], [VectorLocaleMiddleware::class]));
+        $groups['vector-shell'] = [...$outer, ...$shell];
 
         return new TestClient(new Kernel(self::app(), $router, middlewareGroups: $groups));
     }

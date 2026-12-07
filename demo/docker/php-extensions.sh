@@ -11,9 +11,12 @@ set -eu
 # ext-uv below; libevent backs ext-event; libzip backs ext-zip, which
 # openspout/openspout writes XLSX exports through; icu-libs backs
 # ext-intl, whose Unicode collation the test suite holds Vector's
-# language list to. su-exec drops from root to www-data after the
+# language list to. icu-libs alone carries English data only, so every
+# other locale's plural rules, number and date formats fell back to
+# English; icu-data-full adds the data of every locale kinetis/i18n
+# formats messages in. su-exec drops from root to www-data after the
 # entrypoint's setup.
-apk add --no-cache unzip su-exec libpq libuv libevent libzip icu-libs
+apk add --no-cache unzip su-exec libpq libuv libevent libzip icu-libs icu-data-full
 
 # pdo_mysql and pdo_pgsql serve PHP-FPM, the CLI and migrations; mysqli,
 # and pgsql with sockets, are the non-blocking native drivers

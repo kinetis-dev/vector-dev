@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-06
+
+### Changed
+
+- The demo's label translations are the project's
+  `lang/{locale}/vector.php`, read by `kinetis/i18n`, which comes with
+  `kinetis/vector`. The admin's messages arrive in the user's language,
+  and a user who has not chosen one gets their browser's.
+
+### Removed
+
+- The `translations/{locale}.php` files and `VECTOR_TRANSLATIONS_DIR` in
+  `.env.example`: `kinetis/vector` no longer reads them. The labels
+  they translated are in `lang/{locale}/vector.php`.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

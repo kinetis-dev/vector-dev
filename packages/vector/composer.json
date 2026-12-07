@@ -25,18 +25,20 @@
     "require": {
         "php": ">=8.4 <8.6",
         "composer-runtime-api": "^2.0",
+        "ext-intl": "*",
         "ext-openssl": "*",
         "ext-zlib": "*",
-        "kinetis/authorization": "^1.0.10",
-        "kinetis/database-bridge": "^1.5.0",
-        "kinetis/framework": "^1.34.0",
-        "kinetis/mcp": "^1.10.2",
-        "kinetis/mcp-protocol": "^1.1.5",
-        "kinetis/migrations": "^1.5.2",
-        "kinetis/orm": "^1.17.1",
-        "kinetis/persistence": "^1.6.0",
-        "kinetis/query-builder": "^1.8.8",
-        "kinetis/queue": "^1.10.4",
+        "kinetis/authorization": "^1.0.11",
+        "kinetis/database-bridge": "^1.5.1",
+        "kinetis/framework": "^1.36.0",
+        "kinetis/i18n": "^1.1",
+        "kinetis/mcp": "^1.10.3",
+        "kinetis/mcp-protocol": "^1.1.6",
+        "kinetis/migrations": "^1.5.3",
+        "kinetis/orm": "^1.18.0",
+        "kinetis/persistence": "^1.7.0",
+        "kinetis/query-builder": "^1.8.9",
+        "kinetis/queue": "^1.10.5",
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0.2",
         "psr/http-server-middleware": "^1.0.2",
@@ -47,7 +49,7 @@
         "kinetis/storage": "Uploads for file and image fields (FILESYSTEM_DRIVER, or VECTOR_STORAGE_CONNECTION)",
         "openspout/openspout": "XLSX exports (MIT; needs ext-zip), written in the queue worker",
         "league/flysystem": "The filesystem contract those uploads are written through; kinetis/storage brings it",
-        "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.2.2)"
+        "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.2.3)"
     },
     "autoload": {
         "psr-4": {
@@ -58,7 +60,8 @@
         "kinetis": {
             "scan": "Kinetis\\Vector\\",
             "discovery": "Kinetis\\Vector\\Registry\\VectorRegistry",
-            "bootstrap": "Kinetis\\Vector\\PackageBootstrap"
+            "bootstrap": "Kinetis\\Vector\\PackageBootstrap",
+            "lang": "lang"
         }
     },
     "minimum-stability": "stable",

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Kinetis\Validation\Exception\ValidationException;
 use Kinetis\Validation\Violation;
+use Kinetis\Vector\Translation\VectorViolations;
 
 /**
  * What one page of the audit browser asks for, read from a query string
@@ -73,7 +74,7 @@ final readonly class AuditFilter
         $record = $read('record', self::text(...));
 
         if ($record !== null && count($resources) !== 1) {
-            $violations[] = new Violation(['record'], 'requires_one_resource', 'record needs exactly one resource.');
+            $violations[] = VectorViolations::of(['record'], 'vector_requires_one_resource.record_needs_exactly_one');
         }
 
         $from = $read('from', static fn (mixed $v): string => self::instant($v, false));

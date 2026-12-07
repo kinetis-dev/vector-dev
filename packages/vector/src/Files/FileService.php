@@ -9,11 +9,11 @@ use Kinetis\Authorization\Gate;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Http\Responses\FileResponse;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Translation\VectorViolations;
 use League\Flysystem\Config as FlysystemConfig;
 use League\Flysystem\Visibility;
 use Psr\Http\Message\ResponseInterface;
@@ -54,7 +54,7 @@ final readonly class FileService
         $this->authorizeUpload($resource, $fieldName, $recordId);
 
         if ($file->getError() !== UPLOAD_ERR_OK) {
-            throw self::refused('did not arrive whole; upload it again.');
+            throw self::refused('vector_invalid_file.partial');
         }
 
         $contents = (string) $file->getStream();
@@ -62,7 +62,7 @@ final readonly class FileService
         $props = $field['props'];
 
         if (strlen($contents) > $props['maxBytes']) {
-            throw self::refused('is larger than ' . self::megabytes($props['maxBytes']) . '.');
+            throw self::refused('vector_invalid_file.too_large', ['size' => self::megabytes($props['maxBytes'])]);
         }
 
         $type = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
@@ -70,7 +70,7 @@ final readonly class FileService
         $extension = $props['accept'][$type] ?? ($type === 'text/plain' ? ($props['accept']['text/csv'] ?? null) : null);
 
         if ($extension === null) {
-            throw self::refused('must be ' . implode(', ', array_values(array_unique($props['accept']))) . '.');
+            throw self::refused('vector_invalid_file.media_type', ['accept' => array_values(array_unique($props['accept']))]);
         }
 
         $key = sprintf('vector/%s/%s/%s.%s', $resource->slug(), $fieldName, bin2hex(random_bytes(16)), $extension);
@@ -230,19 +230,20 @@ final readonly class FileService
         $field = $resource->field($fieldName);
 
         if ($field === null || !in_array($field['type'], ['file', 'image'], true)) {
-            throw ValidationException::fromViolations([new Violation(['field'], 'unexpected_field', "is not a file or image field of {$resource->slug()}.")]);
+            throw ValidationException::fromViolations([VectorViolations::of(['field'], 'vector_unexpected_field.not_file_field', ['resource' => $resource->slug()])]);
         }
 
         if ($forWrite && self::writers($resource, $fieldName) === []) {
-            throw ValidationException::fromViolations([new Violation(['field'], 'read_only', 'is not edited here.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['field'], 'vector_read_only.not_edited_here')]);
         }
 
         return $field;
     }
 
-    private static function refused(string $message): ValidationException
+    /** @param array<string, scalar|list<scalar>> $parameters */
+    private static function refused(string $key, array $parameters = []): ValidationException
     {
-        return ValidationException::fromViolations([new Violation(['file'], 'invalid_file', $message)]);
+        return ValidationException::fromViolations([VectorViolations::of(['file'], $key, $parameters)]);
     }
 
     private static function megabytes(int $bytes): string

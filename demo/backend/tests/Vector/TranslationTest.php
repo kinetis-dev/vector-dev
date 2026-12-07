@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
+use Kinetis\I18n\Locale;
+use Kinetis\I18n\MessageCatalogues;
+use Kinetis\I18n\Translator;
 use Kinetis\Vector\Registry\VectorRegistry;
 use Kinetis\Vector\Translation\Labels;
 use Kinetis\Vector\Translation\Locales;
-use Kinetis\Vector\Translation\MessagesTranslator;
+use Psr\Log\NullLogger;
 
 /**
  * Labels in the user's language: translated at response time for the
- * language the user chose (while the administrator has it switched on)
- * else the administrator's default; the browser's languages play no part.
+ * language the user chose (while the administrator has it switched on),
+ * else the browser's Accept-Language choice among the languages on
+ * offer, else the administrator's default.
  * The compiled registry stays in the labels' own words. Languages are set
  * on a viewer of the tests' own (headersIn()), never on the seeded admin.
  */
@@ -52,30 +56,58 @@ final class TranslationTest extends VectorTestCase
         self::assertNotSame('', Locales::describe('sw')['name']);
     }
 
-    public function testWithoutAChoiceTheDefaultAppliesWhateverTheBrowserAsksFor(): void
+    public function testTheUsersChoiceThenTheBrowserThenTheDefault(): void
     {
         $viewer = $this->headersIn(null);
 
         $german = $this->client->get('/vector/schema', headers: [...$viewer, 'Accept-Language' => 'de-CH, de;q=0.9'])->assertOk();
-        self::assertSame('en', $german->json()['i18n']['locale'], 'the browser asks for German; the administrator\'s default is English');
-        self::assertSame('Products', $german->json()['resources']['products']['label']);
+        self::assertSame('de', $german->json()['i18n']['locale'], 'no choice of their own: the browser asks for German');
+        self::assertSame('Produkte', $german->json()['resources']['products']['label']);
 
-        // the ETag covers the language
-        $french = $this->client->get('/vector/schema', headers: $this->headersIn('fr'))->assertOk();
+        $unknown = $this->client->get('/vector/schema', headers: [...$viewer, 'Accept-Language' => 'sv-SE, sv;q=0.9'])->assertOk()->json();
+        self::assertSame('en', $unknown['i18n']['locale'], 'Swedish is not on offer: the administrator\'s default');
+        self::assertSame('en', $this->schema($viewer)['i18n']['locale'], 'no header: the administrator\'s default');
+
+        // the user's own choice wins over the browser's; the ETag covers the language
+        $french = $this->client->get('/vector/schema', headers: [...$this->headersIn('fr'), 'Accept-Language' => 'de'])->assertOk();
         self::assertSame('fr', $french->json()['i18n']['locale']);
+        self::assertSame('Produits', $french->json()['resources']['products']['label']);
         self::assertNotSame($german->getHeaderLine('ETag'), $french->getHeaderLine('ETag'));
     }
 
-    public function testALanguageSwitchedOffGivesWayToTheDefaultNotTheBrowsersNextOne(): void
+    public function testNoLanguageCarriesOverToTheNextRequest(): void
     {
-        // English, the browser's first language, then Dutch: switching English off must not land on Dutch
+        $viewer = $this->headersIn(null);
+        $admin = $this->realAdminHeaders();
+
+        // one worker answers them in turn: each request starts over from its own user and header
+        self::assertSame('ja', $this->schema([...$viewer, 'Accept-Language' => 'ja'])['i18n']['locale']);
+        self::assertSame('en', $this->schema($viewer)['i18n']['locale']);
+        self::assertSame('Products', $this->schema($admin)['resources']['products']['label']);
+        $this->client->put('/vector/preferences', body: ['locale' => 'uk'], headers: $viewer)->assertOk();
+        self::assertSame('uk', $this->schema($viewer)['i18n']['locale']);
+        self::assertSame('en', $this->schema($admin)['i18n']['locale'], 'another user is not answered in the previous one\'s language');
+
+        // a violation follows the language of its own request, not the previous one's
+        $ukrainian = $this->client->put('/vector/preferences', body: ['locale' => 'xx'], headers: $viewer)->assertStatus(422)->json();
+        self::assertSame('invalid_choice', $ukrainian['errors'][0]['code'], 'the code clients switch on stays');
+        self::assertNotSame('is not a language on offer.', $ukrainian['errors'][0]['message']);
+        $english = $this->client->put('/vector/preferences', body: ['locale' => 'xx'], headers: $admin)->assertStatus(422)->json();
+        self::assertSame('is not a language on offer.', $english['errors'][0]['message']);
+    }
+
+    public function testALanguageSwitchedOffGivesWayToTheBrowsersNextOneThenTheDefault(): void
+    {
+        // English, the browser's first language, then Dutch: with English off, Dutch is the browser's next choice
         $viewer = $this->headersIn('en');
         $this->client->put('/vector/settings/languages', body: ['en' => false, 'default' => 'he'], headers: $this->realAdminHeaders())->assertOk();
 
         try {
             $schema = $this->client->get('/vector/schema', headers: [...$viewer, 'Accept-Language' => 'en-US, en;q=0.9, nl;q=0.8'])->assertOk()->json();
-            self::assertSame('he', $schema['i18n']['locale'], 'their choice is off: the administrator\'s default');
+            self::assertSame('nl', $schema['i18n']['locale'], 'their choice is off: the browser\'s next language on offer');
             self::assertNotContains('en', array_column($schema['i18n']['locales'], 'code'));
+            $schema = $this->client->get('/vector/schema', headers: [...$viewer, 'Accept-Language' => 'en-US, en;q=0.9'])->assertOk()->json();
+            self::assertSame('he', $schema['i18n']['locale'], 'nor the browser\'s: the administrator\'s default');
 
             // and a language switched off cannot be chosen again
             $this->client->put('/vector/preferences', body: ['locale' => 'en'], headers: $viewer)->assertValidationError('locale');
@@ -144,7 +176,8 @@ final class TranslationTest extends VectorTestCase
 
     public function testAMissingTranslationKeepsTheDeclaredText(): void
     {
-        $labels = new Labels(new MessagesTranslator(['de' => ['Products' => 'Produkte']]));
+        $catalogues = MessageCatalogues::fromArray(['package' => [], 'installed' => [], 'project' => ['de' => ['vector' => ['Products' => 'Produkte']]]]);
+        $labels = new Labels(new Translator($catalogues, new Locale('en'), new NullLogger(), false));
 
         $translated = $labels->document(['label' => 'Products', 'help' => 'Untranslated help', 'values' => ['label' => 'Products'], 'ranges' => ['7d' => 'Products']], 'de-AT');
 

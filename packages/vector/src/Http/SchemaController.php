@@ -16,6 +16,7 @@ use Kinetis\Vector\Settings\SettingsGroup;
 use Kinetis\Vector\Store\PreferenceStore;
 use Kinetis\Vector\Store\NotificationStore;
 use Kinetis\Vector\Store\SettingsStore;
+use Kinetis\I18n\CurrentLocale;
 use Kinetis\Vector\Translation\Labels;
 use Kinetis\Vector\Translation\LocaleResolver;
 use Kinetis\Vector\Auth\ImpersonatedUserInterface;
@@ -48,6 +49,7 @@ final readonly class SchemaController
         private NotificationStore $notifications,
         private \Kinetis\Vector\VectorDefaults $defaults,
         private LocaleResolver $locales,
+        private CurrentLocale $locale,
         private Labels $labels,
         private VisibleResources $visible,
         private VectorUi $ui,
@@ -114,7 +116,7 @@ final readonly class SchemaController
             ],
             'branding' => isset($registry->settings()['branding']) ? $this->settings->values($registry->settingsGroup('branding')) : null,
             // the language this answer is in, and the ones this user may switch to
-            'i18n' => $i18n = $this->locales->resolve((string) $this->user->id()),
+            'i18n' => $i18n = ['locale' => $this->locale->locale->tag, 'locales' => $this->locales->offered()],
             // a money value is in its currency's minor units: these codes are not hundredths
             'minorUnits' => \Kinetis\Vector\Fields\Currency::MINOR_UNITS,
             // the @kinetis/vector-ui release this kinetis/vector pins: the dashboard warns when it runs another
@@ -134,7 +136,7 @@ final readonly class SchemaController
             throw new \Kinetis\Vector\Exception\ForbiddenOperationException('This account may not view this resource.');
         }
 
-        $locale = $this->locales->resolve((string) $this->user->id())['locale'];
+        $locale = $this->locale->locale->tag;
 
         return $this->cached($request, $this->labels->document($this->visible->overlay($descriptor, $permissions), $locale), $locale);
     }

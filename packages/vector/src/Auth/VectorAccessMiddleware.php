@@ -8,6 +8,8 @@ use Kinetis\Container\RequestScope;
 use Kinetis\Http\Attributes\AsMiddlewareGroup;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Http\Responses\ErrorResponse;
+use Kinetis\I18n\CurrentLocale;
+use Kinetis\Vector\Translation\VectorErrors;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -48,10 +50,18 @@ final readonly class VectorAccessMiddleware implements MiddlewareInterface
         }
 
         if (!$this->access->canAccessVector($user) && !self::isStoppingImpersonation($request, $user)) {
-            return ErrorResponse::create(403, 'This account has no access to the admin.');
+            return ErrorResponse::create(403, $this->noAccess());
         }
 
         return $handler->handle($request);
+    }
+
+    /** The refusal in the request's language, which VectorLocaleMiddleware chose before this runs. */
+    private function noAccess(): string
+    {
+        $locale = $this->scope->isRegistered(CurrentLocale::class) ? $this->scope->get(CurrentLocale::class) : null;
+
+        return ($locale instanceof CurrentLocale ? $locale->tOrNull('error.no_admin_access', [], VectorErrors::DOMAIN) : null) ?? 'This account has no access to the admin.';
     }
 
     private static function noStore(ResponseInterface $response): ResponseInterface

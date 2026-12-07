@@ -10,8 +10,8 @@ use Kinetis\Http\Attributes\Put;
 use Kinetis\Http\Attributes\RoutePrefix;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Store\PreferenceStore;
+use Kinetis\Vector\Translation\VectorViolations;
 use Psr\Http\Message\ServerRequestInterface;
 
 /** Per-user UI preferences: column state per resource, density, theme. */
@@ -45,23 +45,23 @@ final readonly class PreferencesController
         try {
             $body = trim($raw) === '' ? [] : json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         if (!is_array($body) || array_is_list($body) && $body !== []) {
-            throw ValidationException::fromViolations([new Violation([], 'type_mismatch', 'The request body must be an object of preference keys.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_type_mismatch.request_body_object_preference')]);
         }
 
         $violations = [];
 
         foreach ($body as $key => $value) {
             if (!is_string($key) || preg_match('/^[a-z0-9][a-z0-9.\-_]{0,79}$/iD', $key) !== 1) {
-                $violations[] = new Violation([(string) $key], 'invalid_key', 'is not a preference key.');
+                $violations[] = VectorViolations::of([(string) $key], 'vector_invalid_key.not_preference_key');
             } elseif (strlen(json_encode($value, JSON_THROW_ON_ERROR)) > PreferenceStore::MAX_VALUE_BYTES) {
-                $violations[] = new Violation([$key], 'too_large', 'must be at most 16 KiB.');
+                $violations[] = VectorViolations::of([$key], 'vector_too_large.most_16_kib');
             } elseif ($key === 'locale' && $value !== null && (!is_string($value) || \Kinetis\Vector\Translation\Locales::match($value, $this->locales->languages()) === null)) {
                 // only a language the administrator has switched on: one switched off is not chosen, not even through the API
-                $violations[] = new Violation([$key], 'invalid_choice', 'is not a language on offer.', ['choices' => $this->locales->languages()]);
+                $violations[] = VectorViolations::of([$key], 'vector_invalid_choice.not_language_on_offer', ['choices' => $this->locales->languages()]);
             }
         }
 

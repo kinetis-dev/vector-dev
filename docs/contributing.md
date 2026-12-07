@@ -45,7 +45,7 @@ demo/backend/               the demo application: composer.json requires the exa
   migrations/support/       the support desk, on the connection support
   bootstrap.php             JWT keys, CORS for the standalone UI, the Vector bindings
   public/vector-extensions/ the demo's runtime UI extensions
-  translations/             the demo's labels
+  lang/                     the demo's labels, kinetis/i18n catalogues
   tests/                    PHPUnit (App\Tests\)
 demo/frontend/              the demo Nuxt app: extends @kinetis/vector-ui
 demo/e2e/                   the end-to-end suite: Playwright, both admin modes
@@ -71,7 +71,7 @@ where the monorepo needs them to:
 - `backend/composer.monorepo.json`, which the overlay selects with
   `COMPOSER`, is the same file with `path` repositories for the two
   packages, each required as `dev-main as X.Y.0` at its manifest's minor
-  version (`kinetis/vector-ai` requires `kinetis/vector` `^1.0`, which
+  version (`kinetis/vector-ai` requires `kinetis/vector` `^1.2`, which
   the alias satisfies), and the scripts that cover the packages too
   (`phpstan.monorepo.neon`, `psalm.monorepo.xml`, `infection:vector`,
   `infection:queues`). Its lock is `composer.monorepo.lock`.

@@ -8,6 +8,7 @@ use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Validation\Constraints\GreaterThanOrEqual;
 use Kinetis\Validation\Constraints\LessThanOrEqual;
 use Kinetis\Validation\Violation;
+use Kinetis\VectorAi\Translation\AiMessages;
 use Kinetis\Vector\Attributes\Settings;
 use Kinetis\Vector\Fields\Boolean;
 use Kinetis\Vector\Fields\Number;
@@ -145,13 +146,13 @@ final class AiSettings extends SettingsGroup
         if ($provider === null) {
             $known = array_keys($this->config->providers);
 
-            return new Violation([$providerField], 'unknown_provider', $known === []
-                ? 'No AI provider is configured; the operator lists them in VECTOR_AI_PROVIDERS.'
-                : "is not a configured provider: " . implode(', ', $known) . '.');
+            return $known === []
+                ? AiMessages::violation([$providerField], 'vector_ai_unknown_provider.none')
+                : AiMessages::violation([$providerField], 'vector_ai_unknown_provider.known', ['known' => $known]);
         }
 
         if ($model !== '' && !$provider->allows($model)) {
-            return new Violation([$modelField], 'model_not_allowed', "is not a model {$name} allows: " . implode(', ', $provider->models) . '.');
+            return AiMessages::violation([$modelField], 'vector_ai_model_not_allowed.models', ['provider' => $name, 'models' => $provider->models]);
         }
 
         return null;

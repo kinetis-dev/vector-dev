@@ -37,11 +37,14 @@ and is remembered as your preference, on every device you sign in from.
 :class: only-dark
 ```
 
-Until you choose, the admin is in the default language the administrator
-set; your browser's language plays no part.
+Until you choose, the admin is in your browser's language when it is one
+on offer (its `Accept-Language`, read by `kinetis/i18n`), else in the
+default language the administrator set. Your own choice always wins.
 
 Every list of languages (the menu, the switches, the default's options)
-follows `Kinetis\Vector\Translation\Locales::SHIPPED`.
+follows `Kinetis\Vector\Translation\Locales::SHIPPED`. `APP_LOCALE`
+and `APP_LOCALES`, `kinetis/i18n`'s own settings, do not change which
+languages the admin offers: they govern your application's routes.
 
 ## Which languages are offered
 
@@ -53,20 +56,23 @@ refuses to save otherwise. The language menu follows as soon as the
 settings are saved.
 
 A language switched off cannot be chosen, not even through the API. A
-user who had chosen it sees the admin in the default language from their
-next page on (at once, for the administrator who saves the change) and
-if it is switched on again, their choice returns.
+user who had chosen it sees the admin in their browser's next language
+on offer, else the default language, from their next page on (at once,
+for the administrator who saves the change), and if it is switched on
+again, their choice returns.
 
 ## Translating your labels
 
-Every label you declare is looked up as a translation key, in the
+Vector translates with [`kinetis/i18n`](https://kinetis.dev/docs/i18n.html),
+the official Kinetis translation package, which it requires. Every
+label you declare is looked up as a key of the `vector` domain, in the
 language being shown; a label without a translation is shown as you
-wrote it. Put one PHP file per language in a directory and name it in
-`VECTOR_TRANSLATIONS_DIR` (relative to the project root):
+wrote it, with no warning. Put one catalogue per language under your
+project's `lang/`, at `lang/{locale}/vector.php`:
 
 ```php
 <?php
-// translations/de.php
+// lang/de/vector.php
 return [
     'Products' => 'Produkte',
     'Price' => 'Preis',
@@ -76,25 +82,79 @@ return [
 ```
 
 Keys may be the English text, as above, or keys of your own
-(`'shop.products'`) that an `en.php` turns into English. Nested arrays
-are flattened with dots. A regional tag falls back to its language
-(`pt-BR` reads `pt.php`). The files are read once, when the worker
-starts.
+(`'shop.products'`) that an `en/vector.php` turns into English. A
+catalogue is flat, and its messages are ICU patterns: write a literal
+`{` or `}` quoted (`'{'`), and an apostrophe before one doubled (`''`).
+A regional tag falls back to its language (`pt-BR` reads `pt/` for a key
+it lacks), then to `APP_LOCALE`. The directory names a locale in its
+canonical spelling: `pt-BR`, `zh-Hans`.
 
-Vector binds a `MessagesTranslator` over its own `translations/` (the
-labels of its built-in settings groups and the queue dashboard's card,
-machine-translated like the UI's catalogs) and your
-`VECTOR_TRANSLATIONS_DIR`, which overrides them key by key, so your
-wording always wins. To use your framework's own translator instead,
-bind `Kinetis\Vector\Translation\TranslatorInterface` in your
-application.
+Vector ships its own catalogues under the package's `lang/` (the labels
+of its built-in settings groups and the queue dashboard's card, its
+refusals and its validation messages, machine-translated like the UI's
+catalogs). Your project's catalogue overrides them key by key, so your
+wording always wins. The catalogues are checked and compiled with every
+other `kinetis/i18n` catalogue: run `kinetis build` after changing one
+for production, where nothing is read from `lang/` while a request is
+served.
+
+These catalogues are the only place Vector reads a label's translation
+from. Code of your own that needs one injects `Kinetis\I18n\Translator`
+and asks the `vector` domain, with the request's
+`Kinetis\I18n\CurrentLocale` while one is served.
 
 Translation happens at response time (the descriptor, settings groups,
 dashboards and widget results), so the compiled registry stays in your
 labels' own words. The MCP schema resource is translated for the
 user's preference too. Record values are data and are never translated.
 
-Validation messages, the framework's and Vector's own, are in English.
+## Messages and validation
+
+The admin API's answers are in the request's language too: the
+framework's validation messages (translated by `kinetis/i18n`), the
+violations Vector and `kinetis/vector-ai` raise, and the refusals they
+word themselves (a `403`, a `404` for a record or resource that does not
+exist, a `409` for a record someone else changed, a failed AI call). A
+reason a refusal quotes from another of them (*The assistant is not
+configured:* followed by why) is translated with it. A violation keeps
+its `code`, `path` and `parameters`, the ones a client switches on;
+only its `message` changes, rebuilt from the parameters. Vector's
+violations are keys of the shared `validation` domain prefixed
+`vector_` (`vector_ai_` for `kinetis/vector-ai`), so your project's
+`lang/{locale}/validation.php` overrides one the same way:
+
+```php
+<?php
+// lang/de/validation.php
+return [
+    'vector_unique.already_taken' => 'ist schon vergeben.',
+];
+```
+
+Define the prefixed key, not the bare code: `kinetis/i18n`'s
+`LocaleMiddleware` translates a violation by its code first, so a
+project `lang/{locale}/validation.php` that defines a code such as
+`unique` replaces every one of Vector's messages with that code, in that
+language, before Vector's `ViolationTranslator` sees them.
+
+Every key and its English pattern are in
+`Kinetis\Vector\Translation\VectorViolations` and `VectorErrors`, and in
+`Kinetis\VectorAi\Translation\AiMessages`; each package's `lang/en/`
+publishes them. Refusals Vector words itself are in its `vector` domain
+under `error.`, and `kinetis/vector-ai`'s in its `vector-ai` domain. A
+message your application words itself (a policy's reason, an action's
+own violation) is kept as you wrote it. The list grammar's refusals
+(`filter[...] must be a string.`), which a client's developer reads,
+stay English, and so do the errors of Vector's MCP tools, an import's
+row errors and the reason a background job records when it stops,
+which a worker writes with no request to take a language from.
+
+On Vector's routes, `kinetis/i18n`'s `LocaleMiddleware` runs as a member
+of the `vector` and `vector-shell` middleware groups at priority 1,
+after your authentication middleware (which joins at a higher
+priority), with Vector's resolver: the user's preference, then
+`Accept-Language`, then the administrator's default. Your own routes
+keep your own resolver.
 
 ## In the UI
 
@@ -115,6 +175,13 @@ component strings, the `Intl` formatting of dates, numbers and money,
 and `<html lang dir>`. Hebrew and Arabic render right to left, and the
 layer's own components use logical spacing (`ms-`/`me-`) so they
 mirror.
+
+The API's messages arrive already in the user's language, and the UI
+shows a violation's or a refusal's message as it arrives, never through
+its own catalog, so nothing is translated twice. The few it words
+itself from a violation's code (a date outside its bounds, a range
+missing an end or reversed) replace the server's sentence rather than
+translate it.
 
 ## Changing the UI's messages
 

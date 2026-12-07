@@ -4,96 +4,67 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector;
 
-use Kinetis\Config\Config;
-use Kinetis\Container\AppScope;
-use Kinetis\Runtime\ProjectRoot;
-use Kinetis\Vector\PackageBootstrap;
-use Kinetis\Vector\Registry\VectorRegistry;
-use Kinetis\Vector\Translation\NullTranslator;
-use Kinetis\Vector\Translation\TranslatorInterface;
-use PHPUnit\Framework\TestCase;
+use Kinetis\I18n\Locale;
+use Kinetis\I18n\MessageCatalogues;
+use Kinetis\I18n\Translator;
+use Kinetis\Vector\Translation\Labels;
+use Psr\Log\AbstractLogger;
+use Psr\Log\NullLogger;
 
 /**
- * The translator Vector's bootstrap binds: Vector's own translations,
- * with the application's VECTOR_TRANSLATIONS_DIR layered over them key by
- * key, unless the application binds a translator of its own.
+ * Where a label's translation comes from: kinetis/i18n's catalogues, the
+ * `vector` domain, Vector's own under the package's `lang/` and the
+ * application's under the project's `lang/`, which wins key by key.
  */
-final class TranslationLayersTest extends TestCase
+final class TranslationLayersTest extends VectorTestCase
 {
-    private string $root;
-
-    protected function setUp(): void
+    public function testVectorsOwnAndTheApplicationsLabelsComeFromTheCatalogues(): void
     {
-        $this->root = UiFixtures::tempDir('translation-layers');
+        $labels = $this->app->get(Labels::class);
+        self::assertInstanceOf(Labels::class, $labels);
+
+        self::assertSame('Hell', $labels->text('Light', 'de'), "Vector's own, from the package's lang/de/vector.php");
+        self::assertSame('Produkte', $labels->text('Products', 'de'), "the demo's, from the project's lang/de/vector.php");
+        self::assertSame('Produkte', $labels->text('Products', 'de-AT'), 'a regional tag falls back to its language');
+        self::assertSame('Not translated anywhere', $labels->text('Not translated anywhere', 'de'), 'a miss keeps the declared text');
     }
 
-    protected function tearDown(): void
+    public function testTheProjectWinsOverAPackageKeyByKey(): void
     {
-        UiFixtures::remove($this->root);
+        $translator = self::translator(
+            installed: ['de' => ['vector' => ['Branding' => 'Branding', 'Light' => 'Hell']]],
+            project: ['de' => ['vector' => ['Branding' => 'App-Branding']]],
+        );
+        $labels = new Labels($translator);
+
+        self::assertSame('App-Branding', $labels->text('Branding', 'de'));
+        self::assertSame('Hell', $labels->text('Light', 'de'), "the package's other keys still apply");
     }
 
-    public function testTheApplicationOverridesVectorAndVectorsOwnStillApply(): void
+    public function testAMissingLabelIsSilent(): void
     {
-        $this->translations($this->root . '/translations', ['de' => ['Branding' => 'App-Branding', 'Only in the app' => 'Nur in der App']]);
+        $logger = new class () extends AbstractLogger {
+            /** @var list<string> */
+            public array $logged = [];
 
-        $translator = $this->boot('translations');
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->logged[] = (string) $message;
+            }
+        };
+        $translator = new Translator(MessageCatalogues::fromArray(['package' => [], 'installed' => [], 'project' => []]), new Locale('en'), $logger, true);
 
-        self::assertSame('App-Branding', $translator->translate('Branding', 'de'), 'Vector and the application define it: the application wins');
-        self::assertSame('Hell', $translator->translate('Light', 'de'), "Vector's own still apply");
-        self::assertSame('Nur in der App', $translator->translate('Only in the app', 'de-AT'), 'a regional tag falls back to its language');
-    }
-
-    public function testWithoutAnApplicationDirectoryVectorsOwnApply(): void
-    {
-        $translator = $this->boot('');
-
-        self::assertSame('Hell', $translator->translate('Light', 'de'));
-        self::assertSame('Branding', $translator->translate('Branding', 'de'));
-    }
-
-    public function testAMissingApplicationDirectoryFailsTheBoot(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('/translations" does not exist.');
-
-        $this->boot('translations');
-    }
-
-    public function testATranslatorTheApplicationBindsIsKept(): void
-    {
-        $own = new NullTranslator();
-
-        self::assertSame($own, $this->boot('', $own));
+        self::assertSame('Untranslated', (new Labels($translator))->text('Untranslated', 'de'));
+        self::assertSame([], $logger->logged, 'a label without a translation is an answer, not a missing message to warn about');
+        self::assertSame('Untranslated', (new Labels($translator))->text('Untranslated', 'not a locale'), 'a tag kinetis/i18n refuses keeps the label too');
     }
 
     /**
-     * Runs Vector's bootstrap on an application scope of its own, with an
-     * empty registry, and returns the translator it binds.
+     * @param array<string, array<string, array<string, string>>> $installed
+     * @param array<string, array<string, array<string, string>>> $project
      */
-    private function boot(string $translationsDir, ?TranslatorInterface $bound = null): TranslatorInterface
+    private static function translator(array $installed, array $project): Translator
     {
-        $app = new AppScope();
-        $app->instance(ProjectRoot::class, new ProjectRoot($this->root));
-        $app->instance(VectorRegistry::class, VectorRegistry::fromArray(['version' => VectorRegistry::VERSION, 'resources' => [], 'settings' => [], 'dashboards' => []]));
-
-        if ($bound !== null) {
-            $app->instance(TranslatorInterface::class, $bound);
-        }
-
-        (new PackageBootstrap())->register($app, new Config(['VECTOR_UI_DIR' => $this->root . '/ui', 'VECTOR_TRANSLATIONS_DIR' => $translationsDir]));
-        $translator = $app->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorInterface::class, $translator);
-
-        return $translator;
-    }
-
-    /** @param array<string, array<string, string>> $messages locale => key => message */
-    private function translations(string $dir, array $messages): void
-    {
-        @mkdir($dir, 0755, true);
-
-        foreach ($messages as $locale => $entries) {
-            file_put_contents("{$dir}/{$locale}.php", '<?php return ' . var_export($entries, true) . ';');
-        }
+        return new Translator(MessageCatalogues::fromArray(['package' => [], 'installed' => $installed, 'project' => $project]), new Locale('en'), new NullLogger(), false);
     }
 }

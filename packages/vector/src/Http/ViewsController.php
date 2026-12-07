@@ -14,13 +14,13 @@ use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Http\Responses\JsonResponse;
 use Kinetis\Http\Responses\PlainTextResponse;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\RecordNotFoundException;
 use Kinetis\Vector\Query\ListRequest;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\ResourceDescriptor;
 use Kinetis\Vector\Store\ViewStore;
+use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Write\ValueConverter;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -113,30 +113,30 @@ final readonly class ViewsController
         $name = $body['name'] ?? null;
 
         if (!is_string($name) || trim($name) === '' || mb_strlen($name) > 80) {
-            $violations[] = new Violation(['name'], 'required', 'must be 1 to 80 characters.');
+            $violations[] = VectorViolations::of(['name'], 'vector_required.1_80_characters');
         }
 
         foreach (['shared', 'isDefault', 'resourceDefault'] as $flag) {
             if (isset($body[$flag]) && !is_bool($body[$flag])) {
-                $violations[] = new Violation([$flag], 'type_mismatch', 'must be true or false.');
+                $violations[] = VectorViolations::of([$flag], 'vector_type_mismatch.true_false');
             }
         }
 
         $resourceDefault = ($body['resourceDefault'] ?? false) === true;
 
         if ($resourceDefault && ($body['shared'] ?? false) !== true) {
-            $violations[] = new Violation(['resourceDefault'], 'requires_shared', 'needs the view to be shared with every admin.');
+            $violations[] = VectorViolations::of(['resourceDefault'], 'vector_requires_shared.needs_view_shared_with');
         }
 
         $state = $body['state'] ?? [];
 
         if (!is_array($state) || array_is_list($state) && $state !== []) {
-            $violations[] = new Violation(['state'], 'type_mismatch', 'must be an object.');
+            $violations[] = VectorViolations::of(['state'], 'vector_type_mismatch.object');
             $state = [];
         }
 
         if (strlen(json_encode($state, JSON_THROW_ON_ERROR)) > ViewStore::MAX_STATE_BYTES) {
-            $violations[] = new Violation(['state'], 'too_large', 'must be at most 16 KiB.');
+            $violations[] = VectorViolations::of(['state'], 'vector_too_large.most_16_kib');
         }
 
         if ($violations !== []) {
@@ -170,11 +170,11 @@ final readonly class ViewsController
         $violations = [];
 
         if (isset($state['mode']) && !in_array($state['mode'], $modes, true)) {
-            $violations[] = new Violation(['state', 'mode'], 'invalid_choice', 'must be one of the list modes this resource offers: ' . implode(', ', $modes) . '.');
+            $violations[] = VectorViolations::of(['state', 'mode'], 'vector_invalid_choice.list_mode', ['modes' => $modes]);
         }
 
         if (isset($state['calendarView']) && !in_array($state['calendarView'], ['month', 'week', 'day'], true)) {
-            $violations[] = new Violation(['state', 'calendarView'], 'invalid_choice', 'must be month, week or day.');
+            $violations[] = VectorViolations::of(['state', 'calendarView'], 'vector_invalid_choice.month_week_day');
         }
 
         if ($violations !== []) {
@@ -209,9 +209,9 @@ final readonly class ViewsController
         try {
             $decoded = trim($raw) === '' ? [] : json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
-        return is_array($decoded) ? $decoded : throw ValidationException::fromViolations([new Violation([], 'type_mismatch', 'The request body must be a JSON object.')]);
+        return is_array($decoded) ? $decoded : throw ValidationException::fromViolations([VectorViolations::of([], 'vector_type_mismatch.request_body_json_object')]);
     }
 }

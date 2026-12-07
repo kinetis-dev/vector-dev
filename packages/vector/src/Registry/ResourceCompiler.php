@@ -960,21 +960,7 @@ final class ResourceCompiler
         $order = $repeater['orderBy'];
         $writable = self::repeaterWritable($child, $inverse, $order);
 
-        foreach ($repeater['fields'] ?? [] as $name) {
-            $candidate = array_column($child['fields'], null, 'name')[$name] ?? null;
-
-            if ($candidate !== null && $candidate['type'] === 'repeater') {
-                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", a repeater of {$child['labelSingular']}; rows never hold another repeater");
-            }
-
-            if ($name === $order) {
-                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", the property orderBy() fills with each row's position");
-            }
-
-            if (!in_array($name, $writable, true)) {
-                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", which is not a writable field of {$child['labelSingular']}");
-            }
-        }
+        self::checkRepeaterNames($owner, $field, $repeater['fields'] ?? [], $child, $writable, $order);
 
         $fields = $repeater['fields'] ?? $writable;
 
@@ -999,6 +985,34 @@ final class ResourceCompiler
         }
 
         return ['fields' => $fields] + $repeater;
+    }
+
+    /**
+     * Each child field a repeater names must be one its rows may write:
+     * never another repeater, nor the position orderBy() fills.
+     *
+     * @param array<string, mixed> $field the repeater field
+     * @param list<string> $names the child fields it names
+     * @param array<string, mixed> $child the compiled child resource
+     * @param list<string> $writable the child fields a row may write
+     */
+    private static function checkRepeaterNames(string $owner, array $field, array $names, array $child, array $writable, ?string $order): void
+    {
+        foreach ($names as $name) {
+            $candidate = array_column($child['fields'], null, 'name')[$name] ?? null;
+
+            if ($candidate !== null && $candidate['type'] === 'repeater') {
+                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", a repeater of {$child['labelSingular']}; rows never hold another repeater");
+            }
+
+            if ($name === $order) {
+                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", the property orderBy() fills with each row's position");
+            }
+
+            if (!in_array($name, $writable, true)) {
+                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", which is not a writable field of {$child['labelSingular']}");
+            }
+        }
     }
 
     /**
@@ -1995,25 +2009,50 @@ final class ResourceCompiler
         }
 
         $written = [...$flags, ...array_keys(array_filter($fields, $creates))];
-        // a nullable embedded value the form writes no column of stays null, its columns with it
-        $leftNull = static fn (string $path): bool => array_any(
-            $entity['embeddeds'],
-            static fn (array $embedded): bool => $embedded['nullable'] && ($path === $embedded['name'] || str_starts_with($path, "{$embedded['name']}."))
-                && !array_any($written, static fn (string $name): bool => str_starts_with($name, "{$embedded['name']}.")),
-        );
 
         foreach ($entityProperties as $name => $property) {
             $writable = (isset($fields[$name]) && $creates($fields[$name])) || in_array($name, $flags, true);
-            $supplied = $writable || $property['nullable'] || $property['hasDefault'] || in_array($name, $timestamps, true)
-                || ($name === $entity['id'] && $entity['generated']) || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true)
-                || (isset($property['embedded']) && $leftNull($property['embedded']));
 
-            if (!$supplied) {
+            if (!$writable && !self::suppliedWithoutField($entity, $name, $property, $timestamps, $written)) {
                 return ['possible' => false, 'reason' => "the entity's \"{$name}\" property is required but not administered; declare a field for it or override create()"];
             }
         }
 
         return ['possible' => true, 'reason' => null];
+    }
+
+    /**
+     * Whether a new entity's $name property holds a value no field writes:
+     * it is nullable, has a default, is a timestamp Vector sets, a
+     * generated identifier or a collection, or lies in a nullable embedded
+     * value left null.
+     *
+     * @param EntityMapping $entity
+     * @param array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool} $property
+     * @param array{created: string|null, updated: string|null} $timestamps
+     * @param list<string> $written the properties the create form writes
+     */
+    private static function suppliedWithoutField(array $entity, string $name, array $property, array $timestamps, array $written): bool
+    {
+        return $property['nullable'] || $property['hasDefault'] || in_array($name, $timestamps, true)
+            || ($name === $entity['id'] && $entity['generated']) || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true)
+            || (isset($property['embedded']) && self::leftNull($entity, $written, $property['embedded']));
+    }
+
+    /**
+     * Whether $path lies in a nullable embedded value the create form
+     * writes no column of, which stays null, its columns with it.
+     *
+     * @param EntityMapping $entity
+     * @param list<string> $written the properties the create form writes
+     */
+    private static function leftNull(array $entity, array $written, string $path): bool
+    {
+        return array_any(
+            $entity['embeddeds'],
+            static fn (array $embedded): bool => $embedded['nullable'] && ($path === $embedded['name'] || str_starts_with($path, "{$embedded['name']}."))
+                && !array_any($written, static fn (string $name): bool => str_starts_with($name, "{$embedded['name']}.")),
+        );
     }
 
     /**
@@ -2558,6 +2597,21 @@ final class ResourceCompiler
             static fn (Field|string $item): Field|Section => is_string($item) ? Section::make(Field::labelFrom($item))->fields($sections[$item]) : $item,
             $fields,
         );
+
+        return [...$fields, ...$this->deriveRelations($entity)];
+    }
+
+    /**
+     * The relation fields an entity's inverse and many-to-many sides
+     * imply, each only when its target has a resource of its own; a
+     * many-to-many one is hidden from forms.
+     *
+     * @param EntityMapping $entity
+     * @return list<Field>
+     */
+    private function deriveRelations(array $entity): array
+    {
+        $fields = [];
 
         foreach ($entity['inverses'] as $inverse) {
             $slug = $this->slugByEntity[$inverse['target']] ?? null;

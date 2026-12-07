@@ -10,7 +10,6 @@ use Kinetis\Container\RequestScope;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Orm\EntityManagerRegistry;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
 use Kinetis\Vector\Auth\ActorContext;
 use Kinetis\Vector\Exception\ForbiddenOperationException;
 use Kinetis\Vector\Exception\ResourceNotFoundException;
@@ -20,6 +19,7 @@ use Kinetis\Vector\Store\JobStore;
 use Kinetis\Vector\Query\ListRequest;
 use Kinetis\Vector\Query\ResourceService;
 use Kinetis\Vector\Registry\ResourceDescriptor;
+use Kinetis\Vector\Translation\VectorViolations;
 use Kinetis\Vector\Write\FieldInput;
 use Kinetis\Vector\Write\RecordWriter;
 use Kinetis\Vector\Write\ValueConverter;
@@ -60,7 +60,7 @@ final readonly class ActionRunner
         $rawFields = $body['fields'] ?? [];
 
         if (!is_array($rawFields)) {
-            throw ValidationException::fromViolations([new Violation(['fields'], 'type_mismatch', 'must be an object.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['fields'], 'vector_type_mismatch.object')]);
         }
 
         if ($compiled['queued']) {
@@ -252,7 +252,7 @@ final readonly class ActionRunner
         }
 
         if (!is_array($ids) || !array_is_list($ids) || $ids === [] || count($ids) > $resource->bulkLimit() || array_any($ids, static fn (mixed $id): bool => !is_int($id) && !is_string($id))) {
-            throw ValidationException::fromViolations([new Violation(['ids'], 'type_mismatch', "must be a list of 1 to {$resource->bulkLimit()} identifiers, or pass all: {filter, q}.")]);
+            throw ValidationException::fromViolations([VectorViolations::of(['ids'], 'vector_type_mismatch.ids_or_all', ['max' => $resource->bulkLimit()])]);
         }
 
         /** @var list<int|string> $ids */

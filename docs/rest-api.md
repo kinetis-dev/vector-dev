@@ -144,10 +144,13 @@ Labels in `GET /vector/schema`, `/schema/{resource}`, `/settings`,
 `/dashboards/{name}` and widget results are translated for the request's
 language: the user's `locale` preference (`PUT /vector/preferences`,
 which refuses a language not on offer with `422`), else the
-administrator's default, among the languages on offer;
-`Accept-Language` is not consulted. The schema's `i18n` is
+`Accept-Language` choice among the languages on offer, else the
+administrator's default. The schema's `i18n` is
 `{locale, locales: [{code, name, dir}]}`, and its `ETag` covers the
-language. Values and records are never translated. See {doc}`languages`.
+language. Values and records are never translated. A `422`'s
+violations and a refusal's `error` are in the same language; a
+violation's `code`, `path` and `parameters` never change with it. See
+{doc}`languages`.
 
 ## Relation options
 

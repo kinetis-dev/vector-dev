@@ -11,7 +11,7 @@ use Kinetis\Http\Attributes\Put;
 use Kinetis\Http\Attributes\RoutePrefix;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\Validation\Exception\ValidationException;
-use Kinetis\Validation\Violation;
+use Kinetis\VectorAi\Translation\AiMessages;
 use Kinetis\Vector\Auth\ActorContext;
 use Kinetis\Vector\Store\AuditStore;
 use Kinetis\VectorAi\Auth\AiAccessInterface;
@@ -21,6 +21,7 @@ use Kinetis\VectorAi\Config\ProviderType;
 use Kinetis\VectorAi\Secrets\CredentialStore;
 use Kinetis\VectorAi\Secrets\SecretBox;
 use Kinetis\Http\Responses\JsonResponse;
+use Kinetis\Vector\Translation\VectorViolations;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -125,19 +126,19 @@ final readonly class CredentialsController
         try {
             $body = json_decode((string) $request->getBody(), true, 4, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw ValidationException::fromViolations([new Violation([], 'invalid_json', 'The request body is not valid JSON.')]);
+            throw ValidationException::fromViolations([VectorViolations::of([], 'vector_invalid_json.request_body_not_valid')]);
         }
 
         $key = is_array($body) ? ($body['key'] ?? null) : null;
 
         if (!is_string($key) || trim($key) === '') {
-            throw ValidationException::fromViolations([new Violation(['key'], 'required', 'is required.')]);
+            throw ValidationException::fromViolations([VectorViolations::of(['key'], 'vector_required.required')]);
         }
 
         $key = trim($key);
 
         if (strlen($key) > self::MAX_KEY_LENGTH || preg_match('/^[\x21-\x7E]+$/D', $key) !== 1) {
-            throw ValidationException::fromViolations([new Violation(['key'], 'invalid', 'must be printable ASCII without spaces, at most ' . self::MAX_KEY_LENGTH . ' characters.')]);
+            throw ValidationException::fromViolations([AiMessages::violation(['key'], 'vector_ai_invalid.api_key', ['max' => self::MAX_KEY_LENGTH])]);
         }
 
         return $key;
