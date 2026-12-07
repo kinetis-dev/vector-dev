@@ -2009,25 +2009,50 @@ final class ResourceCompiler
         }
 
         $written = [...$flags, ...array_keys(array_filter($fields, $creates))];
-        // a nullable embedded value the form writes no column of stays null, its columns with it
-        $leftNull = static fn (string $path): bool => array_any(
-            $entity['embeddeds'],
-            static fn (array $embedded): bool => $embedded['nullable'] && ($path === $embedded['name'] || str_starts_with($path, "{$embedded['name']}."))
-                && !array_any($written, static fn (string $name): bool => str_starts_with($name, "{$embedded['name']}.")),
-        );
 
         foreach ($entityProperties as $name => $property) {
             $writable = (isset($fields[$name]) && $creates($fields[$name])) || in_array($name, $flags, true);
-            $supplied = $writable || $property['nullable'] || $property['hasDefault'] || in_array($name, $timestamps, true)
-                || ($name === $entity['id'] && $entity['generated']) || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true)
-                || (isset($property['embedded']) && $leftNull($property['embedded']));
 
-            if (!$supplied) {
+            if (!$writable && !self::suppliedWithoutField($entity, $name, $property, $timestamps, $written)) {
                 return ['possible' => false, 'reason' => "the entity's \"{$name}\" property is required but not administered; declare a field for it or override create()"];
             }
         }
 
         return ['possible' => true, 'reason' => null];
+    }
+
+    /**
+     * Whether a new entity's $name property holds a value no field writes:
+     * it is nullable, has a default, is a timestamp Vector sets, a
+     * generated identifier or a collection, or lies in a nullable embedded
+     * value left null.
+     *
+     * @param EntityMapping $entity
+     * @param array{kind: string, nullable: bool, hasDefault: bool, type: string|null, owned?: bool, embedded?: string, readonly?: bool} $property
+     * @param array{created: string|null, updated: string|null} $timestamps
+     * @param list<string> $written the properties the create form writes
+     */
+    private static function suppliedWithoutField(array $entity, string $name, array $property, array $timestamps, array $written): bool
+    {
+        return $property['nullable'] || $property['hasDefault'] || in_array($name, $timestamps, true)
+            || ($name === $entity['id'] && $entity['generated']) || in_array($property['kind'], ['hasOne', 'hasMany', 'manyToMany'], true)
+            || (isset($property['embedded']) && self::leftNull($entity, $written, $property['embedded']));
+    }
+
+    /**
+     * Whether $path lies in a nullable embedded value the create form
+     * writes no column of, which stays null, its columns with it.
+     *
+     * @param EntityMapping $entity
+     * @param list<string> $written the properties the create form writes
+     */
+    private static function leftNull(array $entity, array $written, string $path): bool
+    {
+        return array_any(
+            $entity['embeddeds'],
+            static fn (array $embedded): bool => $embedded['nullable'] && ($path === $embedded['name'] || str_starts_with($path, "{$embedded['name']}."))
+                && !array_any($written, static fn (string $name): bool => str_starts_with($name, "{$embedded['name']}.")),
+        );
     }
 
     /**
