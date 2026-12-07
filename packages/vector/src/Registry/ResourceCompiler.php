@@ -960,21 +960,7 @@ final class ResourceCompiler
         $order = $repeater['orderBy'];
         $writable = self::repeaterWritable($child, $inverse, $order);
 
-        foreach ($repeater['fields'] ?? [] as $name) {
-            $candidate = array_column($child['fields'], null, 'name')[$name] ?? null;
-
-            if ($candidate !== null && $candidate['type'] === 'repeater') {
-                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", a repeater of {$child['labelSingular']}; rows never hold another repeater");
-            }
-
-            if ($name === $order) {
-                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", the property orderBy() fills with each row's position");
-            }
-
-            if (!in_array($name, $writable, true)) {
-                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", which is not a writable field of {$child['labelSingular']}");
-            }
-        }
+        self::checkRepeaterNames($owner, $field, $repeater['fields'] ?? [], $child, $writable, $order);
 
         $fields = $repeater['fields'] ?? $writable;
 
@@ -999,6 +985,34 @@ final class ResourceCompiler
         }
 
         return ['fields' => $fields] + $repeater;
+    }
+
+    /**
+     * Each child field a repeater names must be one its rows may write:
+     * never another repeater, nor the position orderBy() fills.
+     *
+     * @param array<string, mixed> $field the repeater field
+     * @param list<string> $names the child fields it names
+     * @param array<string, mixed> $child the compiled child resource
+     * @param list<string> $writable the child fields a row may write
+     */
+    private static function checkRepeaterNames(string $owner, array $field, array $names, array $child, array $writable, ?string $order): void
+    {
+        foreach ($names as $name) {
+            $candidate = array_column($child['fields'], null, 'name')[$name] ?? null;
+
+            if ($candidate !== null && $candidate['type'] === 'repeater') {
+                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", a repeater of {$child['labelSingular']}; rows never hold another repeater");
+            }
+
+            if ($name === $order) {
+                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", the property orderBy() fills with each row's position");
+            }
+
+            if (!in_array($name, $writable, true)) {
+                throw ResourceCompileException::field($owner, $field['name'], "names \"{$name}\", which is not a writable field of {$child['labelSingular']}");
+            }
+        }
     }
 
     /**
