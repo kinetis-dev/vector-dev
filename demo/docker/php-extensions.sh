@@ -39,6 +39,17 @@ apk add --no-cache unzip su-exec libpq libuv libevent libzip icu-libs icu-data-f
 apk add --no-cache --virtual .build-deps $PHPIZE_DEPS postgresql-dev linux-headers libtool libuv-dev libevent-dev openssl-dev libzip-dev icu-dev
 docker-php-ext-install pdo_mysql mysqli pdo_pgsql pgsql sockets pcntl zip intl
 
+# The PHP 8.6 bases no longer build mbstring in, as the 8.5 ones do, and
+# Vector, PHPUnit and Psalm need it; it is compiled here from the
+# image's own source when the base lacks it, with oniguruma for mb_ereg,
+# as on 8.5.
+if ! php -m | grep -qx mbstring; then
+    apk add --no-cache oniguruma
+    apk add --no-cache --virtual .mbstring-deps oniguruma-dev
+    docker-php-ext-install mbstring
+    apk del .mbstring-deps
+fi
+
 # The three extensions outside PHP's source tree are installed with PIE
 # (php/pie, the PHP Foundation's successor to PECL), each pinned to the
 # Packagist php-ext package and version below. PIE is not part of the
@@ -62,7 +73,12 @@ if [ -s "$token_file" ]; then
     export GITHUB_TOKEN
 fi
 
-pie install --no-interaction pecl/pcov:1.0.12
+# pcov 1.0.12, its newest release, does not compile on PHP 8.6, so the
+# 8.6 images go without it: coverage, and so mutation testing, runs on
+# the 8.5 images only. Install it there too once a release supports 8.6.
+if php -r 'exit(PHP_VERSION_ID < 80600 ? 0 : 1);'; then
+    pie install --no-interaction pecl/pcov:1.0.12
+fi
 pie install --no-interaction amphp/uv:0.3.1
 # PIE would enable event through docker-php-ext-enable as
 # docker-php-ext-event.ini, which loads before docker-php-ext-sockets.ini;
