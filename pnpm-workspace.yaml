@@ -9,6 +9,13 @@ packages:
 # pnpm links the workspace package instead.
 linkWorkspacePackages: true
 
+# Each override lifts a transitive dependency past published advisories
+# that its dependent's own range still admits; drop one once its
+# dependent allows the fixed release. node-pre-gyp is only nitropack's
+# static analysis shim here (@vercel/nft): it never runs the install
+# or package commands, the only code of it that loads tar and that
+# would need tar 7's callback API.
 overrides:
-  'js-beautify>glob': ^14.0.2
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  'js-beautify>glob': ^14.0.6
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
+  '@mapbox/node-pre-gyp>tar': ^8.0.2

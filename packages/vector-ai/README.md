@@ -127,10 +127,10 @@ vendor/bin/kinetis vector-ai:install    # the credentials, usage, approvals and 
 vendor/bin/kinetis migrate
 ```
 
-Requires PHP 8.4 or 8.5 with `ext-sodium`,
-[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.34.0
+Requires PHP 8.5 or 8.6 with `ext-sodium`,
+[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.38.1
 or later and [`kinetis/vector`](https://packagist.org/packages/kinetis/vector)
-1.0 or later, on MySQL or PostgreSQL.
+1.2 or later, on MySQL or PostgreSQL.
 `vector-ai:install` publishes the migrations into `migrations/`, or
 `migrations/<name>/` with `--connection=<name>` when Vector's tables are
 on another connection. Schedule `vector:jobs:reap`, then

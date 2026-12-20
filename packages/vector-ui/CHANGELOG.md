@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-20
+
+### Changed
+
+- Requires `@codemirror/lang-yaml` ^6.1.4, `@codemirror/view` ^6.44.3,
+  `@pinia/nuxt` ^1.0.4, the Tiptap dependencies ^3.35.3, `dompurify`
+  ^3.5.2, `markdown-it` ^15.1.1, `pinia` ^4.1.1 and `vue-i18n` ^11.5.2.
+  The peer dependency ranges are unchanged.
+
 ## [1.0.2] - 2026-12-07
 
 ### Changed

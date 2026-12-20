@@ -104,7 +104,7 @@ jobs:
           --health-cmd="redis-cli ping"
           --health-interval=5s --health-timeout=3s --health-retries=20
     env:
-      VECTOR_PHP_IMAGE: vector-php:8.4
+      VECTOR_PHP_IMAGE: vector-php:8.5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -156,7 +156,7 @@ jobs:
         # nothing is installed on top of the image the stack runs.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.4.27 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
+        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.5.14 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
 
       - name: Install dependencies
         if: steps.scope.outputs.run == 'true'

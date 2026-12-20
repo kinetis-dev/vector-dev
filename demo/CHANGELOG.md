@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-20
+
+### Changed
+
+- Breaking: requires PHP 8.5 or 8.6 (`>=8.5 <8.7`). The images build on
+  PHP 8.5.14 by default, and FrankenPHP is 1.14.2.
+- Every Kinetis requirement is raised to its latest release
+  (`kinetis/framework` ^1.38.1, `kinetis/mcp` ^1.12.1 and the rest), as
+  are `openspout/openspout` ^5.16.0 and the development tools:
+  `phpunit/phpunit` ^13.5.4, `vimeo/psalm` ^7.45.2 and
+  `infection/infection` ^0.35.16.
+
 ## [1.2.0] - 2026-12-06
 
 ### Changed

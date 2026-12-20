@@ -97,20 +97,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # composer.json requires >=8.4 <8.6; demo/docker/Dockerfile
-        # defaults to 8.4 and builds on 8.5 with the same extension recipe.
+        # composer.json requires >=8.5 <8.7; demo/docker/Dockerfile
+        # defaults to 8.5 and builds on 8.6 with the same extension recipe,
+        # less pcov, which has no release for 8.6 (php-extensions.sh).
         # php-image is the patch release each job builds on: at least
-        # 8.4.27 and 8.5.12, raised with the Dockerfile's default.
-        php-version: ['8.4', '8.5']
+        # 8.5.14 and 8.6.1, raised with the Dockerfile's default.
+        php-version: ['8.5', '8.6']
         # Where Vector's own tables live for the suite: PostgreSQL, as
         # backend/.env.example says, or MySQL, the default connection. Each
         # job still needs every service: the shop stays on MySQL.
         db: [MySQL, PostgreSQL]
         include:
-          - php-version: '8.4'
-            php-image: '8.4.27'
           - php-version: '8.5'
-            php-image: '8.5.12'
+            php-image: '8.5.14'
+          - php-version: '8.6'
+            php-image: '8.6.1'
     # The suite boots the demo against its seeded databases, as it does
     # in the Compose stack: the shop on MySQL, Vector's own tables and
     # the support desk on PostgreSQL, the queue and cache on Redis. Same
@@ -248,7 +249,7 @@ jobs:
     # removes it from the demo, in this run's checkout only, and boots the
     # application the way the suite does: any hard reference to one of its
     # classes on the boot or request path fails here.
-    name: PHP 8.4 without kinetis/queue-failed-jobs
+    name: PHP 8.5 without kinetis/queue-failed-jobs
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -280,7 +281,7 @@ jobs:
           --health-cmd="redis-cli ping"
           --health-interval=5s --health-timeout=3s --health-retries=20
     env:
-      VECTOR_PHP_IMAGE: vector-php:8.4
+      VECTOR_PHP_IMAGE: vector-php:8.5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -297,10 +298,10 @@ jobs:
           restore-keys: composer-
 
       - name: Build the demo's PHP image
-        # As the php job builds it; PHP_VERSION is that job's 8.4 php-image.
+        # As the php job builds it; PHP_VERSION is that job's 8.5 php-image.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.4.27 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
+        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.5.14 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
 
       - name: Install dependencies without kinetis/queue-failed-jobs
         # Drops the requirement from this run's composer.json, then a
@@ -375,7 +376,7 @@ jobs:
           --health-cmd="redis-cli ping"
           --health-interval=5s --health-timeout=3s --health-retries=20
     env:
-      VECTOR_PHP_IMAGE: vector-php:8.4
+      VECTOR_PHP_IMAGE: vector-php:8.5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -392,10 +393,10 @@ jobs:
           restore-keys: composer-
 
       - name: Build the demo's PHP image
-        # As the php job builds it; PHP_VERSION is that job's 8.4 php-image.
+        # As the php job builds it; PHP_VERSION is that job's 8.5 php-image.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.4.27 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
+        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.5.14 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
 
       - name: Build the mirror as its archive ships it
         # The tree of demo/ is the tree of kinetis-dev/vector-demo's
