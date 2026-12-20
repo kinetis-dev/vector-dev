@@ -22,8 +22,10 @@ final class Computed extends Field
     /** The kinds a computed value is shown as. */
     public const array AS = ['text', 'number', 'money', 'boolean', 'date', 'datetime', 'select'];
 
+    #[\Override]
     protected array $views = [self::VIEW_INDEX, self::VIEW_SHOW];
 
+    #[\Override]
     protected bool $readonly = true;
 
     private string $as = 'text';

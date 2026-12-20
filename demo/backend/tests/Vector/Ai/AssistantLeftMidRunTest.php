@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector\Ai;
 
 use App\Auth\DemoActor;
+use App\Tests\Fixtures\CollectingResponseWriter;
 use Kinetis\Http\CurrentUserInterface;
 use Kinetis\VectorAi\Assistant\Assistant;
 use Kinetis\VectorAi\Feature;
@@ -41,17 +42,9 @@ final class AssistantLeftMidRunTest extends ApprovalsTestCase
             self::assertTrue($assistant->writes(), 'the run may propose');
 
             $response = $assistant->stream($resolver->for(Feature::Assistant, $user), $connection, 'Be brief.', 'c_left', [['role' => 'user', 'content' => self::QUESTION]]);
-            ob_start(static function (string $chunk) use (&$written): string {
-                $written .= $chunk;
-
-                return '';
-            });
-
-            try {
-                ($response->getEmitter())();
-            } finally {
-                ob_end_flush();
-            }
+            ($response->getEmitter())(new CollectingResponseWriter(static function (string $bytes) use (&$written): void {
+                $written .= $bytes;
+            }));
         } finally {
             $scope->dispose();
         }

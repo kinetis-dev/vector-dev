@@ -65,7 +65,7 @@ final class FiltersGovernanceTest extends FiltersTestCase
         self::assertArrayNotHasKey('filter', $failed);
         self::assertCount(2, $this->calls());
         $repair = $this->calls()[1]->messages;
-        $refusal = (string) $repair[array_key_last($repair)]->getContent();
+        $refusal = (string) array_last($repair)?->getContent();
         self::assertStringContainsString('use only isAdmin.', $refusal);
         self::assertStringNotContainsString('email', $refusal);
     }
@@ -80,7 +80,7 @@ final class FiltersGovernanceTest extends FiltersTestCase
         $first = $this->calls();
         self::assertCount(2, $first);
         $repair = $first[1]->messages;
-        $refusal = (string) $repair[array_key_last($repair)]->getContent();
+        $refusal = (string) array_last($repair)?->getContent();
 
         // the repair turn names only the fields the model was told of
         self::assertStringContainsString('use only name, status, category, stock.', $refusal);

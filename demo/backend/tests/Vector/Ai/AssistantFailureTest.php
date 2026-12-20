@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Vector\Ai;
 
 use App\Auth\DemoActor;
+use App\Tests\Fixtures\CollectingResponseWriter;
 use App\Tests\Fixtures\RecordingLogger;
 use App\Vector\Widgets\LowStockTable;
 use Generator;
@@ -433,17 +434,9 @@ final class AssistantFailureTest extends AssistantTestCase
 
         try {
             $response = $assistant->stream(new ResolvedProvider(new KeepsTalking(), 'test-fake', 'fake', 100), $connection, 'Be brief.', 'c_inflight', [['role' => 'user', 'content' => self::QUESTION]]);
-            ob_start(static function (string $chunk) use (&$written): string {
-                $written .= $chunk;
-
-                return '';
-            });
-
-            try {
-                ($response->getEmitter())();
-            } finally {
-                ob_end_flush();
-            }
+            ($response->getEmitter())(new CollectingResponseWriter(static function (string $bytes) use (&$written): void {
+                $written .= $bytes;
+            }));
         } finally {
             $scope->dispose();
         }

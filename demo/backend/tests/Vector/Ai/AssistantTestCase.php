@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Vector\Ai;
 
+use App\Tests\Fixtures\CollectingResponseWriter;
 use Kinetis\Http\Kernel;
 use Kinetis\Http\StreamedResponse;
 use Kinetis\Testing\TestClient;
@@ -53,21 +54,13 @@ abstract class AssistantTestCase extends FiltersTestCase
         return ['status' => $response->getStatusCode(), 'response' => $response, 'body' => $text, 'frames' => self::frames($text)];
     }
 
-    /** What a streamed response writes, as the runtime would emit it, kept from the test's own output. */
+    /** What a streamed response writes, as the runtime would emit it. */
     protected static function emit(StreamedResponse $response): string
     {
         $written = '';
-        ob_start(static function (string $chunk) use (&$written): string {
-            $written .= $chunk;
-
-            return '';
-        });
-
-        try {
-            ($response->getEmitter())();
-        } finally {
-            ob_end_flush();
-        }
+        ($response->getEmitter())(new CollectingResponseWriter(static function (string $bytes) use (&$written): void {
+            $written .= $bytes;
+        }));
 
         return $written;
     }
