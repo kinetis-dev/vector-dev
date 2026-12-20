@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Breaking: requires PHP 8.5 or 8.6 (`>=8.5 <8.7`). PHP 8.4 is no
+  longer supported; stay on 1.1 there.
+- Every Kinetis requirement is raised to its latest release:
+  `kinetis/framework` ^1.38.1, `kinetis/authorization` ^1.1.1,
+  `kinetis/aws-sigv4` ^1.4.1, `kinetis/neuron` ^1.5.2,
+  `kinetis/query-builder` ^1.9.1 and `kinetis/revolt-http-client`
+  ^1.10.1. `kinetis/mcp` is `^1.12.1`, a caret where it was `~1.10.3`,
+  so later 1.x releases install.
+- Requires `neuron-core/neuron-ai` ^4.1.39. Releases before 4.1.34 carry
+  GHSA-898v-775g-777c and GHSA-g7xq-w9fr-r7vq, in `MySQLWriteTool` and
+  `PGSQLWriteTool`; vector-ai never gives a model those tools, and the
+  new floor keeps the affected releases out of an install.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Breaking: requires PHP 8.5 or 8.6 (`>=8.5 <8.7`). PHP 8.4 is no
+  longer supported; stay on 1.2 there.
+- Every Kinetis requirement is raised to its latest release:
+  `kinetis/framework` ^1.38.1, `kinetis/authorization` ^1.1.1,
+  `kinetis/database-bridge` ^1.7.1, `kinetis/i18n` ^1.2.1,
+  `kinetis/mcp` ^1.12.1, `kinetis/mcp-protocol` ^1.2.1,
+  `kinetis/migrations` ^1.6.1, `kinetis/orm` ^1.19.1,
+  `kinetis/persistence` ^1.9.1, `kinetis/query-builder` ^1.9.1 and
+  `kinetis/queue` ^1.11.1.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

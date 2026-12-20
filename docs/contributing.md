@@ -371,13 +371,13 @@ typescript-eslint supports TypeScript only below 6.1.
 The workflows in `.github/workflows/` run on pushes to `main` and on
 pull requests, each for the paths it covers:
 
-- `ci.yml`: one job per PHP version (8.4, 8.5) and placement of
+- `ci.yml`: one job per PHP version (8.5, 8.6) and placement of
   Vector's tables (MySQL, PostgreSQL), each in the demo's own PHP image
   with MySQL, PostgreSQL and Redis as services: `composer validate
   --strict` for the packages' and the demo's `composer.json` files,
   `composer audit`, and the PHPUnit suite on that placement (as above);
   the MySQL jobs also run PHPStan and Psalm (one run, ordinary and
-  taint issues together). One more job on PHP 8.4 removes
+  taint issues together). One more job on PHP 8.5 removes
   `kinetis/queue-failed-jobs` from the demo, boots Vector without it and
   runs `FailedJobsNotInstalledTest`, along with the queue tests that need
   nothing of that package; `pnpm lint`, `pnpm typecheck`, `pnpm test`,
