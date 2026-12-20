@@ -198,7 +198,7 @@ test('bump a Composer product of its own, kinetis/vector-addon: its manifest ent
 const demoFiles = ({ vector = '0.9.0', ai = '0.3.0', ui = '0.9.0' } = {}) => {
     const shipped = {
         name: 'kinetis/vector-demo',
-        require: { 'php': '>=8.4 <8.6', 'kinetis/vector': vector, 'kinetis/vector-ai': ai },
+        require: { 'php': '>=8.5 <8.7', 'kinetis/vector': vector, 'kinetis/vector-ai': ai },
         scripts: { phpstan: 'phpstan analyse' },
     }
     const monorepo = {

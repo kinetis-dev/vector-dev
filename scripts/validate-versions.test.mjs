@@ -475,7 +475,7 @@ const demoManifest = ({ vector = '0.23.1', ai = '0.8.0', ui = '0.20.1', demo = '
 const demoTree = ({ shipped = {}, monorepo = {}, ui = '0.20.1' } = {}) => {
     const base = {
         name: 'kinetis/vector-demo',
-        require: { 'php': '>=8.4 <8.6', 'kinetis/framework': '^1.32.0', 'kinetis/vector': '0.23.1', 'kinetis/vector-ai': '0.8.0' },
+        require: { 'php': '>=8.5 <8.7', 'kinetis/framework': '^1.32.0', 'kinetis/vector': '0.23.1', 'kinetis/vector-ai': '0.8.0' },
         autoload: { 'psr-4': { 'App\\': 'src/' } },
         scripts: { phpstan: 'phpstan analyse' },
     }
