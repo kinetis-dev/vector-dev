@@ -115,9 +115,9 @@ package or the hosted bundle, so a Dependabot `test-tooling` update
 (that group in `.github/dependabot.yml` lists the same packages) merges
 without releasing either product. Anything else in that file counts as
 usual: another field, any other devDependency (`nuxt`, `vuetify`,
-`vuetify-nuxt-module`, `sass-embedded` and `typescript` shape the
-bundle), one of these packages moving into `dependencies` or
-`peerDependencies`, or a reordered field; a whitespace-only change is
+`vuetify-nuxt-module` and `typescript` shape the bundle), one of these
+packages moving into `dependencies` or `peerDependencies`, or a
+reordered field; a whitespace-only change is
 exempt. So does any other file changed in the same pull request. A
 product changed only that way may still be bumped, if you choose to
 release it.
