@@ -124,7 +124,7 @@ describe('VxResourceCalendar', () => {
         expect(sent).toMatchObject({ 'page': '1', 'perPage': '50', 'sort': 'dueAt', 'filter[status][eq]': 'open', 'columns': 'dueAt,subject,status' })
         // the browser's week (Honolulu, UTC-10) as UTC instants
         expect(sent['filter[and][0][dueAt][between]']).toMatch(/^2026-11-2[23]T10:00:00\.000Z,2026-11-(29|30)T09:59:59\.999Z$/)
-        expect(wrapper.text()).toContain(useVectorT().t('list.calendar.partial', { shown: 1, total: 120 }))
+        await vi.waitFor(() => expect(wrapper.text()).toContain(useVectorT().t('list.calendar.partial', { shown: 1, total: 120 })))
         expect(wrapper.find('[data-vx-event="1"]').exists()).toBe(true)
     })
 
