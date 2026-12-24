@@ -7,10 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.3.1] - 2026-12-24
+## [1.4.0] - 2026-12-24
 
 ### Changed
 
+- Breaking: the application is served by `kinetis-serve`
+  (`kinetis/http-server` ^1.1.0), the Kinetis HTTP server, on port 8080:
+  four server processes, each booting the application once and serving
+  many requests at once on the native database drivers. It answers the
+  files under `public/` itself (`APP_STATIC_ROOT`, with
+  `APP_STATIC_CACHE_CONTROL`), is health-checked on
+  `/__kinetis/health` and drains on `SIGTERM`. It is the only HTTP
+  service: the second port, the runtime comparison script and
+  `public/index.php` are gone, and `APP_HOST_PORT` moves the host port.
+- Breaking: the event loop is the `kinetis_eventloop` extension, through
+  `kinetis/eventloop-revolt-bridge` ^1.0.3, which replaces
+  `revolt/event-loop`; the demo requires `ext-kinetis_eventloop` and
+  `ext-eio`, the non-blocking file I/O `kinetis/storage` and the static
+  files run on. `ext-uv` and `ext-event` are no longer installed.
+- One PHP image for `app`, `worker` and `scheduler`, on the official
+  PHP 8.6.1 CLI image (8.5.14 with `PHP_VERSION`). `kinetis_eventloop`
+  is installed from its release's prebuilt binary, checked against the
+  release's checksums; `eio` is built with PIE. Every long-running
+  process runs as the unprivileged `kinetis` user instead of
+  `www-data`, so run `demo:seed` with `--user kinetis`; the entrypoint
+  hands the session and storage volumes to it.
+- opcache and the tracing JIT are on for the CLI, so for the server;
+  the PHP 8.5 image, which carries pcov, runs without the JIT.
+- `GET /_demo/runtime` reports the server, the event loop's class,
+  driver and backend, the filesystem driver and the PHP build's thread
+  safety.
 - Every Kinetis requirement is raised to its latest release
   (`kinetis/framework` ^1.39.3, `kinetis/persistence` ^1.10.1,
   `kinetis/neuron` ^1.6.2, `kinetis/queue` ^1.12.1 and the rest).

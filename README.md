@@ -49,7 +49,7 @@ output of `openssl rand -hex 32`. Then:
 ```sh
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
-docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+docker compose exec --user kinetis app vendor/bin/kinetis demo:seed
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and sign in as
@@ -59,15 +59,14 @@ The queue dashboard is at `/vector/ui/queues` in the hosted admin. Run
 `docker compose exec app vendor/bin/kinetis demo:queue-flaky` to give it
 failed jobs and metrics to show.
 
-The API answers on `:8080` through nginx and PHP-FPM, and on `:8081`
-through FrankenPHP in worker mode, Kinetis's primary runtime: the same
-application, built from the same Dockerfile and extension recipe. A
-worker keeps the code it booted with, so run
-`docker compose restart frankenphp` after editing PHP.
-`bin/check-frankenphp` checks worker mode, the native drivers and
-request isolation there, and `bin/benchmark` compares the two runtimes.
-FrankenPHP runs 12 worker threads, with database pools sized against
-MySQL's and PostgreSQL's connection limits;
+The API answers on `:8080`, served by `kinetis-serve`, the Kinetis HTTP
+server, on the `kinetis_eventloop` extension through
+`kinetis/eventloop-revolt-bridge`, with `ext-eio` for file I/O. It
+serves the static files under `public/` itself. Each of its four server
+processes keeps the code it booted with, so run
+`docker compose restart app` after editing PHP. `bin/benchmark` measures
+the list endpoints. The database pools are sized against MySQL's and
+PostgreSQL's connection limits;
 [The demo application](docs/demo.md) has the arithmetic.
 
 ## Documentation

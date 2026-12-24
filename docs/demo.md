@@ -51,8 +51,9 @@ Docker.
     ({ref}`ai-writing`).
   - Select orders and run *Propose AI rewrites of Notes*
     ({ref}`ai-bulk`).
-- **FrankenPHP worker mode.** The same application on a second port,
-  under Kinetis's primary runtime (below).
+- **The Kinetis HTTP server.** The application runs on
+  `kinetis-serve`, with the event loop in C, and serves its static files
+  itself (below).
 - **An AI coding agent setup.** `AGENTS.md` and the MCP configuration
   for building on the demo ({doc}`coding-agents`).
 
@@ -78,7 +79,7 @@ Docker is the only requirement.
    ```console
    docker compose up --build -d
    docker compose exec app vendor/bin/kinetis migrate
-   docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+   docker compose exec --user kinetis app vendor/bin/kinetis demo:seed
    ```
 
 Then pick a frontend. Both sign in as `admin@vector.local` with the
@@ -87,20 +88,19 @@ password `password`.
 - **The decoupled admin.** Open `http://localhost:3000`. There is
   nothing more to run; its first start installs its packages, so give
   it a minute.
-- **The hosted admin.** Install the bundle and restart the PHP
-  services, then open `http://localhost:8080/vector/ui`:
+- **The hosted admin.** Install the bundle and restart the server, then
+  open `http://localhost:8080/vector/ui`:
 
   ```console
   docker compose exec app vendor/bin/kinetis vector:install-ui
-  docker compose restart app frankenphp
+  docker compose restart app
   ```
 
 ## What runs
 
 | Service | Address | What it is |
 |---|---|---|
-| `nginx`, `app` | `localhost:8080` | The application under nginx and PHP-FPM, the hosted admin at `/vector/ui`, and `/openapi` in development. `NGINX_HOST_PORT` moves it when 8080 is taken. |
-| `frankenphp` | `localhost:8081` | The same application under FrankenPHP worker mode. |
+| `app` | `localhost:8080` | The application under `kinetis-serve`, the hosted admin at `/vector/ui`, and `/openapi` in development. `APP_HOST_PORT` moves it when 8080 is taken. |
 | `node` | `localhost:3000` | The decoupled admin: `nuxt dev` for `frontend/`, which extends `@kinetis/vector-ui`. |
 | `worker` | none | `queue:work --queue=default,vector`: the application's jobs first, then Vector's. |
 | `scheduler` | none | Every hour, `vector:jobs:reap`, `vector-ai:approvals:prune` and `vector:jobs:prune --days=30`, in the order {ref}`ai-bulk-retention` gives. In production your scheduler runs these ({ref}`scheduling <scheduling>`). |
@@ -109,13 +109,13 @@ password `password`.
 | `redis` | `localhost:6379` | The job queue and, in database 1, the cache. |
 
 The databases publish on loopback only. Uploaded files live on the
-private `storage` volume, never served by nginx or Caddy.
+private `storage` volume, never served as static files.
 
-A PHP change applies on the next request on `:8080`, and the decoupled
-admin hot-reloads. `:8081` keeps the code each worker booted with, so
-run `docker compose restart frankenphp` after editing PHP. PHP errors go
-to the log, not into responses: `docker compose logs -f app` or
-`docker compose logs -f frankenphp`.
+`app`, `worker` and `scheduler` run the same image, as the unprivileged
+`kinetis` user. Each server process keeps the code it booted with, so
+run `docker compose restart app worker` after editing PHP; the
+decoupled admin hot-reloads. PHP errors go to the log, not into
+responses: `docker compose logs -f app`.
 
 To start again from empty databases (for example when `migrate`
 refuses a migration whose file changed after it ran):
@@ -124,12 +124,12 @@ refuses a migration whose file changed after it ran):
 docker compose down -v
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
-docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+docker compose exec --user kinetis app vendor/bin/kinetis demo:seed
 ```
 
 ## Seed data
 
-`demo:seed` fills the demo tables. Run it as `www-data`, the user the
+`demo:seed` fills the demo tables. Run it as `kinetis`, the user the
 application runs as, since it stores product images as an upload would.
 
 - `--fresh` empties the tables first, restarting identifiers at 1, and
@@ -146,47 +146,68 @@ application runs as, since it stores product images as an upload would.
 
 (threads-and-database-connections)=
 (the-event-loop-ext-uv-and-ext-event)=
-## FrankenPHP worker mode
+(frankenphp-worker-mode)=
+## The Kinetis HTTP server
 
-`frankenphp` runs the same `public/index.php` as PHP-FPM, but each
-worker thread boots the application once and serves request after
-request. `DB_DRIVER=auto` selects the native non-blocking MySQL and
-PostgreSQL clients there. Both PHP images are built from
-`docker/Dockerfile` with the same extension recipe,
-`docker/php-extensions.sh`, which installs ext-uv and ext-event so the
-event loop never falls back to `select()`.
+`app` runs `vendor/bin/kinetis-serve` from `kinetis/http-server`. Its
+supervisor forks `APP_CORES` server processes; each boots the
+application once and serves many requests at once, each on its own
+Fiber, on the native non-blocking MySQL and PostgreSQL clients. Nothing
+stands in front of it. One image, built from `docker/Dockerfile` with
+one extension recipe, `docker/php-extensions.sh`, runs `app`, `worker`
+and `scheduler`:
+
+- **`kinetis_eventloop`**, the event loop in C, from its release's
+  prebuilt binary, with `kinetis/eventloop-revolt-bridge`, which makes
+  Revolt, and so Kinetis and AMPHP, run on it. Its driver watches
+  sockets with epoll, so no other event loop extension is needed.
+- **`eio`**, through which `kinetis/storage` reads and writes uploads
+  and the server reads static files, without blocking the event loop.
+
+The server answers files under `public/` itself (`APP_STATIC_ROOT`):
+the hosted admin's hashed build with a year's `Cache-Control`, the
+runtime extensions under `/vector-extensions/` with `no-cache`
+(`APP_STATIC_CACHE_CONTROL` in `backend/.env.example`), with ETags,
+`304` and byte ranges. A path ending in `/`, one with a dot segment, a
+file type the server does not serve and a missing file go to the
+application, which is how `/vector/ui/...` reaches the hosted admin.
+The icon font's `.eot` file, a format only very old browsers load, is
+not a type it serves.
+
+`GET /__kinetis/health` answers `204` once a server process has booted;
+it is the service's healthcheck. On `SIGTERM` each process stops taking
+connections and lets in-flight requests finish for up to
+`APP_SHUTDOWN_TIMEOUT` seconds (20), within the service's 30-second
+`stop_grace_period`. Request bodies are capped at `MAX_BODY_SIZE`, 12 MB.
 
 ```console
-bin/check-frankenphp
+curl -s localhost:8080/_demo/runtime
 bin/benchmark
 ```
 
-`bin/check-frankenphp` checks the worker script, that both runtimes load
-the same extensions, worker mode, the native drivers and request
-isolation, and exits nonzero when a check fails. `bin/benchmark` reports
-latency, throughput and statements per request on both runtimes; run it
-with nothing else using the stack. The check reads
 `GET /_demo/runtime`, which answers only under `APP_ENV=development`
-and is a plain `404` otherwise.
+and is a plain `404` otherwise, reports the server, the event loop's
+class, driver and backend, the filesystem driver, the database clients
+and whether opcache and the JIT run. `bin/benchmark` reports latency,
+throughput and statements per request; run it with nothing else using
+the stack.
 
-Each worker thread builds its own pool per database connection, sized in
-`docker-compose.yml`:
+Each server process opens its whole pool for every database connection
+while it boots, sized in `docker-compose.yml`:
 
-| Connection | Database | Per thread | 12 threads |
+| Connection | Database | Per process | 4 processes |
 |---|---|---:|---:|
-| `default` | MySQL | `DB_MAX_CONNECTIONS=4` | 48 |
-| `admin` (Vector's tables) | PostgreSQL | `DB_ADMIN_MAX_CONNECTIONS=2` | 24 |
-| `support` (the support desk) | PostgreSQL | `DB_SUPPORT_MAX_CONNECTIONS=2` | 24 |
+| `default` | MySQL | `DB_MAX_CONNECTIONS=8` | 32 |
+| `admin` (Vector's tables) | PostgreSQL | `DB_ADMIN_MAX_CONNECTIONS=4` | 16 |
+| `support` (the support desk) | PostgreSQL | `DB_SUPPORT_MAX_CONNECTIONS=4` | 16 |
 
-- **MySQL**, `max_connections` = 151: 48 for FrankenPHP, 5 for PHP-FPM
-  and 1 for the queue worker leave 97 for the CLI and the tests.
-- **PostgreSQL**, `max_connections` = 100: 48 for FrankenPHP, 10 for
-  PHP-FPM and 2 for the queue worker leave 40.
+- **MySQL**, `max_connections` = 151: 32 for the server and a few for
+  the queue worker and the scheduler leave over 100 for the CLI and the
+  tests.
+- **PostgreSQL**, `max_connections` = 100: 32 for the server and a few
+  for the queue worker and the scheduler leave over 60.
 
-`DB_WARM_CONNECTIONS=4` opens each thread's MySQL pool at boot, so its
-descriptors stay below 1024, the limit of the `select()` mysqli waits
-through. When you raise `FRANKENPHP_WORKERS` or a pool width, redo both
-sums.
+When you raise `APP_CORES` or a pool width, redo both sums.
 
 ## See also
 

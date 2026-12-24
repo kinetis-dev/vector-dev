@@ -118,7 +118,7 @@
         {
             "path": "demo.md",
             "title": "The demo application",
-            "description": "The Docker stack with a shop on MySQL and a support desk on PostgreSQL, both admin modes, FrankenPHP worker mode and the benchmark.",
+            "description": "The Docker stack with a shop on MySQL and a support desk on PostgreSQL, both admin modes, the Kinetis HTTP server on the native event loop and the benchmark.",
             "package": "kinetis/vector-demo"
         },
         {
