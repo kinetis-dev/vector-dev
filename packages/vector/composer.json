@@ -28,17 +28,17 @@
         "ext-intl": "*",
         "ext-openssl": "*",
         "ext-zlib": "*",
-        "kinetis/authorization": "^1.1.1",
-        "kinetis/database-bridge": "^1.7.1",
-        "kinetis/framework": "^1.38.1",
-        "kinetis/i18n": "^1.2.1",
-        "kinetis/mcp": "^1.12.1",
-        "kinetis/mcp-protocol": "^1.2.1",
-        "kinetis/migrations": "^1.6.1",
-        "kinetis/orm": "^1.19.1",
-        "kinetis/persistence": "^1.9.1",
-        "kinetis/query-builder": "^1.9.1",
-        "kinetis/queue": "^1.11.1",
+        "kinetis/authorization": "^1.1.2",
+        "kinetis/database-bridge": "^1.7.3",
+        "kinetis/framework": "^1.39.3",
+        "kinetis/i18n": "^1.2.3",
+        "kinetis/mcp": "^1.12.2",
+        "kinetis/mcp-protocol": "^1.2.2",
+        "kinetis/migrations": "^1.6.2",
+        "kinetis/orm": "^1.19.3",
+        "kinetis/persistence": "^1.10.1",
+        "kinetis/query-builder": "^1.9.3",
+        "kinetis/queue": "^1.12.1",
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0.2",
         "psr/http-server-middleware": "^1.0.2",
@@ -47,9 +47,12 @@
     },
     "suggest": {
         "kinetis/storage": "Uploads for file and image fields (FILESYSTEM_DRIVER, or VECTOR_STORAGE_CONNECTION)",
-        "openspout/openspout": "XLSX exports (MIT; needs ext-zip), written in the queue worker",
+        "openspout/openspout": "XLSX exports (MIT; needs ext-zip), written in the queue worker (^5.16.2)",
         "league/flysystem": "The filesystem contract those uploads are written through; kinetis/storage brings it",
         "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.2.3)"
+    },
+    "conflict": {
+        "openspout/openspout": "<5.16.2"
     },
     "autoload": {
         "psr-4": {

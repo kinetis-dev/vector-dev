@@ -14,7 +14,7 @@ from first install to the reference.
 
 - [Getting started](https://kinetis.dev/vector/docs/getting-started.html): Install the package, wire authentication, declare a first resource and open the admin.
 - [Core concepts](https://kinetis.dev/vector/docs/core-concepts.html): The compiled descriptor, the API as the authority, and how the UI and MCP tools follow from it.
-- [The demo application](https://kinetis.dev/vector/docs/demo.html): The Docker stack with a shop on MySQL and a support desk on PostgreSQL, both admin modes, FrankenPHP worker mode and the benchmark.
+- [The demo application](https://kinetis.dev/vector/docs/demo.html): The Docker stack with a shop on MySQL and a support desk on PostgreSQL, both admin modes, the Kinetis HTTP server on the native event loop and the benchmark.
 
 ## Using the admin
 

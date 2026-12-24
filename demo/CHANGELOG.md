@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+### Changed
+
+- Breaking: the application is served by `kinetis-serve`
+  (`kinetis/http-server` ^1.1.1), the Kinetis HTTP server, on port 8080:
+  four server processes, each booting the application once and serving
+  many requests at once on the native database drivers. It answers the
+  files under `public/` itself (`APP_STATIC_ROOT`, with
+  `APP_STATIC_CACHE_CONTROL`), is health-checked on
+  `/__kinetis/health` and drains on `SIGTERM`. It is the only HTTP
+  service, and `APP_HOST_PORT` moves its host port.
+- Breaking: the event loop is the `kinetis_eventloop` extension, through
+  `kinetis/eventloop-revolt-bridge` ^1.0.3, which runs Revolt on it;
+  the demo requires `ext-kinetis_eventloop` and `ext-eio`, the
+  non-blocking file I/O `kinetis/storage` and the static files run on.
+- One PHP image for `app`, `worker` and `scheduler`, on the official
+  non-thread-safe PHP 8.6.1 image, `php:8.6.1-nts-alpine`
+  (`php:8.5.14-cli-alpine` with the `PHP_IMAGE` build argument).
+  `kinetis_eventloop` is installed from its release's prebuilt binary,
+  checked against the release's checksums; `eio` 4.0.2 is built with PIE.
+  Every long-running process runs as the unprivileged `kinetis` user,
+  so run `demo:seed` with `--user kinetis`; the entrypoint hands the
+  session and storage volumes to it.
+- opcache and the tracing JIT are on for the CLI, so for the server;
+  the PHP 8.5 image, which carries pcov, runs without the JIT.
+- `GET /_demo/runtime` reports the server, the event loop's class,
+  driver and backend, the filesystem driver and the PHP build's thread
+  safety.
+- Every Kinetis requirement is raised to its latest release
+  (`kinetis/framework` ^1.39.3, `kinetis/persistence` ^1.10.1,
+  `kinetis/neuron` ^1.6.2, `kinetis/queue` ^1.12.1, `kinetis/storage`
+  ^1.3.4 and the rest).
+- The development tools are raised to their latest releases:
+  `phpstan/phpstan` ^2.4.1, `phpunit/phpunit` ^13.5.5 and
+  `vimeo/psalm` ^7.50.0. The frontend requires `vuetify` ^4.4.2.
+
+### Security
+
+- Requires `openspout/openspout` ^5.16.2. Releases up to 5.16.0 carry
+  GHSA-84qc-g7hh-cwgg: their ODS and XLSX readers exhaust memory on a
+  crafted file.
+
 ## [1.3.0] - 2026-12-20
 
 ### Changed
@@ -31,7 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - The `translations/{locale}.php` files and `VECTOR_TRANSLATIONS_DIR` in
-  `.env.example`: `kinetis/vector` no longer reads them. The labels
+  `.env.example`: `kinetis/vector` does not read them. The labels
   they translated are in `lang/{locale}/vector.php`.
 
 ## [1.1.0] - 2026-12-06
@@ -90,7 +133,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `docker compose up` starts the decoupled admin on `localhost:3000`
-  with the rest of the stack; the `ui` profile is gone.
+  with the rest of the stack.
 - The README sets `JWT_SECRET` as a step of its own, before the stack
   starts.
 
@@ -102,8 +145,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The decoupled admin requires `@kinetis/vector-ui` 0.20.2, `nuxt`
   `^4.7.0` and `vuetify-nuxt-module` `^1.0.0-rc.7`.
 - The PHPUnit suite's application logs nothing: the failure paths the
-  tests take on purpose no longer print log lines to the test output. A
-  test that asserts on log output binds its own logger, as before.
+  tests take on purpose do not print log lines to the test output. A
+  test that asserts on log output binds its own logger.
 
 ## [0.1.0] - 2026-12-01
 

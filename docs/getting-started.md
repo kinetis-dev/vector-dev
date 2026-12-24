@@ -169,7 +169,7 @@ output of `openssl rand -hex 32`. Then:
 ```console
 docker compose up --build -d
 docker compose exec app vendor/bin/kinetis migrate
-docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+docker compose exec --user kinetis app vendor/bin/kinetis demo:seed
 ```
 
 Open `http://localhost:3000` and sign in as `admin@vector.local` with

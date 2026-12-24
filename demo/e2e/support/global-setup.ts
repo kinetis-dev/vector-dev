@@ -6,7 +6,7 @@ import { API, UI, signIn } from './fixtures'
  * The admin runs in the browser, which calls the API at the origin the
  * stack publishes: localhost:8080, and the standalone UI at localhost:3000.
  * In the e2e container those are other services, so E2E_FORWARD
- * ("node:3000,nginx:8080") forwards each local port to its service; the
+ * ("node:3000,app:8080") forwards each local port to its service; the
  * browser, CORS and cookies then see the same origins as on the host.
  * Without it (running on the host) nothing is forwarded.
  */

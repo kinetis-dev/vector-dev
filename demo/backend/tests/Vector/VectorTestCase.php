@@ -68,8 +68,8 @@ abstract class VectorTestCase extends ApplicationTestCase
     }
 
     /**
-     * The suite runs as root in the container while PHP-FPM runs as
-     * www-data, and the file session store keeps its directory at 0700:
+     * The suite runs as root in the container while the server runs as
+     * the kinetis user, and the file session store keeps its directory at 0700:
      * whichever creates the directory first locks the other out. So the
      * tests keep sessions in a directory of their own.
      *
@@ -79,7 +79,7 @@ abstract class VectorTestCase extends ApplicationTestCase
     {
         $overrides = [
             'SESSION_FILES_DIR' => sys_get_temp_dir() . '/kinetis-sessions-tests',
-            // uploads written by the suite (as root) stay out of the volume PHP-FPM writes as www-data
+            // uploads written by the suite (as root) stay out of the volume the server writes as kinetis
             'FILESYSTEM_ROOT' => sys_get_temp_dir() . '/vector-storage-tests',
             // Jobs run inline through the SyncQueue double below, on the
             // application's queue, as in the demo; VectorQueueTest covers

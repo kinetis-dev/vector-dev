@@ -59,7 +59,7 @@ Docker is the only requirement.
    ```sh
    docker compose up --build -d
    docker compose exec app vendor/bin/kinetis migrate
-   docker compose exec --user www-data app vendor/bin/kinetis demo:seed
+   docker compose exec --user kinetis app vendor/bin/kinetis demo:seed
    ```
 
 `--no-install` fetches the project without resolving its dependencies:
@@ -75,8 +75,7 @@ more, or the hosted one at `/vector/ui` once its bundle is installed
 
 | Service | Address | What it is |
 |---|---|---|
-| `nginx`, `app` | `localhost:8080` | The application under nginx and PHP-FPM, and the hosted admin at `/vector/ui`. |
-| `frankenphp` | `localhost:8081` | The same application under FrankenPHP worker mode, Kinetis's primary runtime. |
+| `app` | `localhost:8080` | The application under `kinetis-serve`, the Kinetis HTTP server, on the `kinetis_eventloop` extension, and the hosted admin at `/vector/ui`. |
 | `worker` | none | The queue worker: the application's jobs, then Vector's. |
 | `scheduler` | none | Every hour, Vector's and Vector AI's housekeeping commands. |
 | `mysql`, `postgres`, `redis` | loopback only | The shop, the support desk and Vector's own tables, the queue and the cache. |
@@ -87,11 +86,11 @@ more, or the hosted one at `/vector/ui` once its bundle is installed
 The admin is served by the application itself, at `/vector/ui`, behind
 the session sign-in at `/login`. Install the `@kinetis/vector-ui`
 release `kinetis/vector` pins (its hosted bundle, from npm), then
-restart the PHP services so every worker serves it:
+restart the server so every server process serves it:
 
 ```sh
 docker compose exec app vendor/bin/kinetis vector:install-ui
-docker compose restart app frankenphp
+docker compose restart app
 ```
 
 Open [http://localhost:8080/vector/ui](http://localhost:8080/vector/ui)

@@ -31,4 +31,16 @@ final class HostedShellPolicyTest extends VectorTestCase
         $login = $this->client->get('/login')->getHeaderLine('Content-Security-Policy');
         self::assertStringContainsString("frame-ancestors 'none'", $login, 'the sign-in page keeps the application policy');
     }
+
+    public function testTheShellGivesTheNonceToEveryInlineStyleTagWithoutOne(): void
+    {
+        [$cookie] = $this->signIn();
+        $html = $this->client->get('/vector/ui', headers: ['Cookie' => $cookie])->assertOk()->body();
+        $nonce = preg_match('/"cspNonce":"([^"]+)"/', $html, $n) === 1 ? $n[1] : self::fail('the shell publishes its nonce');
+
+        self::assertStringContainsString('<style nonce="' . $nonce . '">@layer base,components,utilities;</style>', $html, 'the bundle\'s inline style tag');
+        self::assertStringContainsString('<style nonce="own">.own{}</style>', $html, 'a style tag with a nonce of its own');
+        self::assertSame(0, preg_match('/<style(?![^>]*\bnonce=)[^>]*>/', $html), 'every inline style tag carries a nonce');
+        self::assertStringContainsString('<script type="module" src="/vector/ui/assets/entry.js"></script>', $html, 'an external script needs none');
+    }
 }

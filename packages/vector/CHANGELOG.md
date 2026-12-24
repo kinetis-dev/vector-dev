@@ -7,12 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-24
+
+### Changed
+
+- Every Kinetis requirement is raised to its latest release:
+  `kinetis/framework` ^1.39.3, `kinetis/authorization` ^1.1.2,
+  `kinetis/database-bridge` ^1.7.3, `kinetis/i18n` ^1.2.3,
+  `kinetis/mcp` ^1.12.2, `kinetis/mcp-protocol` ^1.2.2,
+  `kinetis/migrations` ^1.6.2, `kinetis/orm` ^1.19.3,
+  `kinetis/persistence` ^1.10.1, `kinetis/query-builder` ^1.9.3 and
+  `kinetis/queue` ^1.12.1.
+- The bundled `@kinetis/vector-ui` pin moves to 1.0.4.
+
+### Fixed
+
+- The hosted shell gives the response's CSP nonce to every inline
+  `<style>` tag without one, as it does to every inline `<script>`, so
+  the bundle's own style tag passes a `style-src` policy with a nonce.
+
+### Security
+
+- Conflicts with `openspout/openspout` before 5.16.2, whose ODS and XLSX
+  readers exhaust memory on a crafted file (GHSA-84qc-g7hh-cwgg). Vector
+  only writes XLSX, but no install that adds openspout for its exports
+  can resolve an affected release.
+
 ## [1.3.0] - 2026-12-20
 
 ### Changed
 
-- Breaking: requires PHP 8.5 or 8.6 (`>=8.5 <8.7`). PHP 8.4 is no
-  longer supported; stay on 1.2 there.
+- Breaking: requires PHP 8.5 or 8.6 (`>=8.5 <8.7`). PHP 8.4 is not
+  supported; stay on 1.2 there.
 - Every Kinetis requirement is raised to its latest release:
   `kinetis/framework` ^1.38.1, `kinetis/authorization` ^1.1.1,
   `kinetis/database-bridge` ^1.7.1, `kinetis/i18n` ^1.2.1,
@@ -26,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Vector translates with `kinetis/i18n` (^1.1), the official Kinetis
-  translation package, which it now requires along with `ext-intl`.
+  translation package, which it requires along with `ext-intl`.
   Its catalogues are under the package's `lang/{locale}/`, declared
   through `extra.kinetis.lang`, and a project's `lang/{locale}/` wins
   over them key by key; run `kinetis build` after installing.
@@ -37,10 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its `vector` domain, under `error.`: a `403`, a `404` for a record or
   resource that does not exist, a `409` for a record someone else
   changed), in all seventeen languages the UI ships. A reason a refusal
-  quotes from another one is translated with it. A violation's `code`,
-  `path` and `parameters` and a refusal's status do not change. The list
-  grammar's refusals, MCP tool errors, import row errors and the reason
-  a background job records stay English.
+  quotes from another one is translated with it. The list grammar's
+  refusals, MCP tool errors, import row errors and the reason a
+  background job records are English.
 - `kinetis/i18n`'s `LocaleMiddleware` runs on Vector's routes, through
   `VectorLocaleMiddleware` in the `vector` and `vector-shell` groups at
   priority 1, with Vector's `RequestLocaleResolver`; controllers read the
@@ -53,18 +78,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The request's language is the user's preference, then the browser's
   `Accept-Language` choice among the languages on offer, then the
-  administrator's default. The browser's language used to play no part.
+  administrator's default.
 - Labels are looked up in `kinetis/i18n`'s `vector` domain with
   `Translator::translateOrNull()`: a label without a translation keeps
   its declared text and logs nothing. Vector's own label translations
   are `lang/{locale}/vector.php`, as ICU patterns.
-- Some violations carry a parameter their message used to spell out
-  (`max`, `resource`, `field`, `keys`, `known`, `choices`), and the
-  export format refusal reads `must be one of: csv, xlsx.`.
+- Some violations carry a parameter (`max`, `resource`, `field`, `keys`,
+  `known`, `choices`), and the export format refusal reads
+  `must be one of: csv, xlsx.`.
 - `Labels` takes `Kinetis\I18n\Translator` alone.
 - Upgrading: an application middleware that joined the `vector` or
   `vector-shell` group at priority 1, above `VectorAccessMiddleware`'s 0,
-  now ties with `VectorLocaleMiddleware`. A tie is ordered by class
+  ties with `VectorLocaleMiddleware`. A tie is ordered by class
   name, so a class that sorts after
   `Kinetis\Vector\Translation\VectorLocaleMiddleware` runs inside it,
   and a language read before it registers the user (by the middleware
@@ -74,14 +99,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - `Kinetis\Vector\Translation\TranslatorInterface`, `MessagesTranslator`
-  and `NullTranslator`, with no adapter in their place: inject
+  and `NullTranslator`, with no adapter: inject
   `Kinetis\I18n\Translator`, or `Kinetis\I18n\CurrentLocale` in a
-  request, instead. A translator an application binds to the interface
-  is no longer asked for labels.
-- `VECTOR_TRANSLATIONS_DIR` and the package's `translations/{locale}.php`
-  files. Put label translations in the project's
-  `lang/{locale}/vector.php`, escaped as ICU patterns; the variable is
-  no longer read.
+  request. A translator an application binds to the interface is not
+  asked for labels.
+- `VECTOR_TRANSLATIONS_DIR` and the package's
+  `translations/{locale}.php` files. Put label translations in the
+  project's `lang/{locale}/vector.php`, escaped as ICU patterns; the
+  variable is not read.
 
 ## [1.1.0] - 2026-12-06
 
@@ -139,7 +164,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Internal tidying from static analysis: the job store names its timestamp format once, and the rich-text field compile checks its features in a helper of their own. No behavior changes.
+- Internal tidying from static analysis: the job store names its
+  timestamp format once, and the rich-text field compile checks its
+  features in a helper of their own.
 
 ## [1.0.0] - 2026-12-02
 
@@ -232,15 +259,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `kinetis/vector` declares `psr/log` ^3.0, which its own code names.
 - `kinetis vector:list` shows `-` for an empty or absent value.
 - Internal: the repeater's cross-connection check in `ResourceCompiler`
-  is dropped. The ORM already refuses a relationship that spans two
-  connections, so the check was unreachable; no behavior changes.
+  is dropped. The ORM refuses a relationship that spans two connections,
+  so the check was unreachable.
 - Internal: records, a synchronous action's selection, a bulk update, a
-  changeset and a batch are read and loaded at once rather than one at a
-  time; each resource is worked out once per request as the user sees
-  it; the stall threshold is read once per jobs list; a resource's audit
-  trail is read once for all its file fields when pruning; and each
-  image key of a document is asked about once. The answers are
-  unchanged.
+  changeset and a batch are read and loaded at once; each resource is
+  worked out once per request as the user sees it; the stall threshold
+  is read once per jobs list; a resource's audit trail is read once for
+  all its file fields when pruning; and each image key of a document is
+  asked about once.
 - The documentation says that a published or committed migration is
   immutable and how the demo recovers from a checksum mismatch, lists
   every migration `vector:install` publishes, the queue package floors
@@ -253,7 +279,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A job whose resource, action or actor cannot be resolved when it runs
-  ends failed with the reason, rather than queued forever: the job's
+  ends failed with the reason: the job's
   title and everything its body resolves are resolved after its row is
   claimed. A failure to record the failure, or to notify, is logged, and
   the job's own failure is what is rethrown.
@@ -261,8 +287,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   update does.
 - A many-to-many input naming more identifiers than the target's
   `bulkLimit()` is refused as `too_many_entries` before any is read, and a
-  relation input that resolves chosen records refuses more than that limit
-  rather than cutting them short at 100.
+  relation input that resolves chosen records refuses more than that limit.
 - A relationship repeater whose record holds more rows than its `max()`
   is refused with `count_out_of_range` on a save and with a message from
   its rows endpoint, before any of the rows is loaded as a record.
@@ -280,7 +305,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saved-view defaults are cleared and written in one transaction, held
   by the unique keys of the `vector_views_default_unique` migration.
 - A never-saved settings flag group starts with every flag off, an
-  object of `false` values rather than `null`.
+  object of `false` values.
 - A date-only upper bound of `between` reaches the end of its day in a
   list's JSON selection as it does in the query string.
 - A rich-text value stored as HTML that holds an image, a rule or a table
@@ -349,8 +374,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Internal: the hidden field pass over the calendar and board settings
-  is split into smaller helpers, as static analysis flagged; no behavior
-  change.
+  is split into smaller helpers, as static analysis flagged.
 - `vector:install-ui` installs `@kinetis/vector-ui` 0.17.1 by default.
 
 ## [0.20.0] - 2026-11-26
@@ -370,7 +394,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `calendar` and `board` (null when not declared), in
   `descriptor.schema.json` too; a user who may not see the placing field
   gets neither, and an optional field they may not see is left out.
-  `vector_describe` and the OpenAPI document are unchanged.
 - Saved views keep `mode` (`table`, `calendar` or `board`) and
   `calendarView` (`month`, `week` or `day`) in their state; a mode the
   resource does not offer, or another grid, is refused with `422`.
@@ -385,7 +408,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Internal: simplifies code flagged by static analysis (nested
   ternaries, a needless regular expression group, a repeated message
-  and two long methods); no behavior change.
+  and two long methods).
 - `vector:install-ui` installs `@kinetis/vector-ui` 0.16.1 by default.
 
 ## [0.19.0] - 2026-11-26
@@ -532,11 +555,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** an action's or a settings group's `Json` input is a
   `stdClass` tree (a list where JSON sent one) and a `KeyValue` input a
-  `stdClass` of strings, instead of PHP arrays, so `{}` and a nested
+  `stdClass` of strings, so `{}` and a nested
   `{}` stay objects: in `ActionRequest::$fields`, a settings group's
   `validate()`, `SettingsStore::values()` and the settings API, from a
   REST run or save, the MCP `vector_run_action` tool and a queued run.
-  Every other input is unchanged. An action or a settings consumer that
+  An action or a settings consumer that
   reads such an input as an array reads it as an object, or converts it.
 - **Breaking:** `RunActionJob::$fields` is the dialog's values as JSON
   text, since a job's arguments are arrays, which would hold `{}` as
@@ -547,19 +570,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `#[ObjectMap(keepObjects: true)]` lets the MCP write tools keep JSON
   objects.
 - **Breaking:** `Json` and `KeyValue` map JSON columns: a `stdClass`,
-  `?stdClass`, `array|stdClass` or `array|stdClass|null` property
-  instead of JSON text in a `?string` one, and the build refuses any
-  other property. `Json` reads as the stored document (an object or an
-  array) instead of its text and writes a JSON object or array; a string
-  is refused. `KeyValue` writes the object itself. To migrate, change
-  the property to `array|stdClass|null` (`?stdClass` for a `KeyValue`;
-  and any code that set it to JSON text to set the document), and the
-  column to `JSON` on MySQL and MariaDB or `jsonb` on PostgreSQL
-  (`ALTER TABLE t ALTER COLUMN c TYPE jsonb USING c::jsonb`). A client
-  that sent JSON text to a `Json` field sends the document. An `array`
-  or `?array` property is refused too, naming the resource, the property
-  and the four accepted types: PHP holds `{}` and `[]` as one array, so
-  an empty object, nested or not, would be stored as `[]`.
+  `?stdClass`, `array|stdClass` or `array|stdClass|null` property, and
+  the build refuses any other property. `Json` reads as the stored
+  document (an object or an array) and writes a JSON object or array; a
+  string is refused. `KeyValue` writes the object itself. To migrate,
+  change the property to `array|stdClass|null` (`?stdClass` for a
+  `KeyValue`; and any code that set it to JSON text to set the
+  document), and the column to `JSON` on MySQL and MariaDB or `jsonb` on
+  PostgreSQL (`ALTER TABLE t ALTER COLUMN c TYPE jsonb USING c::jsonb`).
+  A client that sent JSON text to a `Json` field sends the document. An
+  `array` or `?array` property is refused too, naming the resource, the
+  property and the four accepted types: PHP holds `{}` and `[]` as one
+  array, so an empty object, nested or not, would be stored as `[]`.
 - **Breaking:** select values are strict. A body value outside the
   options is `invalid_choice` (on its index for a multiple select), and
   a JSON body must send an option's own type (`2`, not `"2"`, for an int
@@ -583,24 +605,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Enum::make('status')->of(Status::class)` with
   `Select::make('status')->of(Status::class)`; `labels()` and `colors()`
   carry over, and a derived enum property becomes a `Select`. A client
-  reading the descriptor matches `select` instead of `enum`. A select's `searchable()` does not make the list's search
-  match its column.
+  reading the descriptor matches `select`. A select's `searchable()`
+  does not make the list's search match its column.
 - **Breaking:** `HasMany::repeater()`. A has-many edited inside the
   parent's form is a `Repeater` in relationship mode, whose descriptor
-  type is `repeater` rather than `hasMany`. Replace
+  type is `repeater`. Replace
   `HasMany::to('lines', LineResource::class)->repeater(['product', 'quantity'], min: 1, max: 50)`
   with
   `Repeater::make('lines')->relationship('lines', LineResource::class)->fields(['product', 'quantity'])->min(1)->max(50)`,
   and add `->orderBy('position')` over an int child property to let the
-  rows be dragged into order. The request body and the rows endpoint
-  are unchanged. A `hasMany` field does not publish `repeater`.
+  rows be dragged into order. A `hasMany` field does not publish `repeater`.
 
 ### Fixed
 
-- The audit trail read its recorded values with every JSON object a PHP
-  array, so `GET /vector/r/{resource}/{id}/audit` answered an empty
-  `KeyValue` map, or any recorded `{}`, as `[]`. It answers a recorded
-  object as an object.
+- `GET /vector/r/{resource}/{id}/audit` answers an empty `KeyValue`
+  map, or any recorded `{}`, as an object.
 - Saving a record through a relationship `Repeater` deleted the children
   the child resource's `scope()` hides from the user, after running the
   delete policy and hooks and auditing the delete, and a row naming a
@@ -625,14 +644,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the limit as `max`, and nothing is written. The audit trail and a
   record's JSON columns are read as deep as their connection stores, and
   an import's `Json` cell 507 levels deep, so one nested deeper is
-  `too_deep`, with the field's own limit as `max`, rather than
-  `type_mismatch`.
+  `too_deep`, with the field's own limit as `max`.
 - A record holding a value deeper than the audit row stores, saved
   before that limit, failed its next update with a `500` after the
   record was saved. The audit entry records that earlier value as
   `AuditStore::TOO_DEEP` (`{"truncated": "too_deep"}`), and reverting
-  the entry is refused with `not_revertable` instead of writing the
-  marker into the record.
+  the entry is refused with `not_revertable`, and the
+  marker is never written into the record.
 
 ## [0.17.1] - 2026-11-23
 
@@ -660,7 +678,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `vector_query` takes `fields`, a list of field names: each row then
   carries only those, its key, and the `_version` and `_trashed` it
-  carries anyway. Without it a page is unchanged.
+  carries anyway.
 
 - `Http\VisibleResources::all()` (the resources this request's user may
   list, as they see them, with their permissions) is decided once per
@@ -689,9 +707,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ActionResponse::withRecords(list<int|string>)`. Only those, of the
   records it was handed, are logged in `vector_action_events` and get an
   `action:<name>` audit entry (none for an empty list), and `affected`
-  is their count rather than the chunk's size. An identifier the action
-  was not handed is ignored. A response that declares nothing behaves as
-  before; the response's JSON is unchanged.
+  is their count. An identifier the action
+  was not handed is ignored.
 
 ### Changed
 
@@ -716,9 +733,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A metadata bag: `Field::meta(string $key, mixed $value)` and
   `#[Resource(meta: [...])]`, published verbatim as `meta` on the field
   and the resource in the descriptor. Vector never reads it; keys are
-  namespaced by convention (`ai.send`). Omitted when empty, so a
-  resource that declares none is published, and described by
-  `vector_describe`, exactly as before.
+  namespaced by convention (`ai.send`). Omitted when empty.
 - Shell contributors: a class implementing
   `Http\ShellContributorInterface` and carrying
   `#[ShellContributor(name: '...')]` is discovered at compile time and
@@ -755,10 +770,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Vector's console commands write through `Kinetis\Console\Output`, the
-  output the command runner binds (framework 1.27), instead of `echo`
-  and `fwrite()` to `STDOUT`/`STDERR`. Their messages, exit codes and
-  the stdout/stderr split are unchanged. This changes public
-  constructors:
+  output the command runner binds (framework 1.27). This changes
+  public constructors:
   - `ListCommand(ProjectRoot $projectRoot, Output $output)`: the
     `$output` stream is an `Output`.
   - `PruneFilesCommand(FilePruner, VectorStorage, Output $output)`:
@@ -771,16 +784,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `ReapJobsCommand(StalledJobs $stalled, Output $output)` gain an
     `Output`.
 
-  Code that runs these commands through `vendor/bin/kinetis` is
-  unaffected. Code that constructs one directly passes an `Output`,
-  for instance `new Output($stdout, $stderr, false, false)`. A test can
-  use `TestApplication::command()` instead.
+  Code that constructs one directly passes an `Output`, for instance
+  `new Output($stdout, $stderr, false, false)`. A test can use
+  `TestApplication::command()`.
 - An empty `VECTOR_UI_DIR`, `VECTOR_LOGIN_URL` or `VECTOR_LOGOUT_URL`
   (`KEY=`) falls back to its default, `public/vector/ui`, `/login` or
-  `/logout`, instead of an empty directory or URL. Every `VECTOR_*` setting
+  `/logout`. Every `VECTOR_*` setting
   treats an empty value as unset. Through framework 1.26's
   `Config::string()` this also applies to `VECTOR_EXPORT_FORMATS`: an empty
-  value offers the default `csv,xlsx` rather than CSV alone.
+  value offers the default `csv,xlsx`.
   Set `VECTOR_EXPORT_FORMATS=csv` to offer only CSV.
 - Requires `kinetis/framework` ^1.28.0, `kinetis/mcp` ^1.9.0,
   `kinetis/queue` ^1.10.2, `kinetis/migrations` ^1.5.0,
@@ -800,12 +812,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the release whose key-value cell and input show nested values as JSON.
 - Failures while installing the hosted UI throw
   `Kinetis\Vector\Ui\UiInstallException`, which extends
-  `\RuntimeException`, so existing catches still apply; their messages
-  are unchanged.
+  `\RuntimeException`.
 - The tar reader, HTTPS tarball source, `vector:install-ui` usage checks
   and the queue dashboard's query parsing are restructured to clear
-  static analysis complexity findings. Their checks, order and messages are
-  unchanged.
+  static analysis complexity findings.
 
 ## [0.14.2] - 2026-11-08
 
@@ -821,7 +831,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The check that a repeater row is an object of field values is split in
   two, so Psalm 7.1 does not read the row as an empty array after it.
-  The rows it accepts and the `type_mismatch` it reports are unchanged.
 - `vector:install-ui` installs `@kinetis/vector-ui` 0.12.1 by default,
   the release that requires Tiptap `^3.33.0`.
 
@@ -834,35 +843,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `QueueInterface`, the failed jobs `kinetis/queue-failed-jobs` keeps
   (browsed, retried, forgotten and pruned) and per-minute job metrics,
   behind `QueueDashboardPolicyInterface` (view-only by default, an
-  application's own binding wins) and watching `VECTOR_QUEUES`. It is the
-  code of the separate queue-dashboard package, never released, whose
-  classes keep their names. The descriptor reports `capabilities.queues` (a queue
-  bound and the policy letting this user view) and
-  `capabilities.failedJobs` (that, and `kinetis/queue-failed-jobs`
-  installed and wired). Without the first every `/vector/queues`
-  endpoint answers the Kernel's own `404` and the queues card is not
-  viewable; without the second the `/vector/queues/failed` endpoints do,
-  the overview's `failed` is `null` and the permissions name no
-  failed-job action. `kinetis/queue-failed-jobs` is a suggestion, not a
-  requirement. The audit trail records the dashboard's actions under the
-  resource `vector-queues`, prefixed to keep it apart from the application's own resources.
+  application's own binding wins) and watching `VECTOR_QUEUES`. The
+  descriptor reports `capabilities.queues` (a queue bound and the policy
+  letting this user view) and `capabilities.failedJobs` (that, and
+  `kinetis/queue-failed-jobs` installed and wired). Without the first
+  every `/vector/queues` endpoint answers the Kernel's own `404` and the
+  queues card is not viewable; without the second the
+  `/vector/queues/failed` endpoints do, the overview's `failed` is
+  `null` and the permissions name no failed-job action.
+  `kinetis/queue-failed-jobs` is a suggestion, not a requirement. The
+  audit trail records the dashboard's actions under the resource
+  `vector-queues`, prefixed to keep it apart from the application's own
+  resources.
 - `VECTOR_QUEUE_METRICS` turns the queue dashboard's job metrics off.
-  Unset or blank, they are on, as before. `false`, `0`, `off` or `no`
+  Unset or blank, they are on. `false`, `0`, `off` or `no`
   turns them off, and a value `Config::bool()` cannot read stops the boot.
   Each worker reads it once, at boot. Off, the listener records nothing,
   builds neither the metrics store nor its link and logs no warning, even
   without `vector_queue_metrics`. `GET /vector/queues/metrics` then
   answers the Kernel's own `404`, after the dashboard's own `404` and
-  before any `422`, and the descriptor's new `capabilities.queueMetrics`
+  before any `422`, and the descriptor's `capabilities.queueMetrics`
   (the dashboard there and the metrics on) is `false`.
-  `vector:queues:prune-metrics` and the migration stay as they are.
-- `vector_queue_metrics`, the job metrics, is one of Vector's own tables,
-  on Vector's own connection (`VECTOR_DB_CONNECTION`): `vector:install`
-  publishes its migration, `20260926000008_vector_queue_metrics`, for
-  MySQL 8.0.19 or later and PostgreSQL. Run `vector:install` and
-  `migrate` after upgrading. Every `queue:work` process records metrics;
-  until the table exists, each worker logs one warning a minute and the
-  jobs run as before. `vector:queues:prune-metrics --days=<n>` prunes it.
+- `vector_queue_metrics`, the job metrics, is one of Vector's own
+  tables, on Vector's own connection (`VECTOR_DB_CONNECTION`):
+  `vector:install` publishes its migration,
+  `20260926000008_vector_queue_metrics`, for MySQL 8.0.19 or later and
+  PostgreSQL. Run `vector:install` and `migrate` after upgrading. Every
+  `queue:work` process records metrics; until the table exists, each
+  worker logs one warning a minute and the jobs run.
+  `vector:queues:prune-metrics --days=<n>` prunes it.
 - The built-in widget type `queues` (`VectorWidget::QUEUES`,
   `WidgetResult::queues()`), the queue dashboard's card, which
   `QueuesWidget` uses. It joins `VectorWidget::BUILT_IN_TYPES`. The
@@ -874,11 +883,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is. The UI renders it with the card the application registers, through
   `defineWidget` in a runtime extension or `app.config`
   `vector.widgets`. `WidgetResult::extension()` refuses a built-in type
-  and the keys `type`, `range` and `cached`. Any other type is still
-  refused at compile time, with a message that says what a type may
-  be. The descriptor schema's widget `type` is the kebab-case pattern
-  instead of the built-in enum, and `VectorWidget::BUILT_IN_TYPES`,
-  `KEBAB_CASE` and `isExtensionType()` are new.
+  and the keys `type`, `range` and `cached`. Any other type is refused
+  at compile time, with a message that says what a type may be. The
+  descriptor schema's widget `type` is the kebab-case pattern, and
+  `VectorWidget::BUILT_IN_TYPES`, `KEBAB_CASE` and `isExtensionType()`
+  are new.
 
 ### Changed
 
@@ -973,7 +982,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The `vector_widget` MCP tool resolves its default dashboard and range
-  before choosing which widget to compute. Its behavior is unchanged.
+  before choosing which widget to compute.
 
 ## [0.12.1] - 2026-10-22
 
@@ -981,8 +990,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The write, import and file-prune paths, list parsing, search, the MCP
   tools, the OpenAPI document, rich text, the registry compilers and the
-  install command are split into smaller methods. Their behavior,
-  responses and failure codes are unchanged.
+  install command are split into smaller methods.
 - Ships the `@kinetis/vector-ui` 0.10.4 hosted bundle.
 
 ## [0.12.0] - 2026-10-22
@@ -1024,9 +1032,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `canRun()` refuses this user, which `GET /vector/schema` leaves out.
   It publishes the same actions.
 - `POST /vector/views/{resource}` saved a view of a resource whose list
-  the policy's `viewAny()` refuses this user, which the views index
-  already refused. Creating a view asks `viewAny()` first and
-  answers the same `403`.
+  the policy's `viewAny()` refuses this user. Creating a view asks
+  `viewAny()` first and answers `403`.
 - An import's failed-rows file echoed the uploaded cells as they came,
   so a cell such as `=HYPERLINK(…)` ran as a formula when the admin
   opened the file in a spreadsheet. Its headers and cells get the same
@@ -1039,7 +1046,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leading `/`, a backslash or a control character, or one under
   `vector/` but outside the field's own `vector/{resource}/{field}/`.
   Keys outside `vector/`, which applications and uploads-off forms
-  write, are still served.
+  write, are served.
 - Several request-value patterns ended in `$` without the `D` flag, so a
   trailing newline slipped through: a rich-text link's `rel`, a code
   block's `language`, an image's `src` and size, a date-time value, a
@@ -1072,7 +1079,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changes are discarded before the next row.
 - The descriptor published each resource's `primaryKey.column`, the
   key's database column, which its JSON schema does not declare and no
-  client reads; every other column it already leaves out. The key is
+  client reads. The key is
   `{field, type}`, as the MCP description has it.
 - `descriptor.schema.json` did not declare two keys the descriptor
   publishes: a resource's `show.extra` (as `table.extra` is) and a
@@ -1085,8 +1092,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Kinetis\Vector\Import\CsvReadException` and
   `Kinetis\Vector\Query\ExportWriteException`, thrown where the CSV
   reader and the CSV and XLSX export writers threw a bare
-  `\RuntimeException`, with the same messages. Both extend
-  `\RuntimeException`, so an existing `catch` still catches them.
+  `\RuntimeException`. Both extend `\RuntimeException`.
 
 ### Fixed
 
@@ -1125,18 +1131,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `VectorResource::fullText()`: `q` matches the named searchable text
   fields by whole words through their full-text index, `MATCH ...
   AGAINST` in boolean mode on MySQL and `to_tsvector @@ plainto_tsquery`
-  on PostgreSQL. LIKE stays on the other searchable columns.
+  on PostgreSQL. LIKE is used on the other searchable columns.
 - `VectorResource::withoutCount()`: an offset list page skips its COUNT.
-  The page is `{data, currentPage, perPage, total: null, lastPage: null,
-  hasMore}`, with `hasMore` read from one row past the page through the
-  same policy, scope and trash predicate; summaries still work. A counted
-  resource's page is unchanged and carries no `hasMore`. Its export does
-  not count the match either: `ResourceService::exportCount()` takes a
-  `$cap` and reads at most one row past it, which is enough to choose
-  between inline and queued, and a refusal says "more than N records".
+  The page is
+  `{data, currentPage, perPage, total: null, lastPage: null, hasMore}`,
+  with `hasMore` read from one row past the page through the same
+  policy, scope and trash predicate; summaries work. A counted
+  resource's page carries no `hasMore`. Its export does not count the
+  match either: `ResourceService::exportCount()` takes a `$cap` and
+  reads at most one row past it, which is enough to choose between
+  inline and queued, and a refusal says "more than N records".
 - `VectorResource::cursorPaging()`: the admin pages the list by cursor.
-  The REST API is unchanged: `?page=` and `?cursor=` work on every
-  resource.
+  The REST API takes `?page=` and `?cursor=` on every resource.
 - Both flags are published in the schema's `table` (`withoutCount`,
   `cursorPaging`). The OpenAPI document gives a withoutCount resource's
   list `total` and `lastPage` as `null` and documents `hasMore`;
@@ -1172,15 +1178,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Documentation: the manual reviewed for correctness against the code;
-  the agent guide moved to the Kinetis documentation as
+  the agent guide is in the Kinetis documentation as
   `kinetis://docs/vector`.
 
 ## [0.9.3] - 2026-10-18
 
 ### Changed
 
-- Released alongside `@kinetis/vector-ui` 0.9.3, whose bundled package is
-  unchanged from 0.9.2; nothing in `kinetis/vector` changed.
+- Released alongside `@kinetis/vector-ui` 0.9.3.
 
 ## [0.9.2] - 2026-10-18
 

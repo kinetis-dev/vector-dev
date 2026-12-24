@@ -62,12 +62,13 @@ the budget is an abuse limit, not a bill.
 
 When the browser leaves, `StoppableHttpClient` stops the provider stream
 at the next event it reads, by asking the request's
-`Kinetis\Runtime\ClientConnectionInterface`. Under FrankenPHP's worker
-mode the run ends with the text so far; behind PHP-FPM, nginx closing
-the connection ends the script at its next write, possibly before the
-call is recorded, so those tokens count against no budget (watch the
-provider's own usage report); a Bedrock call cannot be stopped, and runs
-to its deadline.
+`Kinetis\Runtime\ClientConnectionInterface`. Under `kinetis-serve`,
+which sees the client leave while the request runs, the run ends with
+the text so far. Under a runtime that only notices at the response's
+next write, the script ends there, possibly before the call is
+recorded, so those tokens count against no budget (watch the provider's
+own usage report); a Bedrock call cannot be stopped, and runs to its
+deadline.
 
 A run counts as ended by the browser only when the application stopped
 it: its stream asked whether to stop and was told yes, or the assistant

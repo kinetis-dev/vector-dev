@@ -4,10 +4,11 @@
 #
 #     .github/scripts/php vendor/bin/phpunit
 #
-# The image is demo/docker/Dockerfile's `fpm` target, built by the
+# The image is demo/docker/Dockerfile's one target, built by the
 # calling job as $VECTOR_PHP_IMAGE, so CI runs on exactly the extensions
-# the stack runs on (pdo_mysql, mysqli, pdo_pgsql, pgsql, sockets, intl,
-# zip, pcov, uv, event) rather than a second list kept in step by hand.
+# the stack runs on (pdo_mysql, mysqli, pdo_pgsql, pgsql, sockets, pcntl,
+# intl, zip, kinetis_eventloop, eio, and pcov on 8.5) rather than a second
+# list kept in step by hand.
 #
 # The repository is mounted at /workspace, as docker-compose.monorepo.yml
 # mounts it, and Composer reads backend/composer.monorepo.json, as that

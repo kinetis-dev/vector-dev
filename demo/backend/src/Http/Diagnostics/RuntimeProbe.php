@@ -7,9 +7,9 @@ namespace App\Http\Diagnostics;
 /**
  * One per application boot, registered on AppScope in bootstrap.php: a
  * random id for the boot and how many requests it has served. Under a
- * persistent worker the same boot answers request after request, so the
- * count climbs; under PHP-FPM every request is a boot of its own, and
- * the count is always 1. It holds nothing about any request.
+ * kinetis-serve each server process boots once and answers request after
+ * request, so the count climbs; under a runtime that boots for every
+ * request it is always 1. It holds nothing about any request.
  */
 final class RuntimeProbe
 {

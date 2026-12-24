@@ -47,7 +47,7 @@ the `node` service, so `node` must have finished its `pnpm install`.
 The browser runs inside that container, while the admin calls the API
 at `localhost:8080`. `E2E_FORWARD` has the global setup forward the
 container's own `localhost:3000` and `localhost:8080` to `node` and
-`nginx`, so origins, CORS and cookies are exactly what a browser on the
+`app`, so origins, CORS and cookies are exactly what a browser on the
 host sees. The global setup also waits for the stack and loads the
 standalone admin once, so the dev server's first compile is not charged
 to the first test.
