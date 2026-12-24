@@ -22,14 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Breaking: requires PHP 8.5 or 8.6 (`>=8.5 <8.7`). PHP 8.4 is no
-  longer supported; stay on 1.1 there.
+- Breaking: requires PHP 8.5 or 8.6 (`>=8.5 <8.7`). PHP 8.4 is not
+  supported; stay on 1.1 there.
 - Every Kinetis requirement is raised to its latest release:
   `kinetis/framework` ^1.38.1, `kinetis/authorization` ^1.1.1,
   `kinetis/aws-sigv4` ^1.4.1, `kinetis/neuron` ^1.5.2,
   `kinetis/query-builder` ^1.9.1 and `kinetis/revolt-http-client`
-  ^1.10.1. `kinetis/mcp` is `^1.12.1`, a caret where it was `~1.10.3`,
-  so later 1.x releases install.
+  ^1.10.1. `kinetis/mcp` is `^1.12.1`, so later 1.x releases install.
 - Requires `neuron-core/neuron-ai` ^4.1.39. Releases before 4.1.34 carry
   GHSA-898v-775g-777c and GHSA-g7xq-w9fr-r7vq, in `MySQLWriteTool` and
   `PGSQLWriteTool`; vector-ai never gives a model those tools, and the
@@ -42,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Its messages are translated in the seventeen languages Vector ships,
   from catalogues under `lang/`, declared through `extra.kinetis.lang`
   for `kinetis/i18n`: the violations it raises (keys of the shared
-  `validation` domain prefixed `vector_ai_`, codes unchanged), and its
+  `validation` domain prefixed `vector_ai_`), and its
   refusals and AI failures (`AiRequestException`, `AiFailure`) in its own
   `vector-ai` domain. On Vector's routes they reach the admin in the
   request's language; a project's `lang/{locale}/` overrides any of them.
@@ -64,7 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The assistant's aggregate tool reads a money field's currency from a
   field of the same resource named by a dotted path (an embedded
-  value's `price.currency`) instead of treating it as a relation.
+  value's `price.currency`).
 
 ## [1.0.0] - 2026-12-02
 
@@ -174,7 +173,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   proposal's arguments are checked as the MCP dispatcher of that release
   checks them.
 - The AI settings' `dataDefault` is a `Select` field, kinetis/vector
-  having retired `Enum`; its options and default are unchanged.
+  having retired `Enum`.
 
 ## [0.2.2] - 2026-11-23
 
@@ -237,8 +236,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whether a key is there) and the `429` a spent daily budget is answered
   with (`budgetSpent()`, the one place every AI endpoint's `429` comes
   from; `remaining()` for `ProposeRewrites`), asked by every AI endpoint,
-  the writing guard, `ProposeRewrites`, the assistant and `capabilities.ai`
-  instead of a copy of the check in each.
+  the writing guard, `ProposeRewrites`, the assistant and `capabilities.ai`.
 - `Writing\WritingGuard`: writing help's field, permission, boundary
   and provider checks, shared by the writing endpoint and
   `ProposeRewrites`; the budget is `AiAvailability`'s, asked by both
@@ -249,7 +247,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `ai.writing` field meta (`WritingGuard::META_KEY`):
   `->meta('ai.writing', false)` turns writing help off for a field, and
   `true` turns it on for a unique string. It is independent of
-  `ai.send`: a field with writing help off is still sent to the model.
+  `ai.send`: a field with writing help off is sent to the model.
 - `capabilities.ai.noWriting`, `{slug: [field, …]}` like
   `excludedFields`: per resource the user may list and the model may be
   sent, the `string`, `text`, `markdown` and `richtext` fields they see
@@ -273,18 +271,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Under `APP_ENV=development` only, a failed run's log line also carries
   the exception's message as a plain string, `exception_message`, since
   a log formatter may print the attached exception's class alone. No
-  other environment logs the message, and the client still gets only
+  other environment logs the message, and the client gets only
   "The run failed."
 - `ProposeRewrites::csvWithin()` throws
   `Kinetis\VectorAi\Actions\CsvStreamException`, which extends
-  `\RuntimeException`, when it cannot open its memory stream: the message
-  is unchanged and every existing catch still applies. The methods
+  `\RuntimeException`, when it cannot open its memory stream. The methods
   static analysis found too complex (the assistant's and writing help's body
   checks, the assistant's run, the filter translator, the model
   boundary's write failures, aggregates and widgets, the bulk rewrites,
   the settings group, tool arguments, the governed tool and
-  `vector-ai:install`) delegate to private helpers, with every check,
-  message and its order, output and exit code unchanged.
+  `vector-ai:install`) delegate to private helpers.
 
 ### Fixed
 
@@ -298,16 +294,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole answer's `text`, a filter's structured answer and writing help's
   text are all the answer alone. The assistant writes no reasoning part
   to the browser, so reasoning is neither shown nor sent back with the
-  conversation, and it still counts toward the usage estimate of a call
+  conversation, and it counts toward the usage estimate of a call
   the browser left or that failed.
 
-- A proposal left `executing` by a request that never finished is no
-  longer stuck: `ApprovalStore::failStale()` marks it `failed` with *The
+- A proposal left `executing` by a request that never finished is not
+  stuck: `ApprovalStore::failStale()` marks it `failed` with *The
   outcome is unknown: the request that ran it did not finish. Check the
   record's History.* once it has been executing for ten minutes
   (`ApprovalStore::EXECUTING_MINUTES`), from `vector-ai:approvals:prune`
   and from an approve or reject of that row, which then answers 409
-  `failed` instead of `executing`. It is never executed again.
+  `failed`. It is never executed again.
 - An approval that threw is recorded as *The change failed, but it may
   have been made before it did. Check the record's History.* (the
   write may have committed) and the assistant tells the person the
@@ -322,7 +318,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `failed` without dispatching anything.
 - A proposal Vector's own permissions would refuse the person (`create`,
   or the record's `update` or `delete`) is refused when it is proposed,
-  instead of showing a card the approval would only fail.
+  so no card is shown that the approval would only fail.
 - A conversation that opens with the assistant (as one the browser
   trimmed from its start can) has its turns before the first user-role
   one dropped before it is sent to the provider, which Bedrock otherwise
@@ -335,26 +331,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   decides from the configuration, the settings and the stored key's
   record (`CredentialStore::stored()`). The flags are the same for a
   configured and an unconfigured provider.
-- `ProposeRewrites` does not make two queries per record: a chunk
-  reads which of its records are done (`RewriteStore::doneAmong()`,
-  replacing `done()`) and today's budget left once, and counts each
-  call's tokens (`WritingAssistant::write()`'s new `$tokens` out
-  parameter) and each outcome in memory. The budget still stops the run
-  within a chunk, and a switch-off or another request's spending shows
-  from the next chunk.
+- `ProposeRewrites` does not make two queries per record: a chunk reads
+  which of its records are done (`RewriteStore::doneAmong()`) and
+  today's budget left once, and counts each call's tokens
+  (`WritingAssistant::write()`'s `$tokens` out parameter) and each
+  outcome in memory. The budget stops the run within a chunk, and a
+  switch-off or another request's spending shows from the next chunk.
 - `ModelBoundary` reads each resource as the user sees it once, for the
   life of the boundary (one request, or one chunk of a queued action,
   which Vector runs on a request scope of its own, so a field hidden
-  mid-run is hidden in the next chunk), rather than once
-  per row, search column and reference: a page of 25 rows asks the
-  `viewField` policy once per field instead of 25 times.
+  mid-run is hidden in the next chunk): a page of 25 rows asks the
+  `viewField` policy once per field.
 - The model is not sent the text of a refusal that failed an
   approved change: a validation, policy or hook message, which can
   quote record values and fields kept from it (`ai.send` false). It is
-  told `ModelBoundary::writeFailure()` instead: for a validation
+  told `ModelBoundary::writeFailure()`: for a validation
   refusal, which fields the boundary lets through failed and their rule
   codes, and how many others did; for any other, a fixed sentence. The
-  package's own failure texts are still told as they are.
+  package's own failure texts are told as they are.
 - A forced delete (`vector_delete` with `force: true`) is proposed only
   when the person's policy grants `forceDelete` on the record, asked
   through the gate as Vector's own forced delete (`RecordWriter`) asks
@@ -394,11 +388,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused to the model as a tool error (`ProposingTool::TOO_DEEP`) and
   never stored, and `ApprovalStore::propose()` refuses one too, so no
   proposal is stored that could never be approved or rejected.
-- An approved change whose result nests deeper than that (an update of
-  a record with deeply nested JSON) is stored with
-  `ApprovalStore::TOO_DEEP` (`{"truncated": "too_deep"}`) as its result
-  instead: the approval still settles, and the conversation that replays
-  it does not fail on every read.
+- An approved change whose result nests deeper than that (an update of a
+  record with deeply nested JSON) is stored with
+  `ApprovalStore::TOO_DEEP` (`{"truncated": "too_deep"}`) as its result:
+  the approval settles, and the conversation that replays it does not
+  fail on every read.
 - `capabilities.ai` reads the resources the descriptor already decided
   (`VisibleResources::all()`), and ModelBoundary reads a resource the
   request's `VisibleResources` already decided from it
@@ -408,32 +402,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AiShellContributor::capabilities()` answers for the user it is given:
   for the request's own user from the request's services, for anyone
   else from a request scope of their own (`Vector\Auth\ActorScope`),
-  instead of always for the request's user. Building that scope is
-  inside the same catch-all as the rest: a failure there turns every AI
-  feature off rather than failing GET /vector/schema.
+  Building that scope is inside the same catch-all as the rest: a
+  failure there turns every AI feature off rather than failing GET
+  /vector/schema.
 - `capabilities.ai` looks up a provider's stored key once per request
-  (`ProviderResolver::resolvable()`), not once per feature: four
-  features sharing one key were four identical queries on every
-  GET /vector/schema, a 304 included.
+  (`ProviderResolver::resolvable()`), a 304 included.
 
 ### Changed
 
 - Requires `kinetis/vector` ^0.17, whose `vector_aggregate` MCP tool the
   assistant reads with.
-- Requires `kinetis/framework` ^1.30.0, whose console answers `--help` and
-  `-h` on every command with its usage and description without running
-  it, and `kinetis/neuron` ^1.3.3. The
-  assistant learns that the browser left from the request's
-  `Kinetis\Runtime\ClientConnectionInterface` instead of calling
-  `connection_aborted()`, and `Assistant::stream()` takes that
-  connection as its second argument.
+- Requires `kinetis/framework` ^1.30.0, whose console answers `--help`
+  and `-h` on every command with its usage and description without
+  running it, and `kinetis/neuron` ^1.3.3. The assistant learns that the
+  browser left from the request's
+  `Kinetis\Runtime\ClientConnectionInterface`, and `Assistant::stream()`
+  takes that connection as its second argument.
 - The assistant's whole answer (`Accept: application/json`) gives each
-  of its `toolCalls` as `{"name": …, "ok": true|false}` instead of the
-  bare name: `ok` is false for a call that was a tool error (a refusal,
-  a validation failure, a spent budget), as the stream tells it by
-  `tool-output-error`. A proposal waiting for approval answered: it is
-  `ok`. `ToolBudget::calls()` and `settle()` keep each call's outcome;
-  `names()` still lists the tools for the run's log line.
+  of its `toolCalls` as `{"name": …, "ok": true|false}`: `ok` is false
+  for a call that was a tool error (a refusal, a validation failure, a
+  spent budget), as the stream tells it by `tool-output-error`. A
+  proposal waiting for approval answered: it is `ok`.
+  `ToolBudget::calls()` and `settle()` keep each call's outcome;
+  `names()` lists the tools for the run's log line.
 
 ## [0.1.0] - 2026-11-19
 
