@@ -34,7 +34,7 @@ use Kinetis\Vector\Files\VectorStorage;
  *
  * Product images are real files in Vector's storage, under the key shape
  * an upload gets, so they show and download like uploaded ones. Run it as
- * the user the application runs as (`--user www-data`), or the files it
+ * the user the application runs as (`--user kinetis`), or the files it
  * stores are not the application's to read.
  */
 final readonly class DemoSeedCommand

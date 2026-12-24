@@ -193,7 +193,7 @@ final readonly class LoginController
         return ErrorResponse::create(401, 'Invalid or expired refresh token.');
     }
 
-    /** The client's address as this worker sees it: behind the demo's nginx, the connecting peer. */
+    /** The client's address as kinetis-serve sees it: the connecting peer, with nothing in front of it. */
     public static function address(ServerRequestInterface $request): string
     {
         $address = $request->getServerParams()['REMOTE_ADDR'] ?? null;

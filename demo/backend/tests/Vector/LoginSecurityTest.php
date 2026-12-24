@@ -182,7 +182,7 @@ final class LoginSecurityTest extends VectorTestCase
         return $this->client->post('/auth/login', body: ['email' => $email, 'password' => $password]);
     }
 
-    /** A sign-in from a given client address, as the worker sees it behind nginx. */
+    /** A sign-in from a given client address, as kinetis-serve sees it: the connecting peer. */
     private function loginFrom(string $address, string $email, string $password): \Kinetis\Testing\TestResponse
     {
         return $this->client->send(new ServerRequest(
