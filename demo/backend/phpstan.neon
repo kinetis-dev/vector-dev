@@ -7,7 +7,6 @@ parameters:
         - src
         - migrations
         - bootstrap.php
-        - public/index.php
         - tests
     ignoreErrors:
         # Liveness-test setup and its lock holder, outside the observed operation;

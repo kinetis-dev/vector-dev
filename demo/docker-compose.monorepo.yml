@@ -22,11 +22,6 @@ services:
   app: *monorepo-php
   worker: *monorepo-php
   scheduler: *monorepo-php
-  frankenphp: *monorepo-php
-
-  nginx:
-    volumes:
-      - ..:/workspace
 
   # The standalone admin: `nuxt dev` for demo/frontend in the pnpm
   # workspace, on packages/vector-ui.
@@ -41,7 +36,7 @@ services:
       - node_modules_e2e:/workspace/demo/e2e/node_modules
 
   # The end-to-end suite (demo/e2e): Playwright and its browsers, driving
-  # both the standalone UI (node) and the hosted one (nginx). Not started
+  # both the standalone UI (node) and the hosted one (app). Not started
   # by `up`; run it with `docker compose run --rm e2e`, and pass
   # Playwright's own arguments after the service name. Its packages are
   # the workspace's, installed by the node service. The image tag and
@@ -53,8 +48,8 @@ services:
     entrypoint: ["./node_modules/.bin/playwright"]
     command: ["test"]
     environment:
-      # the browser runs here, not on the host: localhost:3000 and :8080 are forwarded to node and nginx
-      E2E_FORWARD: "node:3000,nginx:8080"
+      # the browser runs here, not on the host: localhost:3000 and :8080 are forwarded to node and app
+      E2E_FORWARD: "node:3000,app:8080"
       CI: "1"
     init: true
     ipc: host
@@ -63,8 +58,8 @@ services:
       - node_modules:/workspace/node_modules
       - node_modules_e2e:/workspace/demo/e2e/node_modules
     depends_on:
-      nginx:
-        condition: service_started
+      app:
+        condition: service_healthy
       node:
         condition: service_started
 
