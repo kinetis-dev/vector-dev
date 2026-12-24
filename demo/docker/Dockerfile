@@ -4,15 +4,19 @@
 # process of the demo runs on the same extensions: php-extensions.sh,
 # kinetis.ini and the entrypoint.
 #
-# The PHP release and the PIE release are set here and nowhere else. PHP
-# is pinned to a patch release of the official CLI image, never a
-# floating minor tag, so a build cannot fall back to an older patch.
-# Composer requires PHP >=8.5 <8.7, so 8.5 and 8.6 are supported: at
-# least 8.5.14 on 8.5 and 8.6.1 on 8.6 (the CI matrix builds both, and
-# coverage runs on 8.5, where pcov builds). The 8.6.1 CLI image is a
-# thread-safe (ZTS) build and the 8.5.14 one is not; php-extensions.sh
-# picks the matching kinetis_eventloop binary for either.
-ARG PHP_VERSION=8.6.1
+# The PHP base image and the PIE release are set here and nowhere else.
+# The base is pinned to a patch release of an official image, never a
+# floating minor tag, so a build cannot fall back to an older patch, and
+# it is a non-thread-safe (NTS) build on both PHP versions: kinetis-serve
+# forks its server processes and runs no threads, so thread safety would
+# only cost. Composer requires PHP >=8.5 <8.7, so 8.5 and 8.6 are
+# supported: at least 8.5.14 on 8.5 and 8.6.1 on 8.6 (the CI matrix
+# builds both, and coverage runs on 8.5, where pcov builds). On 8.6 the
+# NTS image is `-nts-alpine` (its `-cli-alpine` image is thread-safe);
+# on 8.5 it is `-cli-alpine`, which has no `-nts` tag:
+#
+#     docker build --build-arg PHP_IMAGE=php:8.5.14-cli-alpine ...
+ARG PHP_IMAGE=php:8.6.1-nts-alpine
 ARG PIE_VERSION=1.5.9
 
 # PIE's binary-only image (ghcr.io/php/pie:<version>-bin), pinned rather
@@ -21,7 +25,7 @@ ARG PIE_VERSION=1.5.9
 # the token ends up in a layer.
 FROM ghcr.io/php/pie:${PIE_VERSION}-bin AS pie
 
-FROM php:${PHP_VERSION}-cli-alpine AS runtime
+FROM ${PHP_IMAGE} AS runtime
 
 COPY docker/php-extensions.sh /usr/local/bin/php-extensions.sh
 RUN --mount=type=bind,from=pie,source=/pie,target=/usr/local/bin/pie \

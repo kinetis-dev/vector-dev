@@ -29,7 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ext-eio`, the non-blocking file I/O `kinetis/storage` and the static
   files run on. `ext-uv` and `ext-event` are no longer installed.
 - One PHP image for `app`, `worker` and `scheduler`, on the official
-  PHP 8.6.1 CLI image (8.5.14 with `PHP_VERSION`). `kinetis_eventloop`
+  non-thread-safe PHP 8.6.1 image, `php:8.6.1-nts-alpine`
+  (`php:8.5.14-cli-alpine` with the `PHP_IMAGE` build argument, which
+  replaces `PHP_VERSION`). `kinetis_eventloop`
   is installed from its release's prebuilt binary, checked against the
   release's checksums; `eio` is built with PIE. Every long-running
   process runs as the unprivileged `kinetis` user instead of
