@@ -10,6 +10,8 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
+        "ext-eio": "*",
+        "ext-kinetis_eventloop": "*",
         "ext-mysqli": "*",
         "ext-pdo_mysql": "*",
         "ext-pdo_pgsql": "*",
@@ -18,7 +20,9 @@
         "kinetis/authorization": "^1.1.2",
         "kinetis/cache-redis": "^1.4.2",
         "kinetis/database-bridge": "^1.7.3",
+        "kinetis/eventloop-revolt-bridge": "^1.0.3",
         "kinetis/framework": "^1.39.3",
+        "kinetis/http-server": "^1.1.0",
         "kinetis/mcp": "^1.12.2",
         "kinetis/migrations": "^1.6.2",
         "kinetis/neuron": "^1.6.2",
