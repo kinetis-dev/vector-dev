@@ -401,7 +401,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `viewField` policy a second time for `excluded` and `excludedFields`.
 - `AiShellContributor::capabilities()` answers for the user it is given:
   for the request's own user from the request's services, for anyone
-  else from a request scope of their own (`Vector\Auth\ActorScope`),
+  else from a request scope of their own (`Vector\Auth\ActorScope`).
   Building that scope is inside the same catch-all as the rest: a
   failure there turns every AI feature off rather than failing GET
   /vector/schema.
