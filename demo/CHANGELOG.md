@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-24
+
+### Changed
+
+- Every Kinetis requirement is raised to its latest release
+  (`kinetis/framework` ^1.39.2, `kinetis/persistence` ^1.10.1,
+  `kinetis/neuron` ^1.6.2, `kinetis/queue` ^1.12.1 and the rest).
+
 ## [1.3.0] - 2026-12-20
 
 ### Changed
