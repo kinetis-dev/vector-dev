@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-24
+
+### Changed
+
+- Requires `@codemirror/view` ^6.44.5, `markdown-it` ^15.2.1 and
+  `vue-i18n` ^11.6.0, and builds against `vuetify` 4.4.2. The peer
+  dependency ranges are unchanged.
+
 ## [1.0.3] - 2026-12-20
 
 ### Changed

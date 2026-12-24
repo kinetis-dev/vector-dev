@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every Kinetis requirement is raised to its latest release
   (`kinetis/framework` ^1.39.2, `kinetis/persistence` ^1.10.1,
   `kinetis/neuron` ^1.6.2, `kinetis/queue` ^1.12.1 and the rest).
+- The development tools are raised to their latest releases:
+  `phpstan/phpstan` ^2.4.1, `phpunit/phpunit` ^13.5.5 and
+  `vimeo/psalm` ^7.50.0. The frontend requires `vuetify` ^4.4.2.
+
+### Security
+
+- Requires `openspout/openspout` ^5.16.2. Releases up to 5.16.0 carry
+  GHSA-84qc-g7hh-cwgg: their ODS and XLSX readers exhaust memory on a
+  crafted file.
 
 ## [1.3.0] - 2026-12-20
 

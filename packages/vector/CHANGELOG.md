@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `kinetis/migrations` ^1.6.2, `kinetis/orm` ^1.19.3,
   `kinetis/persistence` ^1.10.1, `kinetis/query-builder` ^1.9.3 and
   `kinetis/queue` ^1.12.1.
+- The bundled `@kinetis/vector-ui` pin moves to 1.0.4.
+
+### Security
+
+- Conflicts with `openspout/openspout` before 5.16.2, whose ODS and XLSX
+  readers exhaust memory on a crafted file (GHSA-84qc-g7hh-cwgg). Vector
+  only writes XLSX, but no install that adds openspout for its exports
+  can resolve an affected release.
 
 ## [1.3.0] - 2026-12-20
 
