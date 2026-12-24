@@ -305,7 +305,7 @@ describe('useVectorAuthStore', () => {
             apiBase: '', basePath: '/vector/ui', authMode: 'cookie', loginUrl: '/login', logoutUrl: '/logout',
             csrfToken: 't', cspNonce: null, user: { id: 3, name: 'E2E Admin' }, branding: null, extensions: [],
         }
-        const to = useRouter().resolve('/resources/posts')
+        const to = useRoute()
 
         const result = await vectorAuth(to, to)
         const auth = useVectorAuthStore()
