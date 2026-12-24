@@ -98,8 +98,8 @@ jobs:
       fail-fast: false
       matrix:
         # composer.json requires >=8.5 <8.7; demo/docker/Dockerfile
-        # defaults to 8.5 and builds on 8.6 with the same extension recipe,
-        # less pcov, which has no release for 8.6 (php-extensions.sh).
+        # defaults to 8.6 and builds on 8.5 with the same extension recipe,
+        # plus pcov, which has no release for 8.6 (php-extensions.sh).
         # php-image is the patch release each job builds on: at least
         # 8.5.14 and 8.6.1, raised with the Dockerfile's default.
         php-version: ['8.5', '8.6']
@@ -165,15 +165,15 @@ jobs:
           restore-keys: composer-
 
       - name: Build the demo's PHP image
-        # The fpm target of the stack's own Dockerfile, so CI runs on the
-        # extensions the demo runs on; see .github/scripts/php. Plain
+        # The stack's own Dockerfile, the image app, worker and scheduler
+        # run, so CI runs on the extensions the demo runs on; see .github/scripts/php. Plain
         # progress keeps every RUN's output in the log, so a failed
         # php-extensions.sh shows which download or compile broke. The
         # token, a BuildKit secret, lifts PIE's GitHub API downloads off
         # the runner IP's anonymous rate limit and never enters a layer.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=${{ matrix.php-image }} --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
+        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=${{ matrix.php-image }} --target runtime -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
 
       - name: Validate composer.json
         run: |
@@ -301,7 +301,7 @@ jobs:
         # As the php job builds it; PHP_VERSION is that job's 8.5 php-image.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.5.14 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
+        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.5.14 --target runtime -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
 
       - name: Install dependencies without kinetis/queue-failed-jobs
         # Drops the requirement from this run's composer.json, then a
@@ -396,7 +396,7 @@ jobs:
         # As the php job builds it; PHP_VERSION is that job's 8.5 php-image.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.5.14 --target fpm -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
+        run: docker build --progress=plain --secret id=github_token,env=GITHUB_TOKEN --build-arg PHP_VERSION=8.5.14 --target runtime -t "$VECTOR_PHP_IMAGE" -f demo/docker/Dockerfile demo
 
       - name: Build the mirror as its archive ships it
         # The tree of demo/ is the tree of kinetis-dev/vector-demo's
