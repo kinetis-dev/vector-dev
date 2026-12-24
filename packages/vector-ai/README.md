@@ -128,7 +128,7 @@ vendor/bin/kinetis migrate
 ```
 
 Requires PHP 8.5 or 8.6 with `ext-sodium`,
-[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.39.2
+[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.39.3
 or later and [`kinetis/vector`](https://packagist.org/packages/kinetis/vector)
 1.2 or later, on MySQL or PostgreSQL.
 `vector-ai:install` publishes the migrations into `migrations/`, or

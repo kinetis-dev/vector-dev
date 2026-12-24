@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Every Kinetis requirement is raised to its latest release:
-  `kinetis/framework` ^1.39.2, `kinetis/authorization` ^1.1.2,
+  `kinetis/framework` ^1.39.3, `kinetis/authorization` ^1.1.2,
   `kinetis/database-bridge` ^1.7.3, `kinetis/i18n` ^1.2.3,
   `kinetis/mcp` ^1.12.2, `kinetis/mcp-protocol` ^1.2.2,
   `kinetis/migrations` ^1.6.2, `kinetis/orm` ^1.19.3,

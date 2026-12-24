@@ -26,7 +26,7 @@
         "ext-sodium": "*",
         "kinetis/authorization": "^1.1.2",
         "kinetis/aws-sigv4": "^1.4.2",
-        "kinetis/framework": "^1.39.2",
+        "kinetis/framework": "^1.39.3",
         "kinetis/mcp": "^1.12.2",
         "kinetis/neuron": "^1.6.2",
         "kinetis/query-builder": "^1.9.3",

@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Every Kinetis requirement is raised to its latest release
-  (`kinetis/framework` ^1.39.2, `kinetis/persistence` ^1.10.1,
+  (`kinetis/framework` ^1.39.3, `kinetis/persistence` ^1.10.1,
   `kinetis/neuron` ^1.6.2, `kinetis/queue` ^1.12.1 and the rest).
 - The development tools are raised to their latest releases:
   `phpstan/phpstan` ^2.4.1, `phpunit/phpunit` ^13.5.5 and

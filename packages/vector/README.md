@@ -121,7 +121,7 @@ vendor/bin/kinetis vector:install-ui    # the hosted admin UI, then restart the 
 ```
 
 Requires PHP 8.5 or 8.6 with `ext-intl`, `ext-zlib` and `ext-openssl`,
-[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.39.2
+[`kinetis/framework`](https://github.com/kinetis-dev/framework) 1.39.3
 or later, and [`kinetis/i18n`](https://github.com/kinetis-dev/i18n) 1.2.3
 or later, which translates the admin's labels and messages.
 `vector:install-ui` downloads the `@kinetis/vector-ui` release this
