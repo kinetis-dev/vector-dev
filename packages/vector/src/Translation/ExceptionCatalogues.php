@@ -179,7 +179,7 @@ final readonly class ExceptionCatalogues
      */
     private static function parts(string $pattern): ?array
     {
-        $parts = preg_split('/\{([A-Za-z0-9_]+)\}/', $pattern, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $parts = preg_split('/\{(\w+)\}/', $pattern, -1, PREG_SPLIT_DELIM_CAPTURE);
 
         if ($parts === false) {
             return null;
