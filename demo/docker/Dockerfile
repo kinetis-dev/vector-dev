@@ -12,7 +12,7 @@
 # least 8.5.14 on 8.5 and 8.6.1 on 8.6 (the CI matrix builds both).
 ARG PHP_VERSION=8.5.14
 ARG FRANKENPHP_VERSION=1.14.2
-ARG PIE_VERSION=1.5.5
+ARG PIE_VERSION=1.5.9
 
 # PIE's binary-only image (ghcr.io/php/pie:<version>-bin), pinned rather
 # than the floating `bin` tag. php-extensions.sh runs with it bind-mounted
