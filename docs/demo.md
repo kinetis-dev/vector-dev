@@ -167,7 +167,7 @@ and `scheduler`:
 The server answers files under `public/` itself (`APP_STATIC_ROOT`):
 the hosted admin's hashed build with a year's `Cache-Control`, the
 runtime extensions under `/vector-extensions/` with `no-cache`
-(`APP_STATIC_CACHE_CONTROL` in `backend/.env.example`), with ETags,
+(`APP_STATIC_CACHE_CONTROL`, set on `app` in `docker-compose.yml`), with ETags,
 `304` and byte ranges. A path ending in `/`, one with a dot segment, a
 file type the server does not serve and a missing file go to the
 application, which is how `/vector/ui/...` reaches the hosted admin.

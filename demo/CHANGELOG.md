@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/__kinetis/health` and drains on `SIGTERM`. It is the only HTTP
   service: the second port, the runtime comparison script and
   `public/index.php` are gone, and `APP_HOST_PORT` moves the host port.
+  The static file settings are set on `app` in `docker-compose.yml`,
+  and the other server settings default to what the demo needs, so an
+  existing `backend/.env` needs no new keys.
 - Breaking: the event loop is the `kinetis_eventloop` extension, through
   `kinetis/eventloop-revolt-bridge` ^1.0.3, which replaces
   `revolt/event-loop`; the demo requires `ext-kinetis_eventloop` and
