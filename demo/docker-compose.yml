@@ -43,7 +43,7 @@ services:
   # application once and serves many requests at once on the event loop
   # (kinetis_eventloop, through kinetis/eventloop-revolt-bridge), on the
   # native non-blocking database drivers. It also serves the files under
-  # public/ itself (APP_STATIC_ROOT, below). A process
+  # public/ itself (APP_STATIC_ROOT, backend/.env.example). A process
   # keeps the code it booted with: after editing PHP,
   # `docker compose restart app`.
   app:
@@ -60,17 +60,6 @@ services:
       DB_MAX_CONNECTIONS: "8"
       DB_ADMIN_MAX_CONNECTIONS: "4"
       DB_SUPPORT_MAX_CONNECTIONS: "4"
-      # The files under public/ (the hosted admin's build, the runtime UI
-      # extensions, the logo) are answered by the server itself, through
-      # ext-eio, without reaching the application; any other request, a
-      # path ending in `/` included, goes to the application.
-      # Cache-Control is set per path prefix, the longest matching one
-      # winning: the hosted admin's hashed build files never change, and
-      # the runtime extensions, which change while you work on them, are
-      # revalidated on every load (a 304 when unchanged). Set here rather
-      # than in backend/.env, so an existing one needs neither key.
-      APP_STATIC_ROOT: public
-      APP_STATIC_CACHE_CONTROL: "/vector/ui/_nuxt/=public,max-age=31536000,immutable;/vector-extensions/=no-cache"
     ports:
       # APP_HOST_PORT moves only the host side, when 8080 is taken; the
       # e2e service forwards its own localhost:8080 to app:8080 either
