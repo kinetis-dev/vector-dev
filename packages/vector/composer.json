@@ -47,9 +47,12 @@
     },
     "suggest": {
         "kinetis/storage": "Uploads for file and image fields (FILESYSTEM_DRIVER, or VECTOR_STORAGE_CONNECTION)",
-        "openspout/openspout": "XLSX exports (MIT; needs ext-zip), written in the queue worker",
+        "openspout/openspout": "XLSX exports (MIT; needs ext-zip), written in the queue worker (^5.16.2)",
         "league/flysystem": "The filesystem contract those uploads are written through; kinetis/storage brings it",
         "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.2.3)"
+    },
+    "conflict": {
+        "openspout/openspout": "<5.16.2"
     },
     "autoload": {
         "psr-4": {
