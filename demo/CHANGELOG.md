@@ -73,7 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - The `translations/{locale}.php` files and `VECTOR_TRANSLATIONS_DIR` in
-  `.env.example`: `kinetis/vector` no longer reads them. The labels
+  `.env.example`: `kinetis/vector` does not read them. The labels
   they translated are in `lang/{locale}/vector.php`.
 
 ## [1.1.0] - 2026-12-06
@@ -132,7 +132,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `docker compose up` starts the decoupled admin on `localhost:3000`
-  with the rest of the stack; the `ui` profile is gone.
+  with the rest of the stack.
 - The README sets `JWT_SECRET` as a step of its own, before the stack
   starts.
 
@@ -144,8 +144,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The decoupled admin requires `@kinetis/vector-ui` 0.20.2, `nuxt`
   `^4.7.0` and `vuetify-nuxt-module` `^1.0.0-rc.7`.
 - The PHPUnit suite's application logs nothing: the failure paths the
-  tests take on purpose no longer print log lines to the test output. A
-  test that asserts on log output binds its own logger, as before.
+  tests take on purpose do not print log lines to the test output. A
+  test that asserts on log output binds its own logger.
 
 ## [0.1.0] - 2026-12-01
 
