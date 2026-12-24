@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Breaking: the application is served by `kinetis-serve`
-  (`kinetis/http-server` ^1.1.0), the Kinetis HTTP server, on port 8080:
+  (`kinetis/http-server` ^1.1.1), the Kinetis HTTP server, on port 8080:
   four server processes, each booting the application once and serving
   many requests at once on the native database drivers. It answers the
   files under `public/` itself (`APP_STATIC_ROOT`, with
@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   non-thread-safe PHP 8.6.1 image, `php:8.6.1-nts-alpine`
   (`php:8.5.14-cli-alpine` with the `PHP_IMAGE` build argument).
   `kinetis_eventloop` is installed from its release's prebuilt binary,
-  checked against the release's checksums; `eio` is built with PIE.
+  checked against the release's checksums; `eio` 4.0.2 is built with PIE.
   Every long-running process runs as the unprivileged `kinetis` user,
   so run `demo:seed` with `--user kinetis`; the entrypoint hands the
   session and storage volumes to it.
@@ -38,7 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   safety.
 - Every Kinetis requirement is raised to its latest release
   (`kinetis/framework` ^1.39.3, `kinetis/persistence` ^1.10.1,
-  `kinetis/neuron` ^1.6.2, `kinetis/queue` ^1.12.1 and the rest).
+  `kinetis/neuron` ^1.6.2, `kinetis/queue` ^1.12.1, `kinetis/storage`
+  ^1.3.4 and the rest).
 - The development tools are raised to their latest releases:
   `phpstan/phpstan` ^2.4.1, `phpunit/phpunit` ^13.5.5 and
   `vimeo/psalm` ^7.50.0. The frontend requires `vuetify` ^4.4.2.

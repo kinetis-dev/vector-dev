@@ -107,7 +107,7 @@ fi
 # as docker-php-ext-eio.ini, which loads before docker-php-ext-sockets.ini
 # (conf.d loads in name order), so it is enabled by a file that sorts
 # after it.
-pie install --no-interaction --no-cache --skip-enable-extension osmanov/pecl-eio:4.0.1
+pie install --no-interaction --no-cache --skip-enable-extension osmanov/pecl-eio:4.0.2
 echo 'extension=eio' > "$PHP_INI_DIR/conf.d/docker-php-ext-zz-eio.ini"
 
 # pcov 1.0.12, its newest release, does not compile on PHP 8.6, so the

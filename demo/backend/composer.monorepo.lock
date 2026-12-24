@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1540c4d42b072e48f5d0c87354df3330",
+    "content-hash": "831af683e067a1e764359352555910ca",
     "packages": [
         {
             "name": "amphp/amp",
@@ -1971,16 +1971,16 @@
         },
         {
             "name": "kinetis/http-server",
-            "version": "v1.1.0",
+            "version": "v1.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/http-server.git",
-                "reference": "d718ddf31ce865c3de477658e55ddf95e3f646f1"
+                "reference": "5a942ee64e61d61d8926156fe6ee16f203f6da0d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/http-server/zipball/d718ddf31ce865c3de477658e55ddf95e3f646f1",
-                "reference": "d718ddf31ce865c3de477658e55ddf95e3f646f1",
+                "url": "https://api.github.com/repos/kinetis-dev/http-server/zipball/5a942ee64e61d61d8926156fe6ee16f203f6da0d",
+                "reference": "5a942ee64e61d61d8926156fe6ee16f203f6da0d",
                 "shasum": ""
             },
             "require": {
@@ -2008,7 +2008,7 @@
                 "vimeo/psalm": "^7.49.0"
             },
             "suggest": {
-                "ext-eio": "Required by APP_STATIC_ROOT: amphp/file reads the static files through libeio without blocking the event loop. Install it with PIE: pie install osmanov/pecl-eio.",
+                "ext-eio": "Required by APP_STATIC_ROOT: amphp/file reads the static files through libeio without blocking the event loop. Install it with PIE: pie install osmanov/pecl-eio:^4.0.2.",
                 "ext-event": "Revolt's OS-native event-loop backend. Required on PHP 8.5, where without it the stream_select() driver cannot watch a descriptor numbered 1024 or above, which a process holding APP_MAX_CONNECTIONS client connections and its database pool passes. On PHP 8.6, Revolt's built-in polling driver lifts that ceiling without an extension."
             },
             "bin": [
@@ -2035,10 +2035,10 @@
             "description": "A native HTTP/1.1 server for Kinetis persistent workers on the Revolt event loop: forked processes under kinetis/process-supervisor, each serving many requests at once, with no web server in front.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/http-server/issues",
-                "source": "https://github.com/kinetis-dev/http-server/tree/v1.1.0"
+                "source": "https://github.com/kinetis-dev/http-server/tree/v1.1.1"
             },
-            "time": "2026-12-24T13:52:20+00:00",
-            "published-time": "2026-12-24T14:12:57+00:00"
+            "time": "2026-12-24T18:31:25+00:00",
+            "published-time": "2026-12-24T18:51:04+00:00"
         },
         {
             "name": "kinetis/i18n",
@@ -2956,16 +2956,16 @@
         },
         {
             "name": "kinetis/storage",
-            "version": "v1.3.3",
+            "version": "v1.3.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kinetis-dev/storage.git",
-                "reference": "04be389d33f3dd11d9e6bc7f4c127a8396ce07be"
+                "reference": "6e84b74fc01acf97bce8cf56fe3757b45e84ebb0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kinetis-dev/storage/zipball/04be389d33f3dd11d9e6bc7f4c127a8396ce07be",
-                "reference": "04be389d33f3dd11d9e6bc7f4c127a8396ce07be",
+                "url": "https://api.github.com/repos/kinetis-dev/storage/zipball/6e84b74fc01acf97bce8cf56fe3757b45e84ebb0",
+                "reference": "6e84b74fc01acf97bce8cf56fe3757b45e84ebb0",
                 "shasum": ""
             },
             "require": {
@@ -2983,7 +2983,7 @@
                 "vimeo/psalm": "^7.49.0"
             },
             "suggest": {
-                "ext-eio": "The OS-native amphp/file driver, through libeio. Without it every filesystem call is an IPC round trip to a pool of worker processes, one pool per filesystem instance built. Install it with PIE: pie install osmanov/pecl-eio."
+                "ext-eio": "The OS-native amphp/file driver, through libeio. Without it every filesystem call is an IPC round trip to a pool of worker processes, one pool per filesystem instance built. Install it with PIE: pie install osmanov/pecl-eio:^4.0.2."
             },
             "type": "library",
             "extra": {
@@ -3008,10 +3008,10 @@
             "description": "File storage for Kinetis, built on League\\Flysystem: local storage through an Amp\\File-backed adapter whose driver calls suspend the Fiber; remote backends (S3, etc.) live in kinetis/storage-s3.",
             "support": {
                 "issues": "https://github.com/kinetis-dev/storage/issues",
-                "source": "https://github.com/kinetis-dev/storage/tree/v1.3.3"
+                "source": "https://github.com/kinetis-dev/storage/tree/v1.3.4"
             },
-            "time": "2026-12-24T13:52:20+00:00",
-            "published-time": "2026-12-24T14:12:52+00:00"
+            "time": "2026-12-24T18:31:25+00:00",
+            "published-time": "2026-12-24T18:50:59+00:00"
         },
         {
             "name": "kinetis/vector",
