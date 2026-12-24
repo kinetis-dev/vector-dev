@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires `@codemirror/view` ^6.44.5, `markdown-it` ^15.2.1 and
   `vue-i18n` ^11.6.0, and builds against `vuetify` 4.4.2.
 
+### Fixed
+
+- The hosted shell shows the signed-in user: the auth middleware takes
+  the user from the page's `window.__VECTOR__` on every hosted page.
+
 ## [1.0.3] - 2026-12-20
 
 ### Changed

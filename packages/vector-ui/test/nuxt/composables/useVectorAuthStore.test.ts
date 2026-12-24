@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { endpoint, standaloneApi } from '../endpoints'
+import vectorAuth from '#vector/app/middleware/vector-auth'
 
 const KEY = 'vector.session'
 
@@ -297,5 +298,21 @@ describe('useVectorAuthStore', () => {
         expect(auth.isAuthenticated).toBe(true)
         expect(auth.token).toBeNull()
         expect(auth.user).toEqual({ id: 1, name: 'Account' })
+    })
+
+    it('in hosted mode takes the shell\'s user on the page\'s auth middleware, with no login redirect', async () => {
+        window.__VECTOR__ = {
+            apiBase: '', basePath: '/vector/ui', authMode: 'cookie', loginUrl: '/login', logoutUrl: '/logout',
+            csrfToken: 't', cspNonce: null, user: { id: 3, name: 'E2E Admin' }, branding: null, extensions: [],
+        }
+        const to = useRouter().resolve('/resources/posts')
+
+        const result = await vectorAuth(to, to)
+        const auth = useVectorAuthStore()
+
+        expect(result).toBeUndefined()
+        expect(auth.hosted).toBe(true)
+        expect(auth.user).toEqual({ id: 3, name: 'E2E Admin' })
+        expect(auth.isAuthenticated).toBe(true)
     })
 })
