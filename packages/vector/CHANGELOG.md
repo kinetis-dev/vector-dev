@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `kinetis/queue` ^1.12.1.
 - The bundled `@kinetis/vector-ui` pin moves to 1.0.4.
 
+### Fixed
+
+- The hosted shell gives the response's CSP nonce to every inline
+  `<style>` tag without one, as it does to every inline `<script>`, so
+  the bundle's own style tag passes a `style-src` policy with a nonce.
+
 ### Security
 
 - Conflicts with `openspout/openspout` before 5.16.2, whose ODS and XLSX

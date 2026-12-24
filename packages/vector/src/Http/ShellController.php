@@ -32,10 +32,10 @@ use Psr\Http\Message\ServerRequestInterface;
  * bundle's own index.html with, before </head>, one inline script
  * carrying the configuration the bundle reads from `window.__VECTOR__`
  * (JSON-encoded so no value can close the tag) and the deployment's own
- * head fragment. Every inline script tag
- * in the document (the bundle's, this one, the deployer's) receives
- * the response's nonce, so a strict Content-Security-Policy admits
- * exactly them. The extension URLs it lists are the deployment's
+ * head fragment. Every inline script tag and every inline style tag in
+ * the document (the bundle's, this one, the deployer's) receives the
+ * response's nonce, so a strict Content-Security-Policy admits exactly
+ * them. The extension URLs it lists are the deployment's
  * `VECTOR_UI_EXTENSIONS`.
  *
  * The nonce is the application's when its `SECURITY_CSP` carries
@@ -110,7 +110,7 @@ final readonly class ShellController
         $attribute = htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8');
         $script = "<script nonce=\"{$attribute}\">window.__VECTOR__ = {$config};</script>";
         $head = str_replace('{nonce}', $attribute, $this->ui->shellHead);
-        $html = self::nonceInlineScripts($this->ui->indexHtml, $attribute);
+        $html = self::nonceInlineTags($this->ui->indexHtml, $attribute);
         // inserted by position, never as a regex replacement: a display name such as `$0` stays text
         $at = strpos($html, '</head>');
         $html = $at === false ? $script . $head . $html : substr_replace($html, $script . $head, $at, 0);
@@ -132,14 +132,18 @@ final readonly class ShellController
         return is_string($nonce) && $nonce !== '' ? $nonce : base64_encode(random_bytes(18));
     }
 
-    /** Every `<script>` without a `src` (the bundle's own inline tags, the import map) gets the nonce. */
-    private static function nonceInlineScripts(string $html, string $nonce): string
+    /**
+     * Every `<script>` without a `src` (the bundle's own inline tags, the
+     * import map) and every `<style>` gets the nonce; a tag with a nonce of
+     * its own keeps it.
+     */
+    private static function nonceInlineTags(string $html, string $nonce): string
     {
         return preg_replace_callback(
-            '~<script\b([^>]*)>~i',
-            static fn (array $m): string => preg_match('~\bsrc\s*=~i', $m[1]) === 1 || preg_match('~\bnonce\s*=~i', $m[1]) === 1
+            '~<(script|style)\b([^>]*)>~i',
+            static fn (array $m): string => (strcasecmp($m[1], 'script') === 0 && preg_match('~\bsrc\s*=~i', $m[2]) === 1) || preg_match('~\bnonce\s*=~i', $m[2]) === 1
                 ? $m[0]
-                : "<script nonce=\"{$nonce}\"{$m[1]}>",
+                : "<{$m[1]} nonce=\"{$nonce}\"{$m[2]}>",
             $html,
         ) ?? $html;
     }
