@@ -34,8 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A server violation on a field named by an embedded value's path
-  (`company.vatNumber`) shows under that field, instead of above the
-  form under a field the form does not hold.
+  (`company.vatNumber`) shows under that field.
 - A money field whose `currencyField` names a field of the record by a
   dotted path (`price.currency`) reads that field before following a
   relation.
@@ -57,8 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   image, link, mention, placeholder and table extensions) require
   `^3.35.1`, `@codemirror/lang-markdown` `^6.5.3`, `@codemirror/view`
   `^6.44.2`, `@vueuse/core` and `@vueuse/nuxt` `^15.1.0`, and `vue-i18n`
-  `^11.4.24`. The `vuetify` peer range is unchanged; the package is
-  built and tested against 4.3.5.
+  `^11.4.24`. The package is built and tested against 4.3.5.
 
 ## [0.20.1] - 2026-12-01
 
@@ -67,16 +65,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The workspace lockfile resolves `cross-spawn` 7.1.2, a development
   dependency of the lint and test tooling, out of the range
   GHSA-ghv9-86vm-4v8m covers (command injection on Windows when spawning
-  batch files). The published package is unchanged.
+  batch files).
 
 ## [0.20.0] - 2026-12-01
 
 ### Added
 
 - The record's audit links to the full audit page, filtered to the
-  record, whenever the server says it holds older entries (`hasMore`)
-  rather than when 100 are shown. `useVectorResource().audit()` answers
-  `{ data, hasMore }`.
+  record, whenever the server says it holds older entries (`hasMore`).
+  `useVectorResource().audit()` answers `{ data, hasMore }`.
 - The search shortcut shown in the app bar is the `shell.searchShortcut`
   message, `Ctrl+K` or `Strg+K` by locale, where the Command key is not
   the platform's.
@@ -84,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Repeater rows are dragged with the shared pointer drag, which also
-  works by touch, instead of the browser's own drag and drop.
+  works by touch.
 - A failure that carries no Kinetis error shape shows the translated
   `common.serverRejected` message, not the client's own error text.
 - A violation shown alone starts with a capital letter, as one shown on
@@ -98,8 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The unused message keys `common.close`, `common.loading` and
   `queues.id` are removed from every locale.
 - Internal: the resize limits of the crop box are one argument and the
-  editors compare their echo with the last emitted value. No behavior
-  changes.
+  editors compare their echo with the last emitted value.
 
 ### Fixed
 
@@ -109,7 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A streaming assistant turn stops when the conversation is forgotten,
   and a whole-answer request is aborted with it.
 - A search, a view delete, a mark-all-read and a download that fail
-  report the failure instead of failing silently, and a download's file
+  report the failure, and a download's file
   name is read in full from `Content-Disposition`.
 - The list stays usable when its preferences or saved views fail to load
   or a view delete fails, an inline edit is validated before it is
@@ -172,7 +168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Internal: the board, calendar and table list code and the list mode
   utilities nest no ternaries, and their long functions are split
-  into smaller helpers, as static analysis flagged; no behavior change.
+  into smaller helpers, as static analysis flagged.
 
 ## [0.17.0] - 2026-11-26
 
@@ -227,7 +223,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Internal: the Json, Repeater and Select cells and the Json and
   Repeater inputs nest no ternary inside another, as static
-  analysis flagged; no behavior change.
+  analysis flagged.
 
 ## [0.16.0] - 2026-11-26
 
@@ -264,9 +260,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `Vx/Input/Json.vue` edits the document in the code editor, highlighted
-  as JSON, instead of a plain textarea. It still sends the parsed
-  document, and the text with its invalid-JSON message while it is not
-  an object or an array.
+  as JSON. It sends the parsed document, and the text with its
+  invalid-JSON message while it is not an object or an array.
 - The rich-text editor's empty-state hint is the field's `placeholder`, not
   its help text, which stays under the input.
 
@@ -322,7 +317,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `inputs` registers under `select`.
 - **Breaking:** a `json` field's value is the document (an object or an
   array), not JSON text: `Vx/Cell/Json.vue` prints it, and the input is
-  `Vx/Input/Json.vue` instead of `Vx/Input/Textarea.vue`.
+  `Vx/Input/Json.vue`.
 - `VectorField` publishes `multiple`, `autocomplete` and `badge`, a
   `json` value type, and the `any` and `all` operators.
 - A form condition's `null` and `nnull` treat an empty list as empty and
@@ -343,9 +338,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - With kinetis/vector loading every child into the rows endpoint, a
-  relationship repeater's form holds every stored row, past `max()`
-  too, so a save does not delete the rows past it: the server
-  refuses that save instead.
+  relationship repeater's form holds every stored row, past `max()` too,
+  so a save does not delete the rows past it: the server refuses that
+  save.
 - A collapsible form section opens again after it was collapsed: the
   form recorded every click on its title as a close.
 
@@ -363,23 +358,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `useVectorAssistant()`: their fixed lists are Sets, a record link's
   `data-record-link` is read and written through `dataset`, the context line
   does not read the route through `void`, and a streamed frame is
-  applied through helpers at module scope. Behavior is unchanged.
+  applied through helpers at module scope.
 
 ## [0.13.0] - 2026-11-19
 
 ### Added
 
-- `window.Vector` version 2. Every version 1 function keeps its
-  signature; new registration points, reachable by runtime extensions and
-  by layers through `useVectorExtend()`: `defineShellAction` (the app
-  bar), `defineListToolbarItem` (a list's toolbar, with its filters,
-  groups, advanced conditions and search, two-way),
-  `defineInputAddon` (under form inputs of given field types, or, with
-  `placement: 'inner'`, inside a text or textarea input at its inline
-  end),
-  `defineEditorToolbarItem` (the rich-text and Markdown toolbars, given
-  the live Tiptap editor), `definePaletteCommand` (the command palette's
-  "Commands") and `defineSettingsAddon` (under a settings group's form).
+- `window.Vector` version 2. New registration points, reachable by
+  runtime extensions and by layers through `useVectorExtend()`:
+  `defineShellAction` (the app bar), `defineListToolbarItem` (a list's
+  toolbar, with its filters, groups, advanced conditions and search,
+  two-way), `defineInputAddon` (under form inputs of given field types,
+  or, with `placement: 'inner'`, inside a text or textarea input at its
+  inline end), `defineEditorToolbarItem` (the rich-text and Markdown
+  toolbars, given the live Tiptap editor), `definePaletteCommand` (the
+  command palette's "Commands") and `defineSettingsAddon` (under a
+  settings group's form).
 - `window.Vector.host` and `useVectorHost()`: the loaded descriptor
   (read-only), the route context (`path`, `resource`, `recordId`), the
   locale, and the admin's `markdownHtml` and `sanitizeHtml`. The curated
@@ -458,18 +452,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The Tiptap dependencies (`@tiptap/core`, `@tiptap/pm`, `@tiptap/vue-3`,
-  `@tiptap/starter-kit`, `@tiptap/markdown`, `@tiptap/suggestion` and the
-  image, link, mention, placeholder and table extensions) require
-  `^3.33.1`, and `vue-i18n` `^11.4.19`. The `vuetify` peer range is
-  unchanged; the package is built and tested against 4.3.3.
+- The Tiptap dependencies (`@tiptap/core`, `@tiptap/pm`,
+  `@tiptap/vue-3`, `@tiptap/starter-kit`, `@tiptap/markdown`,
+  `@tiptap/suggestion` and the image, link, mention, placeholder and
+  table extensions) require `^3.33.1`, and `vue-i18n` `^11.4.19`. The
+  package is built and tested against 4.3.3.
 
 ## [0.12.3] - 2026-11-08
 
 ### Changed
 
-- The key-value cell and input show a nested object or array as JSON
-  instead of `[object Object]`.
+- The key-value cell and input show a nested object or array as JSON.
 - Clears static analysis findings: the relation
   field and relation panel mark their unawaited loads with `void`; a save
   started with the form's Ctrl/Cmd+S shortcut reports its failure; the queue
@@ -483,7 +476,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The resource table marks the list loads it starts without awaiting as
   intentionally unawaited (`void load()`). A load already handles its
-  own failures, so nothing changes in behavior; this clears static analysis
+  own failures; this clears static analysis
   floating-promise findings.
 
 ## [0.12.1] - 2026-11-08
@@ -526,20 +519,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `group`, `() => t('stock.title')`, which the menu, the command palette
   and the page's heading and tab title call each time they show it, so a
   translated label follows a change of language without a reload.
-  Strings work as before; `window.Vector.version` stays 1.
+  `window.Vector.version` stays 1.
 - `window.Vector.vuetify` also hands extensions `VDialog`, `VTabs`,
   `VTab`, `VTabsWindow`, `VTabsWindowItem`, `VTooltip`, `VMenu`,
   `VList`, `VListItem`, `VExpansionPanels`, `VExpansionPanel`,
   `VExpansionPanelTitle`, `VExpansionPanelText`, `VPagination`,
-  `VDivider` and `VSkeletonLoader`. The API is still `version: 1`.
+  `VDivider` and `VSkeletonLoader`. The API is `version: 1`.
 - An application's own dashboard card types. `VectorWidgetType` admits
   any extension type beside the six built-in ones, which
   `VectorBuiltInWidgetType` names (`queues` among them). The card for
   such a type is the one the application registers through
   `window.Vector.defineWidget()` or `app.config` `vector.widgets`; a
   type with neither says that no renderer is registered for it
-  (`dashboard.noRenderer`, in every shipped language) instead of
-  drawing it as a `stat`.
+  (`dashboard.noRenderer`, in every shipped language).
 
 ### Changed
 
@@ -623,7 +615,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The resource form, the resource table and the rich-text schema are
-  split into smaller functions. Their behavior is unchanged.
+  split into smaller functions.
 
 ## [0.10.3] - 2026-10-22
 
@@ -639,40 +631,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A 401 while impersonating in bearer mode ends the impersonation in the
   signed-in user's own session, renewed with their refresh token, and
-  says so, instead of discarding that session and sending them to sign
-  in; when it cannot be renewed, the login page says the impersonation
-  ran out. The impersonation's expiry keeps the signer's refresh token, and
-  a request refused for the impersonation token is
+  says so; when it cannot be renewed, the login page says the
+  impersonation ran out. The impersonation's expiry keeps the signer's
+  refresh token, and a request refused for the impersonation token is
   never repeated as the signer.
 - The jobs list and the settings page say why when they fail to load,
-  as the record page does, instead of showing no jobs or "no settings".
+  as the record page does.
 - Several requests refused (401) together, whose shared renewal of the
-  session fails, sign the user out once: one trip to the login page
-  instead of one per request.
+  session fails, sign the user out once: one trip to the login page.
 - The admin refuses a descriptor whose `version` is not the contract it
-  reads (4), naming both versions, instead of rendering it as if it were.
-- Following a job removes the listener it adds to the page's abort signal on
-  every poll; a long job's page held one per poll.
+  reads (4), naming both versions.
+- Following a job removes the listener it adds to the page's abort
+  signal on every poll.
 - A request refused (401) for an access token another request has
-  already renewed is repeated with the new token instead of renewing the
-  session a second time, which spent the new refresh token and could end
-  a session that was still good.
+  already renewed is repeated with the new token.
 - A relation input whose search fails says why under the input and keeps
-  the choices it listed, instead of failing silently with an unhandled
-  promise rejection.
-- Opening a notification whose mark-as-read fails says why, instead of
-  failing silently with an unhandled promise rejection.
-- A problem+json error without a `detail` shows its `title` instead of
-  the request's generic failure message.
+  the choices it listed.
+- Opening a notification whose mark-as-read fails says why.
+- A problem+json error without a `detail` shows its `title`.
 - An entry of a 422 document's `errors` that is not a violation (no
   `path` list of names and indexes, or no `message` text) is ignored by
   the forms, the settings, bulk edit, action dialogs, inline list edits
-  and uploads, instead of being read as one: a `null` entry made a form
-  or the list's changeset fail without showing anything.
+  and uploads.
 - A record form shows a server error on a field it does not show (hidden
   by `visibleWhen`, or preset by the relation the form was opened from)
-  above the form, under the field's label; it was shown nowhere, and the
-  save failed without a reason.
+  above the form, under the field's label.
 
 ### Security
 
@@ -684,13 +667,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   admin, the rule the sign-in page's `redirect` follows; `//host`,
   `/\host` and a URL with a scheme are not.
 - The sign-in page's `redirect`, and a notification's link, are refused
-  when they hold a backslash, whitespace or a control character anywhere:
-  a browser strips tab, CR and LF from a URL, so `/<tab>/host` was
-  followed as `//host`, another origin.
+  when they hold a backslash, whitespace or a control character
+  anywhere: a browser strips tab, CR and LF from a URL, so `/<tab>/host`
+  would be followed as `//host`, another origin.
 - A dashboard table widget's row opens its `_link` only when it is a path
   of the admin, by the same rule, and a row whose link is not is not
-  offered as a link; a failed navigation is reported instead of
-  rejecting unhandled.
+  offered as a link; a failed navigation is reported.
 - An action answering `ActionResponse::redirect()` is followed only when
   its URL is a path of the admin, checked before the dialog reports the
   action done; any other URL, or none, is reported and not followed.
@@ -708,10 +690,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sparkline is hidden from screen readers, which read its range and total
   beside it; the rich text editor's image picker is labelled.
 - A key-value input, a repeater's rows and the filter bar's "any of"
-  groups are fieldsets, with the accessible names they had.
+  groups are fieldsets.
 - The Email rule, the sign-in form's e-mail check and the Regex rule's
-  delimiter parsing run in linear time, accepting exactly what they
-  accepted before.
+  delimiter parsing run in linear time.
 
 ## [0.10.1] - 2026-10-21
 
@@ -754,9 +735,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A list returns to its first page on a new search, filter, sort, page
   size or saved view only once that page has arrived. A request that
-  fails leaves the page number and the rows as they were, instead of
-  showing page 1 over the old page's rows; the next step asks for the
-  first page again. `VectorPageStep` gains `'first'`.
+  fails leaves the page number and the rows as they were; the next step
+  asks for the first page again. `VectorPageStep` gains `'first'`.
 - Rich text under the hosted admin's CSP reports no violation. The
   sanitizer's self-test carries neither `onclick` nor `onerror`, which
   the browser checked against `script-src-attr` even in DOMPurify's inert
@@ -775,8 +755,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Published to npm through a trusted publisher rather than with an
-  access token. The package itself is unchanged from 0.9.2.
+- Published to npm through a trusted publisher.
 
 ## [0.9.2] - 2026-10-18
 
@@ -784,8 +763,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Nuxt 4.6.1, Vue 3.5.44, Vuetify 4.2.6, Pinia 4.1.0 with `@pinia/nuxt`
   1.0.3, vue-i18n 11.4.14 and DOMPurify 3.4.17, with their lower bounds
-  raised to match. The `nuxt`, `vue` and `vuetify` peer ranges are
-  unchanged.
+  raised to match.
 
 ## [0.9.1] - 2026-10-18
 
