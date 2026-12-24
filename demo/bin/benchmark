@@ -2,8 +2,8 @@
 # The list benchmark: Vector's list endpoints served by kinetis-serve
 # (app:8080), with the statements each request sends. The load comes
 # from oha in a container on the Compose network (the `bench` profile),
-# so nothing but Docker is needed on the host. Prints a Markdown report;
-# docs/deployment.md records one run. A measurement, not a gate.
+# so nothing but Docker is needed on the host. Prints a Markdown report.
+# A measurement, not a gate.
 #
 #   bin/benchmark [--seed=N]
 #
