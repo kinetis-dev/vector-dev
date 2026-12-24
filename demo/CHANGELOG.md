@@ -18,22 +18,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files under `public/` itself (`APP_STATIC_ROOT`, with
   `APP_STATIC_CACHE_CONTROL`), is health-checked on
   `/__kinetis/health` and drains on `SIGTERM`. It is the only HTTP
-  service: the second port, the runtime comparison script and
-  `public/index.php` are gone, and `APP_HOST_PORT` moves the host port.
+  service, and `APP_HOST_PORT` moves its host port.
 - Breaking: the event loop is the `kinetis_eventloop` extension, through
-  `kinetis/eventloop-revolt-bridge` ^1.0.3, which replaces
-  `revolt/event-loop`; the demo requires `ext-kinetis_eventloop` and
-  `ext-eio`, the non-blocking file I/O `kinetis/storage` and the static
-  files run on. `ext-uv` and `ext-event` are no longer installed.
+  `kinetis/eventloop-revolt-bridge` ^1.0.3, which runs Revolt on it;
+  the demo requires `ext-kinetis_eventloop` and `ext-eio`, the
+  non-blocking file I/O `kinetis/storage` and the static files run on.
 - One PHP image for `app`, `worker` and `scheduler`, on the official
   non-thread-safe PHP 8.6.1 image, `php:8.6.1-nts-alpine`
-  (`php:8.5.14-cli-alpine` with the `PHP_IMAGE` build argument, which
-  replaces `PHP_VERSION`). `kinetis_eventloop`
-  is installed from its release's prebuilt binary, checked against the
-  release's checksums; `eio` is built with PIE. Every long-running
-  process runs as the unprivileged `kinetis` user instead of
-  `www-data`, so run `demo:seed` with `--user kinetis`; the entrypoint
-  hands the session and storage volumes to it.
+  (`php:8.5.14-cli-alpine` with the `PHP_IMAGE` build argument).
+  `kinetis_eventloop` is installed from its release's prebuilt binary,
+  checked against the release's checksums; `eio` is built with PIE.
+  Every long-running process runs as the unprivileged `kinetis` user,
+  so run `demo:seed` with `--user kinetis`; the entrypoint hands the
+  session and storage volumes to it.
 - opcache and the tracing JIT are on for the CLI, so for the server;
   the PHP 8.5 image, which carries pcov, runs without the JIT.
 - `GET /_demo/runtime` reports the server, the event loop's class,

@@ -17,8 +17,8 @@ fi
 # worker, the scheduler) runs as the unprivileged kinetis user. The
 # directories it writes are volumes, so they are prepared here, as root,
 # before anything running as root (the CLI, the test suite) can create
-# them first. Anything in them that kinetis does not own is handed to
-# it: a file a root command wrote, or one an earlier image's user did.
+# them first. Anything in them that kinetis does not own, such as a file
+# a root command wrote, is handed to it.
 #
 # The file session store keeps its directory at 0700.
 mkdir -p /tmp/kinetis-sessions
