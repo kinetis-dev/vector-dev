@@ -48,10 +48,11 @@ updates:
       # newest Node.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # TypeScript 7 is not supported yet by vue-tsc (3.4.4 loads
-      # typescript/lib/tsc, which 7 no longer exports) nor by
-      # typescript-eslint (8.76 throws on it), so typecheck and lint
-      # both fail on it.
+      # TypeScript 7.1.2 fails typecheck and lint: vue-tsc 3.4.5 loads
+      # typescript/lib/tsc, which 7 does not export, and its
+      # @volar/typescript 2.5.0-alpha.3 requires typescript <7;
+      # typescript-eslint 8.79.0 requires typescript <6.1.0 and throws
+      # on 7 when ESLint loads it.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
