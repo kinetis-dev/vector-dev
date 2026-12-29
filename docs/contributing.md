@@ -43,7 +43,7 @@ demo/backend/               the demo application: composer.json requires the exa
   migrations/               the shop, the queue and failed-jobs tables and Vector's tables (queue metrics included) for MySQL
   migrations/admin/         Vector's tables for PostgreSQL, on the connection admin
   migrations/support/       the support desk, on the connection support
-  bootstrap.php             JWT keys, CORS for the standalone UI, the Vector bindings
+  bootstrap.php             JWT keys, CORS and cross-origin protection for the standalone UI, the Vector bindings
   public/vector-extensions/ the demo's runtime UI extensions
   lang/                     the demo's labels, kinetis/i18n catalogues
   tests/                    PHPUnit (App\Tests\)
