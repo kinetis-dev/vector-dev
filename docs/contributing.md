@@ -362,7 +362,8 @@ end-to-end suite. One flat config at the repository root,
 `eslint.config.mjs`, uses `@nuxt/eslint-config` on its own, so linting
 needs no `nuxt prepare`. Each package also has its own `pnpm lint`
 against that config. TypeScript is pinned to `~6.0.3` because
-typescript-eslint supports TypeScript only below 6.1.
+typescript-eslint 8.79 supports TypeScript only below 6.1, and vue-tsc
+3.4.5 does not run on TypeScript 7.
 
 ## Continuous integration
 

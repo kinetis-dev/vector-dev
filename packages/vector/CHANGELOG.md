@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Every Kinetis requirement is raised to its latest release:
+  `kinetis/framework` ^1.42.0, `kinetis/authorization` ^1.1.4,
+  `kinetis/database-bridge` ^1.8.0, `kinetis/i18n` ^1.2.5,
+  `kinetis/mcp` ^1.13.0, `kinetis/mcp-protocol` ^1.3.1,
+  `kinetis/migrations` ^1.6.4, `kinetis/orm` ^1.19.5,
+  `kinetis/persistence` ^1.10.3, `kinetis/query-builder` ^1.9.5 and
+  `kinetis/queue` ^1.13.0.
+- The suggestions name `openspout/openspout` ^5.20.0 and
+  `kinetis/queue-failed-jobs` ^1.3.4.
+
 ## [1.3.1] - 2026-12-24
 
 ### Changed

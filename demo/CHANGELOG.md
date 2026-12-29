@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Every Kinetis requirement is raised to its latest release
+  (`kinetis/framework` ^1.42.0, `kinetis/database-bridge` ^1.8.0,
+  `kinetis/mcp` ^1.13.0, `kinetis/mcp-protocol` ^1.3.1,
+  `kinetis/orbitron` ^1.17.0, `kinetis/queue` ^1.13.0,
+  `kinetis/neuron` ^1.6.6, `kinetis/http-server` ^1.1.3 and the rest),
+  as are `openspout/openspout` ^5.20.0 and the development tools:
+  `phpunit/phpunit` ^13.5.7 and `vimeo/psalm` ^7.58.0.
+- `AGENTS.md` follows Orbitron 1.17, whose tools and commands all read
+  and none writes to the project.
+
 ## [1.4.0] - 2026-12-24
 
 ### Changed

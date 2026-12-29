@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `markdown-it` ^15.2.2 and `vue-i18n` ^11.7.3, and
+  typechecks with `vue-tsc` 3.4.5.
+
 ## [1.0.4] - 2026-12-24
 
 ### Changed

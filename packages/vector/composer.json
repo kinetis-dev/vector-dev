@@ -52,7 +52,7 @@
         "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.3.4)"
     },
     "conflict": {
-        "openspout/openspout": "<5.20.0"
+        "openspout/openspout": "<5.16.2"
     },
     "autoload": {
         "psr-4": {

@@ -3019,7 +3019,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/vector",
-                "reference": "067ecfb6bae835ab6e01ebbba44e1f42cc4b30e8"
+                "reference": "d0dce12037224e2ff1a6421943e386e9eef536e6"
             },
             "require": {
                 "composer-runtime-api": "^2.0",
@@ -3045,7 +3045,7 @@
                 "ueberdosis/tiptap-php": "^2.2.1"
             },
             "conflict": {
-                "openspout/openspout": "<5.20.0"
+                "openspout/openspout": "<5.16.2"
             },
             "suggest": {
                 "kinetis/queue-failed-jobs": "Failed jobs on the queue dashboard: browse, retry, forget and prune them (^1.3.4)",
