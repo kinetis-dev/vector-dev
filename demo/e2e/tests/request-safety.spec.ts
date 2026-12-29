@@ -50,10 +50,11 @@ test.describe('request safety', () => {
     test('a page on another site cannot post to the API', async ({ admin: page, api }) => {
         const name = unique('E2E tag')
 
-        // a page of another origin that submits a form to the API as soon as it loads
+        // a page of another origin that submits a form to the API as soon as it loads;
+        // the hostile page is the fixture on purpose, built only from the test's own values
         await page.route('http://elsewhere.test/', route => route.fulfill({
             contentType: 'text/html',
-            body: `<form method="post" action="${API}/vector/r/tags"><input name="name" value="${name}"><input name="color" value="#000000"></form><script>document.forms[0].submit()</script>`,
+            body: `<form method="post" action="${API}/vector/r/tags"><input name="name" value="${name}"><input name="color" value="#000000"></form><script>document.forms[0].submit()</script>`, // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
         }))
         const answer = page.waitForResponse(response => response.url() === `${API}/vector/r/tags` && response.request().method() === 'POST')
 
