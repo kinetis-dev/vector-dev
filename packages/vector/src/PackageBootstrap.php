@@ -22,6 +22,7 @@ use Kinetis\Vector\Database\Connections;
 use Kinetis\Vector\Database\JsonDepth;
 use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\Vector\Files\VectorStorage;
+use Kinetis\Vector\Http\Idempotency;
 use Kinetis\Vector\Write\EntityWriter;
 use Kinetis\Vector\Jobs\VectorQueue;
 use Kinetis\Vector\OpenApi\OpenApiCache;
@@ -42,7 +43,9 @@ use Kinetis\Vector\Widgets\WidgetCache;
  * and logout URLs, the deployment's shell additions, the queue dashboard,
  * the audit browser's closed default policy and its sources, the labels'
  * translator and the violation messages Vector raises, and adds the
- * readiness checks of the queue, the storage and Vector's own connection. The messages
+ * readiness checks of the queue, the storage and Vector's own connection,
+ * and decides whether the routes a retry must not repeat honour an
+ * idempotency key. The messages
  * themselves are kinetis/i18n catalogues under `lang/`, compiled with
  * every other. Everything else Vector registers is discovered from
  * attributes.
@@ -86,6 +89,8 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         // connection and the failed-job reads. Whether it is shown is decided per request (QueueDashboard).
         QueueDashboard::register($app, $config);
         self::addReadinessChecks($app);
+        // Idempotency keys on the create, action, batch and import routes: VECTOR_IDEMPOTENCY, checked against the cache at boot.
+        Idempotency::register($app, $config);
         // The audit across resources: closed until the application's bootstrap.php binds a policy that grants it,
         // the queue dashboard's own rows shown to whoever the dashboard is there for, and impersonations to whoever may browse.
         $app->bind(AuditPolicyInterface::class, ClosedAuditPolicy::class);

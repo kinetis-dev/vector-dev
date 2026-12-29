@@ -64,7 +64,7 @@ return static function (AppScope $app, Config $config): void {
     $app->bind(CorsMiddleware::class, static fn (): CorsMiddleware => new CorsMiddleware(
         allowedOrigins: [$origin],
         allowedMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'If-Match'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'If-Match', 'Idempotency-Key'],
         // Retry-After: the AI endpoints' spent budget says when it renews
         exposedHeaders: ['Content-Disposition', 'ETag', 'Retry-After'],
     ));

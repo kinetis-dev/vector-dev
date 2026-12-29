@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   root exists, and `vector.database` runs `SELECT 1` on the connection
   `VECTOR_DB_CONNECTION` names. Each waits through the event loop within
   the probe's deadline.
+- `VECTOR_IDEMPOTENCY=true` runs the create, action, batch and import
+  routes through the framework's `IdempotencyMiddleware`: a request
+  repeated with its `Idempotency-Key` and body receives the first answer
+  instead of running again. Off by default. On, the boot stops when the
+  application's cache cannot claim a key atomically.
 
 ### Changed
 

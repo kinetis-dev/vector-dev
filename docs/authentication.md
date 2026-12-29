@@ -133,8 +133,9 @@ run unthrottled.
 
 The UI lives on another origin, so register `CorsMiddleware` for its
 exact origin (scheme, host and port; the demo reads it from
-`VECTOR_UI_ORIGIN`), allowing the `Authorization`, `Content-Type`, `X-CSRF-Token` and
-`If-Match` headers and exposing `Content-Disposition` and `ETag`.
+`VECTOR_UI_ORIGIN`), allowing the `Authorization`, `Content-Type`, `X-CSRF-Token`,
+`If-Match` and `Idempotency-Key` headers and exposing `Content-Disposition`
+and `ETag`.
 
 ## Hosted: the session cookie
 
@@ -205,6 +206,48 @@ Without it, Vector queues nothing: queued actions and imports answer
 `403` naming what is missing, an export above the resource's export
 limit is refused, and XLSX is not offered
 ([Requirements](jobs.md#requirements)).
+
+(idempotency-keys)=
+## Idempotency keys
+
+A create, an action, a batch operation and an import each change data
+once per request, so a request repeated after a dropped connection
+would change it twice. With `VECTOR_IDEMPOTENCY=true`, those four
+routes (`POST /vector/r/{resource}`,
+`POST /vector/r/{resource}/actions/{action}`,
+`POST /vector/r/{resource}/batch` and
+`POST /vector/r/{resource}/import`) run through the framework's
+[`IdempotencyMiddleware`](inv:kinetis:std:doc#middleware)
+inside the `vector` group, after your authentication middleware:
+
+- A request carrying `Idempotency-Key: "<key>"`, a quoted string of 1 to
+  255 characters, claims the key for the signed-in user. A repeat with
+  the same key and the same method, path, `Content-Type` and body bytes
+  receives the first answer, with `Idempotent-Replayed: true`, instead
+  of running again.
+- The same key with another body answers `422` (`type`
+  `https://kinetis.dev/docs/middleware.html#idempotency-key-reused`);
+  a repeat while the first request still runs answers `409`.
+- An answer below `500` is kept for `IDEMPOTENCY_TTL_SECONDS` (a day).
+  A validation failure or any other refusal Vector throws frees the key,
+  so the corrected request runs.
+- A request without the header runs as any other request does.
+
+Off, which is the default, the routes run no idempotency handling. The
+keys live in the application's cache, which must claim a key in one
+atomic step: `RedisSimpleCache` from kinetis/cache-redis, bound once
+`REDIS_HOST` or `REDIS_URL` is set. With `VECTOR_IDEMPOTENCY=true` and
+any other cache, the application refuses to boot and names the cache.
+
+The admin UI sends a new key, a random UUID, for each submission of the
+record form, the action dialog, the bulk edit dialog, a list's delete or
+restore and the import dialog, and sends the same key again when the
+same submission is sent again unchanged. In standalone mode, allow the
+`Idempotency-Key` header in `CorsMiddleware`.
+
+The demo turns it on in `backend/.env.example` (`VECTOR_IDEMPOTENCY=true`)
+over its Redis cache (`REDIS_HOST`, `REDIS_DATABASE`,
+`REDIS_CACHE_NAMESPACE`), and allows the header for `VECTOR_UI_ORIGIN`.
 
 ## See also
 

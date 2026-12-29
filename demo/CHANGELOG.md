@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `app` service is health-checked on the framework's readiness
   route, `/__kinetis/ready`: healthy once MySQL, both PostgreSQL
   databases, the queue on Redis and the upload storage answer.
+- `VECTOR_IDEMPOTENCY=true` in `backend/.env.example`: Vector's
+  create, action, batch and import requests honour an `Idempotency-Key`,
+  claimed in the Redis cache, and CORS allows the header for
+  `VECTOR_UI_ORIGIN`.
 
 ## [1.4.0] - 2026-12-24
 
