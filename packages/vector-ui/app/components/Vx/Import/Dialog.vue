@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { childRepeater } from '#vector/app/utils/internal/repeater'
+import { submissionKey } from '#vector/app/utils/internal/idempotency'
 import type { VectorImportMode, VectorImportPreview, VectorResource } from '#vector/app/types/vector'
 
 // CSV import in two steps: upload for a preview and a suggested
@@ -11,6 +12,8 @@ const emit = defineEmits<{ queued: [jobId: number], cancel: [] }>()
 
 const appConfig = useAppConfig()
 const client = useVectorResource(() => props.resource.slug)
+// starting the same import again repeats its key, so the API queues it once
+const submission = submissionKey()
 const { t, noun } = useVectorT()
 const notifications = useVectorNotifications()
 const file = ref<File | null>(null)
@@ -86,7 +89,9 @@ async function start() {
 
     try {
         const chosen = Object.fromEntries(Object.entries(mapping).filter(([, v]) => v))
-        const { jobId, rows } = await client.importCsv(file.value, chosen, mode.value, key.value)
+        const sent = [file.value.name, file.value.size, file.value.lastModified, chosen, mode.value, key.value]
+        const { jobId, rows } = await client.importCsv(file.value, chosen, mode.value, key.value, submission.keyFor(sent))
+        submission.done()
         notifications.success(t('list.import.queued', { rows }))
         emit('queued', jobId)
         await navigateTo(`${appConfig.vector.basePath}/jobs/${jobId}`)

@@ -2,6 +2,7 @@
 import type { SubmitEventPromise } from 'vuetify'
 import type { VectorAction, VectorResource, VectorSelection } from '#vector/app/types/vector'
 import { isAdminPath } from '#vector/app/utils/internal/paths'
+import { submissionKey } from '#vector/app/utils/internal/idempotency'
 
 // Runs one action: the confirmation, the dialog's fields, the request,
 // and what the response asks the client to do.
@@ -19,6 +20,8 @@ const { t, noun } = useVectorT()
 const appConfig = useAppConfig()
 const notifications = useVectorNotifications()
 const client = useVectorResource(() => props.resource.slug)
+// running the action again with nothing edited repeats its key, so the API runs it once
+const submission = submissionKey()
 
 const values = reactive<Record<string, unknown>>({})
 const serverErrors = reactive<Record<string, string[]>>({})
@@ -45,7 +48,10 @@ async function run(event: SubmitEventPromise) {
     for (const key of Object.keys(serverErrors)) delete serverErrors[key]
 
     try {
-        const response = await client.runAction(props.action.name, props.action.standalone ? null : props.selection, { ...values })
+        const selection = props.action.standalone ? null : props.selection
+        const fields = { ...values }
+        const response = await client.runAction(props.action.name, selection, fields, submission.keyFor([selection, fields]))
+        submission.done()
 
         switch (response.type) {
             case 'message':

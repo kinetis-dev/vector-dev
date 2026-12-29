@@ -78,6 +78,27 @@ describe('VxActionDialog', () => {
     })
 })
 
+describe('VxActionDialog: the idempotency key', () => {
+    it('runs the action again with the key it first sent', async () => {
+        let answers = 0
+        const sent = endpoint('/vector/r/tags/actions/visit', () => (++answers === 1 ? { status: 503, body: { error: 'Try again.' } } : { body: { type: 'message', message: 'Done', url: null, affected: 1 } }), 'POST')
+        cleanups.push(sent.unregister)
+        const wrapper = await mountSuspended(VxActionDialog, { props: { resource: resource(), action, selection: { ids: [1] }, count: 1 } })
+        mounted.push(wrapper)
+        await flushPromises()
+        const submit = () => [...document.querySelectorAll<HTMLButtonElement>('.v-overlay__content button[type="submit"]')].find(b => b.textContent?.trim() === 'Visit')!.click()
+
+        submit()
+        await vi.waitFor(() => expect(document.body.textContent).toContain('Try again.'))
+        submit()
+        await vi.waitFor(() => expect(wrapper.emitted('done')).toBeTruthy())
+
+        const [first, again] = sent.requests.map(r => r.headers.get('idempotency-key'))
+        expect(first).toMatch(/^"[0-9a-f-]{36}"$/)
+        expect(again).toBe(first)
+    })
+})
+
 describe('VxActionDialog: a tag field', () => {
     it('starts a tag field as an empty list and sends it as one when left alone', async () => {
         const tagged: VectorAction = { ...action, name: 'label', label: 'Label', fields: [field({ name: 'keywords', type: 'tag', nullable: false, tags: { suggestions: [], maxLength: 50, maxTags: 20 } })] }

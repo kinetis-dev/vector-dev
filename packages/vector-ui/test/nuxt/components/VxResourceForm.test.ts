@@ -97,6 +97,28 @@ describe('VxResourceForm', () => {
         expect(useVectorNotifications().queue.value).toContainEqual(expect.objectContaining({ text: 'Tag saved.', color: 'success' }))
     })
 
+    it('sends a create again with its key, and an edited one with a new key', async () => {
+        let answers = 0
+        const create = mock('/vector/r/tags', () => (++answers < 3 ? { status: 503, body: { error: 'Try again.' } } : { status: 201, body: { data: { id: 42 }, permissions: {} } }), 'POST')
+        const form = await mountForm({ resource: tags, operation: 'create' })
+
+        await input(form, 'Name').find('input').setValue('Sale')
+        await input(form, 'Color').find('input').setValue('#ff0000')
+        await submit(form)
+        await vi.waitFor(() => expect(create.requests).toHaveLength(1))
+        await submit(form)
+        await vi.waitFor(() => expect(create.requests).toHaveLength(2))
+        await input(form, 'Name').find('input').setValue('Sales')
+        await submit(form)
+        await vi.waitFor(() => expect(form.emitted('saved')).toBeDefined())
+
+        const [first, again, edited] = create.requests.map(r => r.headers.get('idempotency-key'))
+        expect(first).toMatch(/^"[0-9a-f-]{36}"$/)
+        expect(again).toBe(first)
+        expect(edited).toMatch(/^"[0-9a-f-]{36}"$/)
+        expect(edited).not.toBe(first)
+    })
+
     it('puts the server\'s 422 on the field it names, and clears it once edited', async () => {
         mock('/vector/r/tags', { status: 422, body: { errors: [{ path: ['name'], message: 'this name is already used.' }] } }, 'POST')
         const form = await mountForm({ resource: tags, operation: 'create' })

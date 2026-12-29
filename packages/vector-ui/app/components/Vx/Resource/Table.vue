@@ -3,6 +3,7 @@ import type { VectorAction, VectorCalendarView, VectorExportFormat, VectorField,
 import type { VectorPageStep } from '#vector/app/composables/useVectorCursorPager'
 import { type Violation, violationsOf, violationText } from '#vector/app/utils/internal/violations'
 import { CALENDAR_VIEWS, listModesOf, type VectorListLocation } from '#vector/app/utils/internal/listModes'
+import { submissionKey } from '#vector/app/utils/internal/idempotency'
 
 // The list view: a server-driven table whose every option (page, size,
 // sort, filters, search, grouping, columns) becomes one list request,
@@ -22,6 +23,8 @@ const notifications = useVectorNotifications()
 const { schema } = useVectorSchema()
 const { confirm } = useConfirm()
 const client = useVectorResource(() => props.resource.slug)
+// a delete or restore confirmed again for the same selection repeats its key, so the API applies it once
+const operationKey = submissionKey()
 const preferences = useVectorPreferences()
 // column preferences decorate the list: when they cannot be read, the descriptor's columns show
 try {
@@ -339,7 +342,8 @@ async function operation(op: 'delete' | 'restore' | 'forceDelete') {
     if (!await confirm({ title: titles[op], text: operationWarning(op), confirmText: op === 'restore' ? t('common.restore') : t('common.delete'), destructive: op !== 'restore' })) return
 
     try {
-        const { affected } = await client.batch(op, selection.value)
+        const { affected } = await client.batch(op, selection.value, undefined, operationKey.keyFor([op, selection.value]))
+        operationKey.done()
         notifications.success(t(op === 'restore' ? 'list.operation.restored' : 'list.operation.deleted', { count: affected, noun: affected === 1 ? noun(props.resource.labelSingular) : noun(props.resource.label) }))
         selected.value = []
         allMatching.value = false

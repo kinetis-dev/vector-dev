@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { childRepeater } from '#vector/app/utils/internal/repeater'
+import { submissionKey } from '#vector/app/utils/internal/idempotency'
 import type { SubmitEventPromise } from 'vuetify'
 import type { VectorResource, VectorSelection } from '#vector/app/types/vector'
 
@@ -18,6 +19,8 @@ const emit = defineEmits<{ done: [affected: number], cancel: [] }>()
 const { t, noun } = useVectorT()
 const notifications = useVectorNotifications()
 const client = useVectorResource(() => props.resource.slug)
+// saving again with nothing edited repeats its key, so the API updates the records once
+const submission = submissionKey()
 const { editable } = useVectorInputs()
 
 const editableFields = computed(() => props.resource.fields.filter(f => editable(f, 'update') && f.type !== 'password' && !childRepeater(f)))
@@ -50,7 +53,9 @@ async function save(event: SubmitEventPromise) {
     for (const key of Object.keys(serverErrors)) delete serverErrors[key]
 
     try {
-        const { affected } = await client.batch('update', props.selection, { ...values })
+        const fields = { ...values }
+        const { affected } = await client.batch('update', props.selection, fields, submission.keyFor([props.selection, fields]))
+        submission.done()
         notifications.success(t('list.bulkEdit.updated', { count: affected, noun: noun(affected === 1 ? props.resource.labelSingular : props.resource.label) }))
         emit('done', affected)
     } catch (error) {

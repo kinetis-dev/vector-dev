@@ -242,7 +242,9 @@ any other cache, the application refuses to boot and names the cache.
 The admin UI sends a new key, a random UUID, for each submission of the
 record form, the action dialog, the bulk edit dialog, a list's delete or
 restore and the import dialog, and sends the same key again when the
-same submission is sent again unchanged. In standalone mode, allow the
+same submission is sent again with nothing edited; an import is sent as
+a form whose boundary the key draws, so its bytes repeat too. In
+standalone mode, allow the
 `Idempotency-Key` header in `CorsMiddleware`.
 
 The demo turns it on in `backend/.env.example` (`VECTOR_IDEMPOTENCY=true`)
