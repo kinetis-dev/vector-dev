@@ -269,10 +269,10 @@ inside the `vector` group, after your authentication middleware:
 
 - A request carrying `Idempotency-Key: "<key>"`, a quoted string of 1 to
   255 characters, claims the key for the signed-in user. A repeat with
-  the same key and the same method, path, `Content-Type` and body bytes
-  receives the first answer, with `Idempotent-Replayed: true`, instead
-  of running again.
-- The same key with another body answers `422` (`type`
+  the same key and the same method, path, query string, `Content-Type`
+  and body bytes receives the first answer, with `Idempotent-Replayed:
+  true`, instead of running again.
+- The same key with another request answers `422` (`type`
   `https://kinetis.dev/docs/middleware.html#idempotency-key-reused`);
   a repeat while the first request runs answers `409`.
 - An answer below `500` is kept for `IDEMPOTENCY_TTL_SECONDS` (a day).
