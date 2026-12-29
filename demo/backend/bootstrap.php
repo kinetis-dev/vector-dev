@@ -72,7 +72,7 @@ return static function (AppScope $app, Config $config): void {
     $app->middleware(CorsMiddleware::class);
 
     // A state-changing request a browser sends from another origin is refused (Sec-Fetch-Site, Origin) before any
-    // route runs, a hosted session's included, whatever CSRF token it carries; the standalone UI's origin is trusted.
+    // route runs, including a hosted session's request with a valid CSRF token; the standalone UI's origin is trusted.
     $app->bind(CrossOriginProtectionMiddleware::class, static fn (): CrossOriginProtectionMiddleware => new CrossOriginProtectionMiddleware(
         trustedOrigins: [$origin],
     ));

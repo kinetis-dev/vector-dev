@@ -208,7 +208,7 @@ connection an entity names, as `db.default`, `db.<name>`. Vector adds:
 
 | Check | What it asks | Passes without asking |
 |---|---|---|
-| `vector.queue` | the size of `VECTOR_QUEUE` on the backend Vector's jobs go to ({doc}`jobs`) | when no queue is configured for Vector |
+| `vector.queue` | the size of `VECTOR_QUEUE` on the backend Vector's jobs go to ({doc}`jobs`) | when no queue is configured for Vector, or the application binds no `ActorResolverInterface` |
 | `vector.storage` | whether the root of the storage uploads go to exists ({doc}`files`); either answer passes | when no storage is configured for Vector |
 | `vector.database` | `SELECT 1` on Vector's own connection | registered only when `VECTOR_DB_CONNECTION` names a connection |
 

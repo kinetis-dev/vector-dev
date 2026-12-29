@@ -16,7 +16,7 @@ use Psr\SimpleCache\CacheInterface;
  * VECTOR_IDEMPOTENCY=true, over the demo's Redis cache: a create retried
  * with its key and body answers what the first attempt answered and
  * writes one row; the key sent with another body is refused; a request
- * without a key runs as it always does; and the action, batch and import
+ * without a key runs its handler; and the action, batch and import
  * routes answer a malformed key the way the framework's middleware does.
  * Every key is new to the cache, so nothing a previous run stored is
  * replayed.
@@ -76,7 +76,7 @@ final class IdempotencyTest extends VectorTestCase
         self::assertSame(0, $this->rows($other['name']));
     }
 
-    public function testARequestWithoutAKeyRunsAsItAlwaysDoes(): void
+    public function testARequestWithoutAKeyRunsTheHandler(): void
     {
         $body = $this->tag();
 

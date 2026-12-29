@@ -27,8 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `VECTOR_UI_ORIGIN`.
 - The framework's `CrossOriginProtectionMiddleware` runs on every
   request, trusting `VECTOR_UI_ORIGIN`: a state-changing request a
-  browser sends from another origin answers `403`, a hosted session's
-  whatever CSRF token it carries.
+  browser sends from another origin answers `403`, including a hosted
+  session's request with a valid CSRF token.
 
 ## [1.4.0] - 2026-12-24
 
