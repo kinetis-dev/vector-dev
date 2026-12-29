@@ -220,21 +220,6 @@ behavior. Preserve the reusable Kinetis and Orbitron setup reference in
 them unless the implementation invalidated it. This is a correctness
 pass, not permission to rewrite it for style.
 
-## Scaffolding
-
-`orbitron_scaffold_apply` is the only Orbitron tool that writes. It
-creates two fixed files, `src/Http/HealthController.php` and
-`tests/Http/HealthControllerTest.php`, and nothing about them is
-configurable.
-
-Call `orbitron_scaffold_plan` first and show the user the plan it
-returns. Call `orbitron_scaffold_apply` only when the user has asked for
-that health endpoint. Do not reach for it because a health endpoint
-looks useful, and do not use it as a warm-up for an unrelated task.
-
-Every other file in this application you write yourself, as ordinary
-application code.
-
 ## This project
 
 - The application's production code is `App\` in `backend/src`; its
