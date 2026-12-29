@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Readiness checks on the framework's `GET /__kinetis/ready`:
+  `vector.queue` asks the backend Vector's jobs go to for the size of
+  `VECTOR_QUEUE`, `vector.storage` asks the upload storage whether its
+  root exists, and `vector.database` runs `SELECT 1` on the connection
+  `VECTOR_DB_CONNECTION` names. Each waits through the event loop within
+  the probe's deadline.
+
 ### Changed
 
 - Every Kinetis requirement is raised to its latest release:

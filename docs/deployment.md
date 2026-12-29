@@ -192,6 +192,33 @@ Schedule
 `kinetis vector:audit:prune --days=<n>` for the job and audit retention
 you choose ({doc}`jobs`, {doc}`audit`).
 
+(readiness)=
+## Readiness checks
+
+The framework serves `GET /__kinetis/ready`: `200` with
+`{"status": "ready"}` when every registered check answers, `503` with
+`{"status": "unready", "failed": [...]}` naming the checks that did not.
+Each failure's reason goes to the log at warning level, never to the
+client. Point a load balancer's or orchestrator's readiness probe at it,
+and keep liveness on `GET /__kinetis/health`
+([Liveness and readiness](inv:kinetis:std:label#runtime-adapters-readiness)).
+
+kinetis/database-bridge checks the default connection and every
+connection an entity names, as `db.default`, `db.<name>`. Vector adds:
+
+| Check | What it asks | Passes without asking |
+|---|---|---|
+| `vector.queue` | the size of `VECTOR_QUEUE` on the backend Vector's jobs go to ({doc}`jobs`) | when no queue is configured for Vector |
+| `vector.storage` | whether the root of the storage uploads go to exists ({doc}`files`); either answer passes | when no storage is configured for Vector |
+| `vector.database` | `SELECT 1` on Vector's own connection | registered only when `VECTOR_DB_CONNECTION` names a connection |
+
+Every check waits through the event loop rather than blocking the
+worker, and the framework's probe deadline of 2 seconds bounds it: a
+check that has not answered by then fails the probe. Give the probe a
+timeout above that deadline, so a slow dependency answers `503` instead
+of timing out. The demo's `app` service uses the route as its Compose
+healthcheck.
+
 ## Security checklist
 
 - **`APP_ENV=production`**, as above.

@@ -67,9 +67,11 @@ services:
       # the host's browser unless NUXT_PUBLIC_VECTOR_API_BASE says otherwise.
       - "${APP_HOST_PORT:-8080}:8080"
     healthcheck:
-      # kinetis-serve's readiness route: 204 once the process that took
-      # the connection has booted the application and opened its pools.
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/__kinetis/health"]
+      # The framework's readiness route: 200 once every registered check
+      # answers (MySQL, the support and admin PostgreSQL databases, the
+      # queue on Redis and the upload storage), 503 naming the failed
+      # ones otherwise. Each probe finishes within its 2 s deadline.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/__kinetis/ready"]
       interval: 5s
       timeout: 5s
       retries: 30

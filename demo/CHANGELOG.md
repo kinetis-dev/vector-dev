@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `phpunit/phpunit` ^13.5.7 and `vimeo/psalm` ^7.58.0.
 - `AGENTS.md` follows Orbitron 1.17, whose tools and commands all read
   and none writes to the project.
+- The `app` service is health-checked on the framework's readiness
+  route, `/__kinetis/ready`: healthy once MySQL, both PostgreSQL
+  databases, the queue on Redis and the upload storage answer.
 
 ## [1.4.0] - 2026-12-24
 

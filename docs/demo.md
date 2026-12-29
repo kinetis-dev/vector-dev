@@ -174,8 +174,10 @@ application, which is how `/vector/ui/...` reaches the hosted admin.
 The icon font's `.eot` file, a format only very old browsers load, is
 not a type it serves.
 
-`GET /__kinetis/health` answers `204` once a server process has booted;
-it is the service's healthcheck. On `SIGTERM` each process stops taking
+`GET /__kinetis/health` answers `204` once a server process has booted.
+The service's healthcheck is `GET /__kinetis/ready`, which answers `200`
+once MySQL, both PostgreSQL databases, the queue on Redis and the upload
+storage answer ({ref}`readiness`). On `SIGTERM` each process stops taking
 connections and lets in-flight requests finish for up to
 `APP_SHUTDOWN_TIMEOUT` seconds (20), within the service's 30-second
 `stop_grace_period`. Request bodies are capped at `MAX_BODY_SIZE`, 12 MB.
