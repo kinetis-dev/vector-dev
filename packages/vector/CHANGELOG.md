@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
+### Added
+
+- Readiness checks on the framework's `GET /__kinetis/ready`:
+  `vector.queue` asks the backend Vector's jobs go to for the size of
+  `VECTOR_QUEUE`, `vector.storage` asks the upload storage whether its
+  root exists, and `vector.database` runs `SELECT 1` on the connection
+  `VECTOR_DB_CONNECTION` names. Each waits through the event loop within
+  the probe's deadline.
+- `VECTOR_IDEMPOTENCY=true` runs the create, action, batch and import
+  routes through the framework's `IdempotencyMiddleware`: a request
+  repeated with its `Idempotency-Key` and body receives the first answer
+  instead of running again. Off by default. On, the boot stops when the
+  application's cache cannot claim a key atomically, or when
+  `IDEMPOTENCY_TTL_SECONDS`, `IDEMPOTENCY_LOCK_SECONDS` or
+  `IDEMPOTENCY_MAX_RESPONSE_BYTES` is below 1.
+
+### Changed
+
+- Every Kinetis requirement is raised to its latest release:
+  `kinetis/framework` ^1.42.0, `kinetis/authorization` ^1.1.4,
+  `kinetis/database-bridge` ^1.8.0, `kinetis/i18n` ^1.2.5,
+  `kinetis/mcp` ^1.13.0, `kinetis/mcp-protocol` ^1.3.1,
+  `kinetis/migrations` ^1.6.4, `kinetis/orm` ^1.19.5,
+  `kinetis/persistence` ^1.10.3, `kinetis/query-builder` ^1.9.5 and
+  `kinetis/queue` ^1.13.0.
+- The suggestions name `openspout/openspout` ^5.20.0 and
+  `kinetis/queue-failed-jobs` ^1.3.4.
+
 ## [1.3.1] - 2026-12-24
 
 ### Changed

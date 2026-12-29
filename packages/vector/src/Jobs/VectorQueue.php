@@ -147,6 +147,16 @@ final class VectorQueue
         }
     }
 
+    /**
+     * The jobs waiting on Vector's queue name, read from Vector's
+     * backend: what the readiness check asks, so the backend has to
+     * answer. The backend suspends the calling Fiber while it waits.
+     */
+    public function waiting(): int
+    {
+        return $this->backend()->size($this->queue);
+    }
+
     /** The backend type of a named connection, for display: `sql`, `redis`, …; null on the application's queue. */
     public function type(): ?string
     {

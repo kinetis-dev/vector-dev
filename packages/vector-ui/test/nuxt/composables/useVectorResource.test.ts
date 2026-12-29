@@ -83,6 +83,48 @@ describe('useVectorResource', () => {
         expect(url.searchParams.get('columns')).toBe('sku,name')
     })
 
+    it('sends the submission key on a create, a batch and an action', async () => {
+        const created = endpoint('/vector/r/tags', { status: 201, body: { data: { id: 9 }, permissions: {} } }, 'POST')
+        const batched = endpoint('/vector/r/tags/batch', { body: { affected: 2 } }, 'POST')
+        const ran = endpoint('/vector/r/tags/actions/tidy', { body: { type: 'message', message: 'Done.', url: null, affected: 2 } }, 'POST')
+        cleanups.push(created.unregister, batched.unregister, ran.unregister)
+        const tags = useVectorResource('tags')
+
+        await tags.create({ name: 'Sale' }, 'key-create')
+        await tags.batch('delete', { ids: [1, 2] }, undefined, 'key-batch')
+        await tags.runAction('tidy', { ids: [1, 2] }, {}, 'key-action')
+
+        expect(created.requests[0]!.headers.get('idempotency-key')).toBe('"key-create"')
+        expect(created.requests[0]!.body).toEqual({ name: 'Sale' })
+        expect(batched.requests[0]!.headers.get('idempotency-key')).toBe('"key-batch"')
+        expect(ran.requests[0]!.headers.get('idempotency-key')).toBe('"key-action"')
+    })
+
+    it('sends no key where the caller has none', async () => {
+        const created = endpoint('/vector/r/tags', { status: 201, body: { data: { id: 9 }, permissions: {} } }, 'POST')
+        cleanups.push(created.unregister)
+
+        await useVectorResource('tags').create({ name: 'Sale' })
+
+        expect(created.requests[0]!.headers.has('idempotency-key')).toBe(false)
+    })
+
+    it('sends an import with its key as a form whose boundary the key draws', async () => {
+        const imported = endpoint('/vector/r/products/import', { status: 202, body: { jobId: 4, rows: 1 } }, 'POST')
+        cleanups.push(imported.unregister)
+        const file = new File(['sku\nA-1\n'], 'products.csv', { type: 'text/csv' })
+        const products = useVectorResource('products')
+
+        await products.importCsv(file, { sku: 'sku' }, 'upsert', 'sku', 'key-import')
+        await products.importCsv(file, { sku: 'sku' }, 'upsert', 'sku', 'key-import')
+
+        for (const request of imported.requests) {
+            expect(request.headers.get('idempotency-key')).toBe('"key-import"')
+            expect(request.headers.get('content-type')).toBe('multipart/form-data; boundary=vector-key-import')
+            expect(request.body).toEqual({ file: 'products.csv', mapping: '{"sku":"sku"}', mode: 'upsert', key: 'sku' })
+        }
+    })
+
     it('encodes ids and slugs into the path', async () => {
         const show = endpoint('/vector/r/tags/a%2Fb', { body: { data: { id: 'a/b' }, permissions: {} } })
         cleanups.push(show.unregister)

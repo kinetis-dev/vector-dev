@@ -43,7 +43,7 @@ demo/backend/               the demo application: composer.json requires the exa
   migrations/               the shop, the queue and failed-jobs tables and Vector's tables (queue metrics included) for MySQL
   migrations/admin/         Vector's tables for PostgreSQL, on the connection admin
   migrations/support/       the support desk, on the connection support
-  bootstrap.php             JWT keys, CORS for the standalone UI, the Vector bindings
+  bootstrap.php             JWT keys, CORS and cross-origin protection for the standalone UI, the Vector bindings
   public/vector-extensions/ the demo's runtime UI extensions
   lang/                     the demo's labels, kinetis/i18n catalogues
   tests/                    PHPUnit (App\Tests\)
@@ -362,7 +362,8 @@ end-to-end suite. One flat config at the repository root,
 `eslint.config.mjs`, uses `@nuxt/eslint-config` on its own, so linting
 needs no `nuxt prepare`. Each package also has its own `pnpm lint`
 against that config. TypeScript is pinned to `~6.0.3` because
-typescript-eslint supports TypeScript only below 6.1.
+typescript-eslint 8.79 supports TypeScript only below 6.1, and vue-tsc
+3.4.5 does not run on TypeScript 7.
 
 ## Continuous integration
 

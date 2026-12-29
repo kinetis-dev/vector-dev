@@ -148,6 +148,7 @@ final readonly class ResourceController
      * object of CSV header to field name.
      */
     #[Post('/{resource}/import')]
+    #[Middleware(IdempotencyKeyMiddleware::class)]
     public function import(string $resource, #[Body] ImportRequest $upload): ResponseInterface
     {
         $descriptor = $this->service->resource($resource);
@@ -340,6 +341,7 @@ final readonly class ResourceController
 
     /** Runs an action on `ids`, on `all: {filter, q}`, or on nothing when the action is standalone. */
     #[Post('/{resource}/actions/{action}')]
+    #[Middleware(IdempotencyKeyMiddleware::class)]
     public function action(string $resource, string $action, ServerRequestInterface $request): ResponseInterface
     {
         $descriptor = $this->service->resource($resource);
@@ -393,6 +395,7 @@ final readonly class ResourceController
     }
 
     #[Post('/{resource}', status: 201)]
+    #[Middleware(IdempotencyKeyMiddleware::class)]
     public function create(string $resource, ServerRequestInterface $request): ResponseInterface
     {
         $descriptor = $this->service->resource($resource);
@@ -446,6 +449,7 @@ final readonly class ResourceController
      * @return array<string, int>
      */
     #[Post('/{resource}/batch')]
+    #[Middleware(IdempotencyKeyMiddleware::class)]
     public function batch(string $resource, ServerRequestInterface $request): array
     {
         $descriptor = $this->service->resource($resource);

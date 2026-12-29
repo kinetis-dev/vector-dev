@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-29
+
+### Changed
+
+- Every Kinetis requirement is raised to its latest release:
+  `kinetis/framework` ^1.42.0, `kinetis/authorization` ^1.1.4,
+  `kinetis/aws-sigv4` ^1.4.4, `kinetis/mcp` ^1.13.0,
+  `kinetis/neuron` ^1.6.6, `kinetis/query-builder` ^1.9.5 and
+  `kinetis/revolt-http-client` ^1.10.4.
+
 ## [1.2.1] - 2026-12-24
 
 ### Changed

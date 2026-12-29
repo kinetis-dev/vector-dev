@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Vector;
 
 /**
- * Without an application cache the demo still boots and serves the
- * admin to existing tokens; signing in answers a clear 503 instead of
- * running unthrottled.
+ * Without an application cache the demo boots and serves the admin to
+ * existing tokens; signing in answers a clear 503 instead of running
+ * unthrottled. Idempotency keys need that cache, so they are off here.
  */
 final class LoginWithoutCacheTest extends VectorTestCase
 {
     protected function configOverrides(): array
     {
-        return [...parent::configOverrides(), 'REDIS_HOST' => '', 'REDIS_URL' => '', 'REDIS_CLUSTER' => ''];
+        return [...parent::configOverrides(), 'REDIS_HOST' => '', 'REDIS_URL' => '', 'REDIS_CLUSTER' => '', 'VECTOR_IDEMPOTENCY' => 'false'];
     }
 
     public function testSigningInAnswers503AndTheAdminStillWorks(): void

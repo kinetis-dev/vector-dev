@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+### Added
+
+- The record form's create, the action dialog, the bulk edit dialog, a
+  list's delete and restore and the import dialog send an
+  `Idempotency-Key`: a random UUID per submission, sent again when the
+  same submission is sent again with nothing edited. An import goes as a
+  form whose boundary the key draws, so a repeat has the same bytes.
+- `useVectorResource()`'s `create()`, `batch()`, `runAction()` and
+  `importCsv()` take that key as an optional last argument.
+
+### Changed
+
+- Requires `markdown-it` ^15.2.2 and `vue-i18n` ^11.7.3, and
+  typechecks with `vue-tsc` 3.4.5.
+
 ## [1.0.4] - 2026-12-24
 
 ### Changed

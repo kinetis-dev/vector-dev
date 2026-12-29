@@ -7,6 +7,7 @@ namespace Kinetis\Vector;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Container\PackageBootstrapInterface;
+use Kinetis\Http\Readiness\ReadinessChecks;
 use Kinetis\I18n\Translator;
 use Kinetis\Orm\OrmFactoryRegistry;
 use Kinetis\Runtime\ProjectRoot;
@@ -21,10 +22,14 @@ use Kinetis\Vector\Database\Connections;
 use Kinetis\Vector\Database\JsonDepth;
 use Kinetis\Vector\Database\VectorDatabase;
 use Kinetis\Vector\Files\VectorStorage;
+use Kinetis\Vector\Http\Idempotency;
 use Kinetis\Vector\Write\EntityWriter;
 use Kinetis\Vector\Jobs\VectorQueue;
 use Kinetis\Vector\OpenApi\OpenApiCache;
 use Kinetis\Vector\Queues\QueueDashboard;
+use Kinetis\Vector\Readiness\DatabaseReadinessCheck;
+use Kinetis\Vector\Readiness\QueueReadinessCheck;
+use Kinetis\Vector\Readiness\StorageReadinessCheck;
 use Kinetis\Vector\Translation\ExceptionCatalogues;
 use Kinetis\Vector\Translation\Labels;
 use Kinetis\Vector\Translation\VectorErrors;
@@ -37,7 +42,10 @@ use Kinetis\Vector\Widgets\WidgetCache;
  * Wiring only: binds the hosted UI document, the application's login
  * and logout URLs, the deployment's shell additions, the queue dashboard,
  * the audit browser's closed default policy and its sources, the labels'
- * translator and the violation messages Vector raises. The messages
+ * translator and the violation messages Vector raises, and adds the
+ * readiness checks of the queue, the storage and Vector's own connection,
+ * and decides whether the routes a retry must not repeat honour an
+ * idempotency key. The messages
  * themselves are kinetis/i18n catalogues under `lang/`, compiled with
  * every other. Everything else Vector registers is discovered from
  * attributes.
@@ -80,6 +88,9 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         // The queue dashboard: its queue names, the default view-only policy, the job metrics on Vector's own
         // connection and the failed-job reads. Whether it is shown is decided per request (QueueDashboard).
         QueueDashboard::register($app, $config);
+        self::addReadinessChecks($app);
+        // Idempotency keys on the create, action, batch and import routes: VECTOR_IDEMPOTENCY, checked against the cache at boot.
+        Idempotency::register($app, $config);
         // The audit across resources: closed until the application's bootstrap.php binds a policy that grants it,
         // the queue dashboard's own rows shown to whoever the dashboard is there for, and impersonations to whoever may browse.
         $app->bind(AuditPolicyInterface::class, ClosedAuditPolicy::class);
@@ -99,6 +110,30 @@ final readonly class PackageBootstrap implements PackageBootstrapInterface
         $app->bind(Labels::class, static fn (AppScope $app): Labels => new Labels(self::translator($app)));
         ViolationCatalogues::register($app, VectorViolations::MESSAGES);
         ExceptionCatalogues::register($app, VectorErrors::DOMAIN, VectorErrors::MESSAGES);
+    }
+
+    /**
+     * What `GET /__kinetis/ready` asks of Vector's dependencies: the queue
+     * its background jobs go to and the storage its uploads live on, and
+     * Vector's own connection when VECTOR_DB_CONNECTION names one, since
+     * kinetis/database-bridge already checks the default connection.
+     */
+    private static function addReadinessChecks(AppScope $app): void
+    {
+        $checks = $app->get(ReadinessChecks::class);
+
+        if (!$checks instanceof ReadinessChecks) {
+            throw new \LogicException('The framework binds ReadinessChecks before package bootstraps run.');
+        }
+
+        $checks->add(new QueueReadinessCheck($app));
+        $checks->add(new StorageReadinessCheck($app));
+
+        $database = $app->get(VectorDatabase::class);
+
+        if ($database instanceof VectorDatabase && $database->connection !== 'default') {
+            $checks->add(new DatabaseReadinessCheck($app));
+        }
     }
 
     private static function translator(AppScope $app): Translator

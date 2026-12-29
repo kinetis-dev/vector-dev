@@ -100,18 +100,16 @@ without `trust` keeps its default, `false`.
 
 ## Without MCP
 
-The four Orbitron documents are commands too, for an agent that only has
-a shell, or for you:
+The three Orbitron documents are commands too, for an agent that only
+has a shell, or for you:
 
 ```console
 docker compose exec app vendor/bin/kinetis orbitron:context
 docker compose exec app vendor/bin/kinetis orbitron:inspect
 docker compose exec app vendor/bin/kinetis orbitron:verify
-docker compose exec app vendor/bin/kinetis orbitron:scaffold
 ```
 
-`orbitron:scaffold --apply` is the only one that writes, and it writes
-two fixed files. Inside the container, `orbitron:inspect` reports
+None of them writes. Inside the container, `orbitron:inspect` reports
 `/workspace/demo/backend` as both roots: the container's view, not the
 host checkout. See
 [Appendix: Orbitron](inv:kinetis:std:doc#appendix-orbitron).

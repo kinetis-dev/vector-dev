@@ -1,4 +1,5 @@
 import type { VectorActionResponse, VectorAuditEntry, VectorCursorPage, VectorExportFormat, VectorFilterQuery, VectorImportMode, VectorImportPreview, VectorPage, VectorRecord, VectorRecordPermissions, VectorRelationValue, VectorSelection, VectorSort, VectorUploaded, VectorWidgetData } from '#vector/app/types/vector'
+import { idempotencyHeaders, multipartBody } from '#vector/app/utils/internal/idempotency'
 
 export interface VectorListOptions {
     page?: number
@@ -98,8 +99,9 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         return api<VectorRecordResponse>(`${base()}/${encodeURIComponent(String(id))}`)
     }
 
-    function create(values: Record<string, unknown>): Promise<VectorRecordResponse> {
-        return api<VectorRecordResponse>(base(), { method: 'POST', body: values })
+    /** `idempotencyKey`: the submission's key (see submissionKey()), sent so a repeated submission creates one record. */
+    function create(values: Record<string, unknown>, idempotencyKey?: string): Promise<VectorRecordResponse> {
+        return api<VectorRecordResponse>(base(), { method: 'POST', body: values, headers: idempotencyHeaders(idempotencyKey) })
     }
 
     function update(id: string | number, values: Record<string, unknown>, version?: string | number | null): Promise<VectorRecordResponse> {
@@ -114,8 +116,8 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         await api(`${base()}/${encodeURIComponent(String(id))}`, { method: 'DELETE' })
     }
 
-    function batch(action: 'delete' | 'restore' | 'forceDelete' | 'update', selection: VectorSelection, fields?: Record<string, unknown>): Promise<{ affected: number }> {
-        return api<{ affected: number }>(`${base()}/batch`, { method: 'POST', body: { action, ...selection, ...(fields ? { fields } : {}) } })
+    function batch(action: 'delete' | 'restore' | 'forceDelete' | 'update', selection: VectorSelection, fields?: Record<string, unknown>, idempotencyKey?: string): Promise<{ affected: number }> {
+        return api<{ affected: number }>(`${base()}/batch`, { method: 'POST', body: { action, ...selection, ...(fields ? { fields } : {}) }, headers: idempotencyHeaders(idempotencyKey) })
     }
 
     /** The list's changeset: different values for different records, in one transaction. */
@@ -169,13 +171,14 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
      * action that declines answers 422 with `type: 'danger'`, which is an
      * outcome for the dialog to show, not a failure.
      */
-    async function runAction(name: string, selection: VectorSelection | null, fields: Record<string, unknown>): Promise<VectorActionResponse> {
+    async function runAction(name: string, selection: VectorSelection | null, fields: Record<string, unknown>, idempotencyKey?: string): Promise<VectorActionResponse> {
         let response
 
         try {
             response = await asFile(() => api.raw(`${base()}/actions/${encodeURIComponent(name)}`, {
                 method: 'POST',
                 body: { ...selection, fields },
+                headers: idempotencyHeaders(idempotencyKey),
                 responseType: 'blob',
             }))
         } catch (error) {
@@ -240,15 +243,24 @@ export function useVectorResource(slug: MaybeRefOrGetter<string>) {
         return api<VectorImportPreview>(`${base()}/import/preview`, { method: 'POST', body })
     }
 
-    /** `mode` update or upsert matches each row to a record by `key`, a mapped key or unique field. */
-    function importCsv(file: File, mapping: Record<string, string>, mode: VectorImportMode = 'create', key = ''): Promise<{ jobId: number, rows: number }> {
-        const body = new FormData()
-        body.append('file', file)
-        body.append('mapping', JSON.stringify(mapping))
-        body.append('mode', mode)
-        if (mode !== 'create') body.append('key', key)
+    /**
+     * `mode` update or upsert matches each row to a record by `key`, a mapped key or unique field.
+     * With `idempotencyKey`, the form's bytes are drawn from it, so a repeated submission is the same request.
+     */
+    function importCsv(file: File, mapping: Record<string, string>, mode: VectorImportMode = 'create', key = '', idempotencyKey?: string): Promise<{ jobId: number, rows: number }> {
+        const fields: [string, string | File][] = [['file', file], ['mapping', JSON.stringify(mapping)], ['mode', mode]]
+        if (mode !== 'create') fields.push(['key', key])
 
-        return api<{ jobId: number, rows: number }>(`${base()}/import`, { method: 'POST', body })
+        if (idempotencyKey === undefined) {
+            const body = new FormData()
+            for (const [name, value] of fields) body.append(name, value)
+
+            return api<{ jobId: number, rows: number }>(`${base()}/import`, { method: 'POST', body })
+        }
+
+        const { body, contentType } = multipartBody(idempotencyKey, fields)
+
+        return api<{ jobId: number, rows: number }>(`${base()}/import`, { method: 'POST', body, headers: { ...idempotencyHeaders(idempotencyKey), 'Content-Type': contentType } })
     }
 
     /** `depends` carries the form's values a dependent choice list narrows by. */

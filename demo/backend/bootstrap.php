@@ -16,6 +16,7 @@ use Kinetis\AuthJwt\JwtVerificationKeys;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\Middleware\CorsMiddleware;
+use Kinetis\Http\Middleware\CrossOriginProtectionMiddleware;
 use Kinetis\Vector\Audit\AuditPolicyInterface;
 use Kinetis\Vector\Auth\ActorResolverInterface;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
@@ -64,9 +65,16 @@ return static function (AppScope $app, Config $config): void {
     $app->bind(CorsMiddleware::class, static fn (): CorsMiddleware => new CorsMiddleware(
         allowedOrigins: [$origin],
         allowedMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'If-Match'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'If-Match', 'Idempotency-Key'],
         // Retry-After: the AI endpoints' spent budget says when it renews
         exposedHeaders: ['Content-Disposition', 'ETag', 'Retry-After'],
     ));
     $app->middleware(CorsMiddleware::class);
+
+    // A state-changing request a browser sends from another origin is refused (Sec-Fetch-Site, Origin) before any
+    // route runs, including a hosted session's request with a valid CSRF token; the standalone UI's origin is trusted.
+    $app->bind(CrossOriginProtectionMiddleware::class, static fn (): CrossOriginProtectionMiddleware => new CrossOriginProtectionMiddleware(
+        trustedOrigins: [$origin],
+    ));
+    $app->middleware(CrossOriginProtectionMiddleware::class);
 };

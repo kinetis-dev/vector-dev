@@ -3,6 +3,7 @@ import type { SubmitEventPromise } from 'vuetify'
 import type { VectorField, VectorFieldState, VectorLayoutNode, VectorRecord, VectorResource } from '#vector/app/types/vector'
 import { type Violation, violationsOf, violationText } from '#vector/app/utils/internal/violations'
 import { childRepeater } from '#vector/app/utils/internal/repeater'
+import { submissionKey } from '#vector/app/utils/internal/idempotency'
 
 // A create or edit form generated from the descriptor: one input per
 // editable field, client rules mirroring the server's, and the server's
@@ -34,6 +35,8 @@ const { inputFor, editable } = useVectorInputs()
 const { resource: find } = useVectorSchema()
 const notifications = useVectorNotifications()
 const client = useVectorResource(() => props.resource.slug)
+// a create sent again with nothing edited repeats its key, so the API creates one record
+const creation = submissionKey()
 
 const serverErrors = reactive<Record<string, string[]>>({})
 const submitting = ref(false)
@@ -213,6 +216,7 @@ async function save({ valid, errors }: { valid: boolean, errors: { id: string | 
 
     try {
         const response = await persist()
+        creation.done()
 
         notifications.success(t('record.saved', { label: props.resource.labelSingular }))
         // what is saved is no longer a change: leaving now asks nothing
@@ -227,7 +231,11 @@ async function save({ valid, errors }: { valid: boolean, errors: { id: string | 
 
 /** Creates the record, or updates it with what changed. */
 function persist() {
-    if (props.operation === 'create') return client.create(payload(false))
+    if (props.operation === 'create') {
+        const body = payload(false)
+
+        return client.create(body, creation.keyFor(body))
+    }
 
     const version = props.record?._version as number | undefined
     return client.update(props.record!.id, payload(true), version)
