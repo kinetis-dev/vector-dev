@@ -218,8 +218,8 @@ What each mode sends:
   request it sends is `same-origin`. A page elsewhere that makes the
   browser post with the session cookie is refused, whatever CSRF token
   it carries, so the check sits in front of your CSRF verification
-  rather than in place of it: a browser that sends neither header still
-  meets the token. kinetis/session sets the cookie `SameSite=Lax` by
+  rather than in place of it: a request from a browser that sends
+  neither header meets the token check. kinetis/session sets the cookie `SameSite=Lax` by
   default (`SESSION_SAMESITE`), which keeps it off a cross-site `POST`
   but not off one from another port or subdomain of the same site; this
   check covers those.
@@ -274,7 +274,7 @@ inside the `vector` group, after your authentication middleware:
   of running again.
 - The same key with another body answers `422` (`type`
   `https://kinetis.dev/docs/middleware.html#idempotency-key-reused`);
-  a repeat while the first request still runs answers `409`.
+  a repeat while the first request runs answers `409`.
 - An answer below `500` is kept for `IDEMPOTENCY_TTL_SECONDS` (a day).
   A validation failure or any other refusal Vector throws frees the key,
   so the corrected request runs.
