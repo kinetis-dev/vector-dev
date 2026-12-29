@@ -77,9 +77,9 @@
         "@vueuse/core": "^15.1.0",
         "@vueuse/nuxt": "^15.1.0",
         "dompurify": "^3.5.2",
-        "markdown-it": "^15.2.1",
+        "markdown-it": "^15.2.2",
         "pinia": "^4.1.1",
-        "vue-i18n": "^11.6.0"
+        "vue-i18n": "^11.7.3"
     },
     "peerDependencies": {
         "nuxt": "^4.7.1",
@@ -96,7 +96,7 @@
         "typescript": "~6.0.3",
         "vitest": "^5.1.2",
         "vue": "^3.5.48",
-        "vue-tsc": "^3.4.4",
+        "vue-tsc": "^3.4.5",
         "vuetify": "^4.4.2",
         "vuetify-nuxt-module": "^1.0.0-rc.9"
     }
