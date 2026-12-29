@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-29
+
+### Security
+
+- Requires `openspout/openspout` ^5.20.2. Releases up to 5.20.1 carry
+  GHSA-7g7f-p94m-g5hm and GHSA-pq3h-25qj-3r5g: their XLSX and ODS
+  readers exhaust memory on a crafted file.
+
 ## [1.5.0] - 2026-12-29
 
 ### Changed
