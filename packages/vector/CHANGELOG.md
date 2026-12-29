@@ -21,7 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   routes through the framework's `IdempotencyMiddleware`: a request
   repeated with its `Idempotency-Key` and body receives the first answer
   instead of running again. Off by default. On, the boot stops when the
-  application's cache cannot claim a key atomically.
+  application's cache cannot claim a key atomically, or when
+  `IDEMPOTENCY_TTL_SECONDS`, `IDEMPOTENCY_LOCK_SECONDS` or
+  `IDEMPOTENCY_MAX_RESPONSE_BYTES` is below 1.
 
 ### Changed
 

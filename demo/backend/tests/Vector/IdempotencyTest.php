@@ -113,6 +113,18 @@ final class IdempotencyTest extends VectorTestCase
         }
     }
 
+    public function testASettingBelowOneStopsTheBoot(): void
+    {
+        foreach (['IDEMPOTENCY_TTL_SECONDS', 'IDEMPOTENCY_LOCK_SECONDS', 'IDEMPOTENCY_MAX_RESPONSE_BYTES'] as $key) {
+            try {
+                TestApplication::boot($this->projectRoot(), [...$this->configOverrides(), $key => '0'])->dispose();
+                self::fail("The boot did not refuse {$key}=0.");
+            } catch (\InvalidArgumentException $e) {
+                self::assertSame("VECTOR_IDEMPOTENCY is on, but {$key} must be a positive integer, got 0.", $e->getMessage());
+            }
+        }
+    }
+
     /** @param array<string, string> $body */
     private function create(array $body, string $key): TestResponse
     {

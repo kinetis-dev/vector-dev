@@ -20,7 +20,9 @@ use Psr\SimpleCache\CacheInterface;
  * the framework's IdempotencyMiddleware over the application's cache,
  * which must claim a key atomically; the boot fails naming the cache
  * when it cannot, so no request ever meets a cache that would let a
- * retry run twice.
+ * retry run twice. The boot fails the same way when
+ * `IDEMPOTENCY_TTL_SECONDS`, `IDEMPOTENCY_LOCK_SECONDS` or
+ * `IDEMPOTENCY_MAX_RESPONSE_BYTES` is below 1.
  *
  * One instance per worker, bound on AppScope. It holds the cache, the
  * configuration and the logger the middleware is built from, never
@@ -51,7 +53,10 @@ final readonly class Idempotency
         $app->bind(self::class, static fn (AppScope $app): self => self::fromApplication($app), eager: true);
     }
 
-    /** @throws \LogicException when the application's cache cannot claim a key atomically */
+    /**
+     * @throws \LogicException when the application's cache cannot claim a key atomically
+     * @throws \InvalidArgumentException when one of the middleware's settings is below 1
+     */
     private static function fromApplication(AppScope $app): self
     {
         $cache = $app->get(CacheInterface::class);
@@ -70,7 +75,27 @@ final readonly class Idempotency
             throw new \LogicException(Config::class . ' and ' . LoggerInterface::class . ' are bound to something else.');
         }
 
+        self::positive($config, 'IDEMPOTENCY_TTL_SECONDS', 86400);
+        self::positive($config, 'IDEMPOTENCY_LOCK_SECONDS', 60);
+        self::positive($config, 'IDEMPOTENCY_MAX_RESPONSE_BYTES', 1048576);
+
         return new self($cache, $config, $logger);
+    }
+
+    /**
+     * The check the framework's middleware makes of each of its settings
+     * when it is built for a request, made once at boot instead, so a
+     * value below 1 stops the boot rather than failing every keyed request.
+     *
+     * @throws \InvalidArgumentException when the value is below 1
+     */
+    private static function positive(Config $config, string $key, int $default): void
+    {
+        $value = $config->int($key, $default);
+
+        if ($value < 1) {
+            throw new \InvalidArgumentException("VECTOR_IDEMPOTENCY is on, but {$key} must be a positive integer, got {$value}.");
+        }
     }
 
     public function enabled(): bool

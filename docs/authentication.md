@@ -285,6 +285,9 @@ keys live in the application's cache, which must claim a key in one
 atomic step: `RedisSimpleCache` from kinetis/cache-redis, bound once
 `REDIS_HOST` or `REDIS_URL` is set. With `VECTOR_IDEMPOTENCY=true` and
 any other cache, the application refuses to boot and names the cache.
+It refuses the same way when `IDEMPOTENCY_TTL_SECONDS`,
+`IDEMPOTENCY_LOCK_SECONDS` or `IDEMPOTENCY_MAX_RESPONSE_BYTES` is below
+`1`, naming the setting.
 
 The admin UI sends a new key, a random UUID, for each create from the
 record form and each submission of the action dialog, the bulk edit
