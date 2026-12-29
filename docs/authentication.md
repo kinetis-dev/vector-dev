@@ -212,7 +212,7 @@ $app->bind(CrossOriginProtectionMiddleware::class, static fn (): CrossOriginProt
 $app->middleware(CrossOriginProtectionMiddleware::class);
 ```
 
-Both modes keep working under it:
+What each mode sends:
 
 - **Hosted.** The admin at `/vector/ui` calls its own origin, so every
   request it sends is `same-origin`. A page elsewhere that makes the
