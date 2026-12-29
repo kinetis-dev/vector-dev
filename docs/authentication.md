@@ -154,8 +154,9 @@ authentication middleware that reads the session, verifies the CSRF
 token on unsafe methods and registers the user join both the `vector`
 and `vector-shell` groups. In production keep `SESSION_SECURE=true`
 (see the [security checklist](deployment.md#security-checklist) for
-the `__Host-` cookie prefix). A monolith on a view adapter keeps its own
-login page; Vector adds none.
+the `__Host-` cookie prefix), and refuse cross-origin requests before
+they reach the session ({ref}`cross-origin-protection`). A monolith on a
+view adapter keeps its own login page; Vector adds none.
 
 A user object may implement `VectorShellUserInterface` to give the shell
 a display name, and `ImpersonatedUserInterface` to say who is
@@ -184,6 +185,52 @@ then.
 One middleware can accept both: a bearer token when one is sent, the
 session otherwise, requiring the CSRF token only for a session. The demo
 application does exactly that.
+
+(cross-origin-protection)=
+## Cross-origin protection
+
+The framework's `CrossOriginProtectionMiddleware` refuses a
+state-changing request that a browser sends on behalf of another origin,
+from the `Sec-Fetch-Site` and `Origin` headers browsers attach
+([Cross-origin protection](inv:kinetis:std:doc#middleware)). `GET`,
+`HEAD` and `OPTIONS` pass. A `POST`, `PUT`, `PATCH` or `DELETE` passes
+when `Sec-Fetch-Site` is `same-origin` or `none`, when it sends no
+`Sec-Fetch-Site` and either no `Origin` or one with the request's own
+host and port, or when its `Origin` is trusted; anything else answers
+`403` with `{"error": "Cross-origin request rejected."}` before a route
+runs.
+
+Register it globally in `bootstrap.php`, trusting the standalone UI's
+origin, the same one `CorsMiddleware` allows:
+
+```php
+use Kinetis\Http\Middleware\CrossOriginProtectionMiddleware;
+
+$app->bind(CrossOriginProtectionMiddleware::class, static fn (): CrossOriginProtectionMiddleware => new CrossOriginProtectionMiddleware(
+    trustedOrigins: [$config->required('VECTOR_UI_ORIGIN')],
+));
+$app->middleware(CrossOriginProtectionMiddleware::class);
+```
+
+Both modes keep working under it:
+
+- **Hosted.** The admin at `/vector/ui` calls its own origin, so every
+  request it sends is `same-origin`. A page elsewhere that makes the
+  browser post with the session cookie is refused, whatever CSRF token
+  it carries, so the check sits in front of your CSRF verification
+  rather than in place of it: a browser that sends neither header still
+  meets the token. kinetis/session sets the cookie `SameSite=Lax` by
+  default (`SESSION_SAMESITE`), which keeps it off a cross-site `POST`
+  but not off one from another port or subdomain of the same site; this
+  check covers those.
+- **Standalone.** The UI's origin is trusted, so its requests pass with
+  `Sec-Fetch-Site: same-site` (another port of the same host, as in
+  development) or `cross-site` (another domain). An API client that is
+  not a browser sends neither header and passes; its bearer token is
+  what admits it.
+
+The demo registers it this way, next to its `CorsMiddleware`, with
+`VECTOR_UI_ORIGIN` as its one trusted origin.
 
 ## Background jobs
 

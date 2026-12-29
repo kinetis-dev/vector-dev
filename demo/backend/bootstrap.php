@@ -16,6 +16,7 @@ use Kinetis\AuthJwt\JwtVerificationKeys;
 use Kinetis\Config\Config;
 use Kinetis\Container\AppScope;
 use Kinetis\Http\Middleware\CorsMiddleware;
+use Kinetis\Http\Middleware\CrossOriginProtectionMiddleware;
 use Kinetis\Vector\Audit\AuditPolicyInterface;
 use Kinetis\Vector\Auth\ActorResolverInterface;
 use Kinetis\Vector\Auth\PasswordHasherInterface;
@@ -69,4 +70,11 @@ return static function (AppScope $app, Config $config): void {
         exposedHeaders: ['Content-Disposition', 'ETag', 'Retry-After'],
     ));
     $app->middleware(CorsMiddleware::class);
+
+    // A state-changing request a browser sends from another origin is refused (Sec-Fetch-Site, Origin) before any
+    // route runs, a hosted session's included, whatever CSRF token it carries; the standalone UI's origin is trusted.
+    $app->bind(CrossOriginProtectionMiddleware::class, static fn (): CrossOriginProtectionMiddleware => new CrossOriginProtectionMiddleware(
+        trustedOrigins: [$origin],
+    ));
+    $app->middleware(CrossOriginProtectionMiddleware::class);
 };
